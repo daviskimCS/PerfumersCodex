@@ -964,6 +964,62 @@
   }
 
   /* ==========================================================================
+     VIEW TRANSITIONS — a list that changes in place crossfades
+
+     On /materials the list sits in a React `<ViewTransition>` named
+     `materials-results` whose `share` class is `crossfade` (app/materials/
+     page.tsx). When the sort, a filter or the page changes, React wraps the
+     update in the browser's View Transitions API: the old list is kept as an
+     image, the page updates, and the image fades out while the new list
+     fades in over it.
+
+     The fade is the browser's own, timed here in step with the disclosure
+     above. It blends the two images so that a pixel both lists share stays
+     where it is: a card that keeps its place does not flicker, and only what
+     changed fades. That holds only while both halves run on one clock, so
+     they get one duration and one curve, never a stagger.
+
+     The box the two images sit in does not grow or shrink, as it would by
+     default. It takes the new list's place at once and cuts both images at
+     its top and bottom edges, because everything below the list moves at
+     once too: a box still shrinking would leave the old list's last rows
+     fading out over the footer.
+
+     The browser animates every view transition unless told otherwise, so
+     reduced motion is the rule that turns them off, for any that comes
+     later too, rather than a rule that turns this one on. Browsers without
+     the API swap the list at once, as before.
+
+     Pointer events pass through the transition's overlay, so a click in
+     the moment it runs reaches the page instead of being lost.
+     ========================================================================== */
+
+  ::view-transition {
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    ::view-transition-group(.crossfade) {
+      animation: none;
+      clip-path: inset(0 -100vmax);
+    }
+
+    ::view-transition-old(.crossfade),
+    ::view-transition-new(.crossfade) {
+      animation-duration: 0.3s;
+      animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none;
+    }
+  }
+
+  /* ==========================================================================
      SITE CHROME — the header and footer rails
 
      A class, not utilities, because what it does cannot be expressed as
