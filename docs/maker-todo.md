@@ -25,12 +25,12 @@ checklist; this file holds what the code depends on.
   fingerprint, so deploying hides nothing), then merge the data PR that
   carries `cited_odors` (not before: until this code is on main, its seed
   refuses every file with that key, which would block any re-seed) and seed
-  it after a backup. That seed changes every page that
-  gains lines, so each published one (Iso E Super, Javanol, and any
-  published since) is hidden until you run `db:review show` and `publish`
-  for it again. Both already wait on a re-seed and re-publish for the data
-  repo's 10 December corrections, so one seed and one review pass can carry
-  both; IFRA's 52nd Amendment forces another in mid-January 2027.
+  it after a backup. That seed changes every page that gains lines, and all
+  five published pages do (Iso E Super, Javanol, Civetone, Pink pepper
+  extract and Helvetolide), so each is hidden until you run `db:review show`
+  and `publish` for it again. The December corrections are already live, so
+  no pending re-seed carries this one; IFRA's 52nd Amendment forces a
+  re-publish in mid-January 2027, which could share the review pass.
 - **Choose a licence file for the data repository.** The site publishes the
   data under CC BY-SA 4.0 (`LICENSE-DATA` here), but `PerfumersCodexData` has
   no licence file.
