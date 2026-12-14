@@ -47,7 +47,7 @@
     "@types/react-dom": "^19",
     "dotenv": "^17.4.2",
     "drizzle-kit": "^0.31.10",
-    "eslint": "^9",
+    "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "openchemlib": "9.25.1",
     "picomatch": "4.0.7",
