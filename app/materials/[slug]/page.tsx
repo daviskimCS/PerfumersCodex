@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { Cite } from '@/components/material/cite'
+import { CitedOdorsPanel } from '@/components/material/cited-odors'
 import { ComputedPropertiesModule } from '@/components/material/computed-properties'
 import { humanize } from '@/components/material/format'
 import { MaterialIdentity } from '@/components/material/identity'
@@ -52,6 +53,9 @@ function metaDescription(material: MaterialDetail): string {
   else if (material.ifraAbsences.length > 0) parts.push('IFRA status')
   if (material.hazards.length > 0) parts.push('GHS hazards')
   if (material.olfactive !== null) parts.push('an olfactive description')
+  if (material.citedOdors.length > 0) {
+    parts.push('what sources say it smells like')
+  }
   if (material.usageGuidance !== null) parts.push('usage guidance')
   const list =
     parts.length === 1
@@ -184,11 +188,19 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
       <div className="mt-14">
         <MaterialSections
           sections={{
+            // The maker's description, then what sources say, quoted: one
+            // section, two visibly separate blocks (AGENTS.md).
             olfactive: (
-              <OlfactivePanel
-                olfactive={material.olfactive}
-                sources={material.sources}
-              />
+              <>
+                <OlfactivePanel
+                  olfactive={material.olfactive}
+                  sources={material.sources}
+                />
+                <CitedOdorsPanel
+                  citedOdors={material.citedOdors}
+                  sources={material.sources}
+                />
+              </>
             ),
             safety: (
               <SafetyPanel
