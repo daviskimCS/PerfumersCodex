@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Worktrees the Claude Code app creates for other sessions. Each is a
+    // separate checkout with its own config and dependencies, and ESLint 10
+    // lints a folder with the config file nearest to it, so without this a
+    // half-finished branch there could fail `npm run lint` here.
+    ".claude/**",
   ]),
 ]);
 
