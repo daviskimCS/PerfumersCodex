@@ -22,8 +22,10 @@ checklist; this file holds what the code depends on.
   (merging deploys, and every material page reads the new table, so a deploy
   without it breaks them all; the migration only adds a table, so the
   current site ignores it), then merge (a page with no cited lines keeps its
-  fingerprint, so deploying hides nothing), then seed the data branch that
-  carries `cited_odors` after a backup. That seed changes every page that
+  fingerprint, so deploying hides nothing), then merge the data PR that
+  carries `cited_odors` (not before: until this code is on main, its seed
+  refuses every file with that key, which would block any re-seed) and seed
+  it after a backup. That seed changes every page that
   gains lines, so each published one (Iso E Super, Javanol, and any
   published since) is hidden until you run `db:review show` and `publish`
   for it again. Both already wait on a re-seed and re-publish for the data
