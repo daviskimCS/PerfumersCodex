@@ -93,7 +93,7 @@ Details and exact values: `docs/legal/account-data.md` section 3.
 
 ## Later
 
-- **IFRA 52nd Amendment** (expected late November 2026): re-check every
+- **IFRA 52nd Amendment** (expected mid-January 2027): re-check every
   limit and every verified absence; add rows stamped "52nd", never overwrite.
 - **Structure–odor training data:** review the licences before any use.
 - **Settle the data-shape backlog** (S1–S5 in the data repo's

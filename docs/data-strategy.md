@@ -25,10 +25,14 @@ plus a dossier recording every fact with its URL and a verbatim quote.
 Cited facts are researched by AI agents from primary sources. Each fact is
 then re-fetched by two independent checker agents told to refute it; a fact
 is stored only if both confirm it, and dropped facts are recorded in the
-dossier with the reasons. Nothing comes from model memory. The maker then
-reviews the rendered page and publishes it. How facts are represented (one
-CAS for an isomer mixture, majority GHS classifications only, and so on) is
-the data repo's `DATA-DECISIONS.md`.
+dossier with the reasons. The checkers also judge every source line (title,
+author, date, address) and every sentence the page will print. Nothing comes
+from model memory. A script compares the result with its sources again before
+every seed and once a month. The maker then reviews the rendered page and
+publishes it. The whole method, with the brief each agent gets, is the data
+repo's `method/README.md`. How facts are represented (one CAS for an isomer
+mixture, majority GHS classifications only, and so on) is its
+`DATA-DECISIONS.md`.
 
 ## Data layers
 
@@ -47,7 +51,7 @@ the data repo's `DATA-DECISIONS.md`.
   Enter the numbers (facts are not copyrightable), link the official
   Standard, stamp the amendment, never copy tables or rehost PDFs, never
   imply the site replaces the Standards. The 51st Amendment is current; the
-  52nd is expected around late November 2026, after which every limit and
+  52nd is expected in mid-January 2027, after which every limit and
   every verified absence is re-checked and new rows are added.
 - **GHS / SDS:** H-codes are a public standard. Store only the CLP-coded,
   majority classification and link the source.
