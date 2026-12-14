@@ -24,6 +24,7 @@
  */
 import { config as loadEnvFile } from 'dotenv'
 
+import { combineCitedOdors } from '@/lib/cited-odors'
 import { db } from '@/lib/db'
 import {
   assertReviewGateMigrated,
@@ -58,10 +59,12 @@ function printStatuses(statuses: ReviewStatus[]): void {
 
 /** Everything the page would render, in page order, as plain text. */
 function printDetail(detail: MaterialDetail, unpublished: Set<string>): void {
+  const sourceNumber = (id: string): number =>
+    detail.sources.findIndex((source) => source.id === id) + 1
   const cite = (id: string | null): string => {
     if (id === null) return ' [uncited]'
-    const index = detail.sources.findIndex((source) => source.id === id)
-    return index === -1 ? ' [?]' : ` [${index + 1}]`
+    const number = sourceNumber(id)
+    return number === 0 ? ' [?]' : ` [${number}]`
   }
   const lines: string[] = []
   const section = (title: string, rows: string[]): void => {
@@ -124,6 +127,31 @@ function printDetail(detail: MaterialDetail, unpublished: Set<string>): void {
       : [
           `${detail.olfactive.description}${cite(detail.olfactive.sourceId)}`,
           `tenacity ${detail.olfactive.tenacity ?? '—'}, projection ${detail.olfactive.projection ?? '—'}, facets ${detail.olfactive.keyFacets.join(', ') || '—'}`,
+        ]
+  )
+  // Quoted, never written: each line is a source's own words, and the page
+  // combines their terms under the maker's description, apart from it.
+  section(
+    "What sources say (quoted from sources, not the maker's description)",
+    detail.citedOdors.length === 0
+      ? []
+      : [
+          `combined: ${combineCitedOdors(detail.citedOdors)
+            .map(
+              // Ascending, as the page prints them.
+              ({ term, sourceIds }) =>
+                `${term}${[...sourceIds]
+                  .sort((a, b) => sourceNumber(a) - sourceNumber(b))
+                  .map(cite)
+                  .join('')}`
+            )
+            .join(' · ')}`,
+          ...detail.citedOdors.map(
+            (line) =>
+              `${line.attribution}: "${line.quote}"` +
+              `${line.context ? ` (${line.context})` : ''}${cite(line.sourceId)}` +
+              ` — terms: ${line.descriptors.join(' | ')}`
+          ),
         ]
   )
   section(

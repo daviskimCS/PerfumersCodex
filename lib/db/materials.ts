@@ -17,6 +17,7 @@ import {
   hazardCodes,
   landmarkUses,
   materialChemicalClasses,
+  materialCitedOdors,
   materialComputedProperties,
   materialConformers,
   materialDescriptions,
@@ -40,6 +41,7 @@ import type {
   ChemicalClassMatch,
   ChemicalClassRef,
   Citation,
+  CitedOdor,
   FamilyRef,
   IfraAbsence,
   MaterialDetail,
@@ -539,6 +541,7 @@ export async function loadMaterialForReview(
     ifraAbsenceRows,
     hazardRows,
     descriptionRows,
+    citedOdorRows,
     guidanceRows,
     landmarkRows,
     computedRows,
@@ -643,6 +646,19 @@ export async function loadMaterialForReview(
         )
       )
       .limit(1),
+    // What sources say it smells like, quoted: the file's order, which the
+    // page lists and the fingerprint hashes.
+    db
+      .select({
+        attribution: materialCitedOdors.attribution,
+        quote: materialCitedOdors.quote,
+        descriptors: materialCitedOdors.descriptors,
+        context: materialCitedOdors.context,
+        sourceId: materialCitedOdors.sourceId,
+      })
+      .from(materialCitedOdors)
+      .where(eq(materialCitedOdors.materialId, material.id))
+      .orderBy(asc(materialCitedOdors.position)),
     db
       .select({
         typicalPctMin: materialUsageGuidance.typicalPctMin,
@@ -752,7 +768,7 @@ export async function loadMaterialForReview(
    * Walk order = declaration order of the sourceId-bearing fields, which is
    * also the page's visual order:
    * identity → synonyms → usageLimits → ifraAbsences → hazards → olfactive
-   * → usageGuidance → landmarkUses.
+   * → citedOdors → usageGuidance → landmarkUses.
    */
   const orderedSourceIds: string[] = []
   const seen = new Set<string>()
@@ -768,6 +784,7 @@ export async function loadMaterialForReview(
   for (const row of ifraAbsenceRows) reference(row.sourceId)
   for (const row of hazardRows) reference(row.sourceId)
   reference(description?.sourceId ?? null)
+  for (const row of citedOdorRows) reference(row.sourceId)
   reference(guidance?.sourceId ?? null)
   for (const row of landmarkRows) reference(row.sourceId)
 
@@ -840,6 +857,13 @@ export async function loadMaterialForReview(
           sourceId: description.sourceId,
         }
       : null,
+    citedOdors: citedOdorRows.map((row): CitedOdor => ({
+      attribution: row.attribution,
+      quote: row.quote,
+      descriptors: row.descriptors,
+      context: row.context,
+      sourceId: row.sourceId,
+    })),
     usageGuidance: guidance
       ? {
           typicalPctMin: toNumber(guidance.typicalPctMin),

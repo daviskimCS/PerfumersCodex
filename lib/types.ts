@@ -134,6 +134,25 @@ export interface OlfactiveDescription {
   sourceId: string | null // null = written from the maker's own experience
 }
 
+/**
+ * What one published source says the material smells like, in that source's
+ * own words (migration 0015; approved by the maker 2026-12-13). Neither the
+ * maker's description (`OlfactiveDescription`) nor model output
+ * (`OdorPrediction`): the page shows these under their own heading, combined
+ * but never reworded.
+ */
+export interface CitedOdor {
+  /** Who wrote the words, as the source names them: "dsm-firmenich". */
+  attribution: string
+  /** The words as printed: "clean musk dry animal sweet". */
+  quote: string
+  /** Terms taken from `quote`, in its order; each is printed in it verbatim. */
+  descriptors: string[]
+  /** How it was smelled, as printed, or null: "at 1.00 % in dipropylene glycol". */
+  context: string | null
+  sourceId: string
+}
+
 export interface UsageGuidance {
   typicalPctMin: number | null
   typicalPctMax: number | null
@@ -216,6 +235,12 @@ export interface MaterialDetail extends MaterialSummary {
   ifraAbsences: IfraAbsence[]
   hazards: Hazard[]
   olfactive: OlfactiveDescription | null
+  /**
+   * What published sources say it smells like, in their own words, one entry
+   * per source line, in the data file's order. Never the maker's text, never
+   * model output. Empty when none has been collected.
+   */
+  citedOdors: CitedOdor[]
   usageGuidance: UsageGuidance | null
   landmarkUses: LandmarkUse[]
   computed: ComputedProperties | null
@@ -238,7 +263,8 @@ export interface MaterialDetail extends MaterialSummary {
    * Every sourceId above resolves here. Citation superscript number =
    * index in this array + 1, so ordering is part of the contract: sources
    * are ordered by first reference, walking the fields above in declaration
-   * order (identity → synonyms → usageLimits → ifraAbsences → hazards → …),
+   * order (identity → synonyms → usageLimits → ifraAbsences → hazards →
+   * olfactive → citedOdors → …),
    * which is also the page's visual order.
    */
   sources: Citation[]

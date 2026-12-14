@@ -7,6 +7,7 @@ import {
   FAMILIES_FILE,
   HAZARD_CODES_FILE,
   REFERENCE_FILES,
+  findTerm,
   materialSourceSchema,
   USAGE_CATEGORIES_FILE,
   validateMaterialData,
@@ -246,6 +247,7 @@ describe('validateMaterialData — fixture set', () => {
     expect(gamma.ifra_absences).toEqual([])
     expect(gamma.landmark_uses).toEqual([])
     expect(gamma.description).toBeNull()
+    expect(gamma.cited_odors).toEqual([])
     expect(gamma.usage_guidance).toBeNull()
     expect(gamma.computed_properties).toBeNull()
   })
@@ -277,6 +279,24 @@ describe('validateMaterialData — fixture set', () => {
    * material in the "no Standard, verified" state. Delta: a natural with no
    * usage limits, so nothing about it suggests a real safety history.
    */
+  /**
+   * Alpha carries two cited odour lines from two sources that share a term,
+   * so the seed writes `material_cited_odors` and the page combines them.
+   * `context` defaults to null when a line omits it.
+   */
+  it('carries cited odour lines on alpha, each from a declared source', () => {
+    const result = validateMaterialData(makeInput())
+    expect(result.ok, JSON.stringify(!result.ok && result.errors)).toBe(true)
+    if (!result.ok) return
+    const alpha = result.bundle.materials[0]
+    expect(alpha.cited_odors.map((line) => line.source_key)).toEqual([
+      'test-source-1',
+      'test-source-2',
+    ])
+    expect(alpha.cited_odors[0].context).toBeNull()
+    expect(alpha.cited_odors[1].context).toBe('at 1.00 % in test solvent')
+  })
+
   it('carries one verified IFRA absence, on delta', () => {
     const result = validateMaterialData(makeInput())
     expect(result.ok, JSON.stringify(!result.ok && result.errors)).toBe(true)
@@ -394,6 +414,102 @@ const failureCases: FailureCase[] = [
     },
     at: { file: ALPHA, path: 'landmark_uses[0].source_key' },
     message: /matches no source declared in this file/,
+  },
+  {
+    name: 'unknown source_key on a cited odour line',
+    mutate: (input) => {
+      rows(material(input, ALPHA).cited_odors)[0].source_key =
+        'test-source-none'
+    },
+    at: { file: ALPHA, path: 'cited_odors[0].source_key' },
+    message: /matches no source declared in this file/,
+  },
+  {
+    // A cited line is a quotation: its source is not optional.
+    name: 'missing source_key on a cited odour line',
+    mutate: (input) => {
+      delete rows(material(input, ALPHA).cited_odors)[0].source_key
+    },
+    at: { file: ALPHA, path: 'cited_odors[0].source_key' },
+  },
+  {
+    name: 'missing attribution on a cited odour line',
+    mutate: (input) => {
+      delete rows(material(input, ALPHA).cited_odors)[0].attribution
+    },
+    at: { file: ALPHA, path: 'cited_odors[0].attribution' },
+  },
+  {
+    // The whole point of the shape: a term the source did not print is ours.
+    name: 'descriptor the quote does not print',
+    mutate: (input) => {
+      rows(material(input, ALPHA).cited_odors)[0].descriptors = [
+        'synthetic-note',
+        'invented-facet',
+      ]
+    },
+    at: { file: ALPHA, path: 'cited_odors[0].descriptors[1]' },
+    message: /not printed in the quote as a whole term/,
+  },
+  {
+    // "musk" taken from "musky" is a rewording, however small.
+    name: 'descriptor cut down from a longer word',
+    mutate: (input) => {
+      rows(material(input, ALPHA).cited_odors)[0].descriptors = [
+        'synthetic-note',
+        'placeholder-accor',
+      ]
+    },
+    at: { file: ALPHA, path: 'cited_odors[0].descriptors[1]' },
+    message: /not printed in the quote as a whole term/,
+  },
+  {
+    name: 'descriptors out of the quote order',
+    mutate: (input) => {
+      rows(material(input, ALPHA).cited_odors)[0].descriptors = [
+        'placeholder-accord',
+        'synthetic-note',
+      ]
+    },
+    at: { file: ALPHA, path: 'cited_odors[0].descriptors[1]' },
+    message: /out of order/,
+  },
+  {
+    name: 'one descriptor twice in a line',
+    mutate: (input) => {
+      rows(material(input, ALPHA).cited_odors)[0].descriptors = [
+        'synthetic-note',
+        'Synthetic-Note',
+      ]
+    },
+    at: { file: ALPHA, path: 'cited_odors[0].descriptors[1]' },
+    message: /listed twice/,
+  },
+  {
+    name: 'cited odour line with no descriptors',
+    mutate: (input) => {
+      rows(material(input, ALPHA).cited_odors)[0].descriptors = []
+    },
+    at: { file: ALPHA, path: 'cited_odors[0].descriptors' },
+  },
+  {
+    // A list of terms, not a paragraph of marketing copy.
+    name: 'cited odour quote over 200 characters',
+    mutate: (input) => {
+      const line = rows(material(input, ALPHA).cited_odors)[0]
+      line.quote = `synthetic-note, placeholder-accord ${'x'.repeat(170)}`
+    },
+    at: { file: ALPHA, path: 'cited_odors[0].quote' },
+  },
+  {
+    // UNIQUE (material_id, source_id, quote).
+    name: 'the same cited line twice',
+    mutate: (input) => {
+      const lines = rows(material(input, ALPHA).cited_odors)
+      lines.push(structuredClone(lines[0]))
+    },
+    at: { file: ALPHA, path: 'cited_odors[2].quote' },
+    message: /duplicate cited odour line/,
   },
   {
     name: 'unknown family slug',
@@ -796,5 +912,50 @@ describe('materialSourceSchema url', () => {
     'ftp://example.org/file',
   ])('rejects %s', (url) => {
     expect(materialSourceSchema.safeParse(source(url)).success).toBe(false)
+  })
+})
+
+/**
+ * The matcher behind "never reworded": a descriptor must be printed in its
+ * quote as a whole word or phrase. Case, Unicode width and spacing are
+ * typography, not wording, so they may differ.
+ */
+describe('findTerm', () => {
+  it.each([
+    ['clean musk dry animal sweet', 'musk'],
+    ['WOODY, FLORAL, AMBERGRIS', 'Floral'],
+    ['woody dry ambergris cedar old wood ketonic', 'old wood'],
+    ['woody  dry\nambergris', 'dry ambergris'],
+    ['woody amber note velvety slightly-vetiver earthy', 'slightly-vetiver'],
+    ['Amber/ Ambery, Ambergris', 'Ambery'],
+    ['crème brûlée, vanilla', 'crème brûlée'],
+    ['Odor: (E)-green, fatty', '(E)-green'],
+  ])('finds %j in %j', (quote, term) => {
+    expect(findTerm(quote, term)).toBeGreaterThan(0)
+  })
+
+  it.each([
+    // A cut-down word is a different word.
+    ['musky aroma', 'musk'],
+    ['animalic', 'animal'],
+    ['ambergris', 'amber'],
+    // Not printed at all.
+    ['clean musk dry animal sweet', 'powdery'],
+    // Words from two places do not make a phrase.
+    ['woody dry ambergris cedar', 'woody cedar'],
+    ['anything', ''],
+  ])('does not find %j in %j', (quote, term) => {
+    expect(findTerm(quote, term)).toBe(-1)
+  })
+
+  it('searches from an index, so order can be checked', () => {
+    const quote = 'floral, green, floral'
+    const first = findTerm(quote, 'floral')
+    expect(first).toBe('floral'.length)
+    expect(findTerm(quote, 'green', first)).toBeGreaterThan(first)
+    expect(findTerm(quote, 'floral', findTerm(quote, 'green'))).toBe(
+      quote.length
+    )
+    expect(findTerm('green, floral', 'green', 'green'.length)).toBe(-1)
   })
 })

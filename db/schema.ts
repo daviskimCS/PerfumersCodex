@@ -562,6 +562,57 @@ export const materialDescriptions = pgTable(
   ]
 ).enableRLS()
 
+/**
+ * What published sources say a material smells like, in their own words
+ * (migration 0015, the maker's choice of 2026-12-13). One row per source
+ * line: `quote` exactly as the source prints it, `descriptors` the terms
+ * taken whole from it (validation refuses one it cannot find there),
+ * `context` how the source smelled it when it says, and `attribution` who
+ * wrote the words.
+ *
+ * Kept apart from `material_descriptions`, the maker's own words and the only
+ * olfactive description, and from `odor_predictions`, model output. The page
+ * shows these under their own heading, combined but never reworded.
+ */
+export const materialCitedOdors = pgTable(
+  'material_cited_odors',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    materialId: uuid('material_id')
+      .notNull()
+      .references(() => materials.id),
+    /** The data file's order. The page and the fingerprint both follow it. */
+    position: smallint('position').notNull(),
+    attribution: text('attribution').notNull(),
+    quote: text('quote').notNull(),
+    descriptors: text('descriptors').array().notNull(),
+    context: text('context'),
+    /** A quotation — citation-mandatory. */
+    sourceId: uuid('source_id')
+      .notNull()
+      .references(() => sources.id),
+  },
+  (t) => [
+    // Leads with material_id, so it also serves the per-page read, and it
+    // makes the order deterministic, which the review fingerprint needs.
+    unique('material_cited_odors_material_position_uniq').on(
+      t.materialId,
+      t.position
+    ),
+    // The same words from the same source twice would show twice.
+    unique('material_cited_odors_material_source_quote_uniq').on(
+      t.materialId,
+      t.sourceId,
+      t.quote
+    ),
+    check(
+      'material_cited_odors_descriptors_check',
+      sql`cardinality(${t.descriptors}) > 0`
+    ),
+    check('material_cited_odors_position_check', sql`${t.position} >= 0`),
+  ]
+).enableRLS()
+
 /** Practical usage guidance — backs the "Usage" tab beyond IFRA limits. */
 export const materialUsageGuidance = pgTable(
   'material_usage_guidance',

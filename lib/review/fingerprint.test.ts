@@ -56,6 +56,22 @@ function detail(): MaterialDetail {
       },
     ],
     olfactive: null,
+    citedOdors: [
+      {
+        attribution: 'Test House',
+        quote: 'test-note, other-note',
+        descriptors: ['test-note', 'other-note'],
+        context: null,
+        sourceId: 's2',
+      },
+      {
+        attribution: 'Test Author',
+        quote: 'Other-note',
+        descriptors: ['Other-note'],
+        context: 'at 1.00 % in test solvent',
+        sourceId: 's1',
+      },
+    ],
     usageGuidance: null,
     landmarkUses: [],
     computed: { logp: 1, tpsa: 2, heavyAtomCount: 5, rdkitVersion: 'test' },
@@ -139,6 +155,18 @@ describe('materialFingerprint', () => {
     )
   })
 
+  // Migration 0015 added `citedOdors`, under the same rule: deploying the
+  // field hides no page; only the seed that adds lines to one does.
+  it('hashes a material with no cited odours as if the field did not exist', () => {
+    const without = detail()
+    without.citedOdors = []
+    const legacy: Partial<MaterialDetail> = { ...without }
+    delete legacy.citedOdors
+    expect(materialFingerprint(without)).toBe(
+      materialFingerprint(legacy as MaterialDetail)
+    )
+  })
+
   it('ignores key order', () => {
     const reordered = Object.fromEntries(
       Object.entries(detail()).reverse()
@@ -200,6 +228,21 @@ describe('materialFingerprint', () => {
       (d) => (d.conformer!.openchemlibVersion = 'next'),
     ],
     ['the 3D conformer going missing', (d) => (d.conformer = null)],
+    ['a cited odour quote', (d) => (d.citedOdors[0].quote = 'test-note')],
+    [
+      'a cited descriptor',
+      (d) => (d.citedOdors[0].descriptors = ['test-note']),
+    ],
+    [
+      'who a cited line is attributed to',
+      (d) => (d.citedOdors[0].attribution = 'Another House'),
+    ],
+    [
+      'how a source smelled it',
+      (d) => (d.citedOdors[1].context = 'at 10.00 % in test solvent'),
+    ],
+    ['cited line order', (d) => d.citedOdors.reverse()],
+    ['cited lines going missing', (d) => (d.citedOdors = [])],
   ]
 
   it.each(changes)('changes when %s changes', (_name, mutate) => {
