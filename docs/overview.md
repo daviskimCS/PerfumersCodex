@@ -47,6 +47,7 @@ What sets this one apart:
 | Class highlights on the 2D drawing; View in 3D (conformer computed at seed time)       | Built                                                               |
 | Arbitrary SMARTS search (`/structure`)                                                 | Built                                                               |
 | Volatility map: molecular weight against computed logP (`/volatility`)                 | Built                                                               |
+| What sources say: cited odor descriptors, quoted and combined (migration 0015)         | Built; data on a data-repo branch, not seeded                       |
 | Accounts: bookmarks, private notes, export, change email/password, deletion            | Built                                                               |
 | Google sign-in                                                                         | Built, dormant until the provider is configured                     |
 | Privacy policy and terms                                                               | Drafts awaiting the maker's values                                  |

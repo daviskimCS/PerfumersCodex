@@ -25,6 +25,7 @@ Checking one material means switching between IFRA Standards, supplier pages, sa
 ## Design principles
 
 - **Citations required by the schema.** Material identity, synonyms, IFRA limits, verified IFRA absences, GHS hazards and landmark uses each require a source (`NOT NULL` foreign keys). Olfactive descriptions and usage guidance may be uncited by design.
+- **What sources say is quoted, never written.** Under the maker's olfactive description, and apart from it, a material page lists what published sources say it smells like: each source's own words, quoted exactly and cited, with their terms combined only where the spelling matches. A descriptor its quote does not print is refused before the seed writes (migration `0015`).
 - **"No IFRA Standard" is its own fact.** A verified absence is a cited row, so the page can tell "checked: no Standard exists" apart from "not yet researched".
 - **Amendment-stamped regulatory data.** Each IFRA limit row carries an amendment label and a verification timestamp, and rows for different amendments can sit side by side.
 - **Computed values carry provenance, not citations.** Structural classes, similarity scores, computed properties, 2D drawings and 3D conformers are derived from each structure and stamped with the toolkit version that produced them (RDKit, or OpenChemLib for conformers). The browser never recomputes them.

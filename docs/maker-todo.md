@@ -17,6 +17,14 @@ checklist; this file holds what the code depends on.
   the first three waits on this.
 - **Write the remaining olfactive descriptions** (Civetone and the eleven
   later drafts have none).
+- **Ship "What sources say" (cited odor descriptors).** In this order:
+  apply migration `0015` to the live database, deploy the code (a page with
+  no cited lines keeps its fingerprint, so deploying hides nothing), then
+  seed the data branch that carries `cited_odors` after a backup. That seed
+  changes every page that gains lines, so each published one (Iso E Super,
+  Javanol, and any published since) is hidden until you run `db:review show`
+  and `publish` for it again. Timing it with the re-publish that IFRA's 52nd
+  Amendment forces in mid-January 2027 means one review pass instead of two.
 - **Choose a licence file for the data repository.** The site publishes the
   data under CC BY-SA 4.0 (`LICENSE-DATA` here), but `PerfumersCodexData` has
   no licence file.

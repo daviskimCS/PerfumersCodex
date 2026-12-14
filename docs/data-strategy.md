@@ -10,7 +10,9 @@ The curated, cited dataset is the project; the code is replaceable.
   IFRA absences, GHS hazards and landmark uses each require a `source_id`
   (`NOT NULL` in the schema).
 - **Olfactive descriptions are the maker's own,** written from bench
-  experience. They may be uncited; they are never generated.
+  experience. They may be uncited; they are never generated. What sources say
+  a material smells like is shown apart from them, quoted and cited, never
+  reworded (`material_cited_odors`, [database-schema.md](./database-schema.md)).
 - **Regulatory data is versioned.** IFRA rows carry their amendment and a
   verification time, and a new amendment adds rows beside the old ones.
 - **Nothing reaches readers unreviewed.** The maker publishes each material
