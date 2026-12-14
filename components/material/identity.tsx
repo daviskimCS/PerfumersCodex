@@ -68,7 +68,7 @@ function SynonymGroup({
     <div className="space-y-2">
       {shown.length > 0 ? <NameList names={shown} sources={sources} /> : null}
       {folded.length > 0 ? (
-        <details className="group">
+        <details className="disclosure group">
           <summary className="w-fit cursor-pointer rounded-sm text-sm text-brand underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none">
             <span className="group-open:hidden">
               {`Show ${folded.length} systematic ${folded.length === 1 ? 'name' : 'names'}`}
@@ -115,7 +115,9 @@ function identitySummary(
  * reader checks at a glance (CAS, formula, weight) are in the hero; this
  * block is for looking a name up. A native `<details>`: no client code,
  * keyboard-operable, and browsers open it themselves when find-in-page
- * matches a folded name, so nothing in it is lost to Ctrl-F.
+ * matches a folded name, so nothing in it is lost to Ctrl-F. Both folds here
+ * open and close with a CSS animation (DISCLOSURE in app/globals.css), which
+ * needs each one's content inside a single wrapper element.
  *
  * Cited in two grains. The identity scalars (IUPAC name, formula, weight,
  * SMILES — and the CAS number in the hero) all come from ONE record, so
@@ -149,7 +151,7 @@ export function MaterialIdentity({ material }: { material: MaterialDetail }) {
 
   return (
     <section aria-labelledby="identity-heading" className="mt-12">
-      <details className="group/identity border-y border-border">
+      <details className="disclosure group/identity border-y border-border">
         <summary className="flex cursor-pointer list-none items-start gap-2 py-3 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
           {/* Top-aligned: on a phone the summary wraps to several lines. */}
           <span className="mt-0.5">
@@ -166,7 +168,7 @@ export function MaterialIdentity({ material }: { material: MaterialDetail }) {
           </span>
           <ChevronDown
             aria-hidden="true"
-            className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-open/identity:rotate-180"
+            className="disclosure-marker mt-1 size-4 shrink-0 text-muted-foreground group-open/identity:rotate-180"
           />
         </summary>
         <div className="pb-4">

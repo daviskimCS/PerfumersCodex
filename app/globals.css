@@ -897,6 +897,129 @@
   }
 
   /* ==========================================================================
+     DISCLOSURE — a folded block opens and closes in one movement
+
+     A `<details class="disclosure">` (the material page's "Names and
+     identifiers", and the systematic names folded inside it) grows to its
+     height and fades in as it opens, and folds away the same way, where it
+     used to jump. Its marker, `.disclosure-marker`, turns in step. CSS only:
+     the element stays native, with the browser's own keyboard and
+     screen-reader behaviour and no client code.
+
+     The height rides a one-row grid on `::details-content`, the box the
+     browser wraps around everything but the summary. The row runs from 0fr
+     to 1fr, which every current browser interpolates; animating `height` to
+     `auto` would need `interpolate-size`, which only Chromium has. So the
+     content must be ONE wrapper element: a second child would get a row of
+     its own that never folds. The row's zero floor, `minmax(0, …)`, lets it
+     close past the wrapper's own padding, which a bare 0fr stops at, and the
+     column's stops a long unbroken name from widening the grid past the
+     page.
+
+     The content is cut at the moving edge with `clip-path`, top and bottom
+     only, and not with `overflow`, because a clip that leaves layout alone
+     lets the browser see the content where it will land. When find-in-page
+     or a link opens a folded block on a name far down the list, scroll
+     anchoring then holds that name in place while the block grows; with an
+     overflow clip it anchored on the section below instead and pushed the
+     name off the screen.
+
+     The browser hides a closed block with `content-visibility: hidden`.
+     Closing, `allow-discrete` holds the content visible until the fold is
+     done. Opening, it shows at once: held hidden even for one frame, the
+     match find-in-page has just opened the block for is not laid out yet,
+     and the page does not scroll to it. That hidden state is also what lets
+     find-in-page search a folded block at all, so nothing here sets
+     `content-visibility` itself.
+
+     Progressive enhancement only. Without `::details-content` (browsers
+     before 2025) the content rules never match and the block opens at once,
+     as it always did. With reduced motion, and in print, nothing moves.
+     ========================================================================== */
+
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .disclosure::details-content {
+      display: grid;
+      grid-template-rows: minmax(0, 0fr);
+      grid-template-columns: minmax(0, 1fr);
+      clip-path: inset(0 -100vmax);
+      opacity: 0;
+      transition:
+        grid-template-rows 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        content-visibility 0.3s allow-discrete;
+    }
+
+    .disclosure[open]::details-content {
+      grid-template-rows: minmax(0, 1fr);
+      opacity: 1;
+      transition:
+        grid-template-rows 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .disclosure-marker {
+      transition: rotate 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  }
+
+  /* ==========================================================================
+     VIEW TRANSITIONS — a list that changes in place crossfades
+
+     On /materials the list sits in a React `<ViewTransition>` named
+     `materials-results` whose `share` class is `crossfade` (app/materials/
+     page.tsx). When the sort, a filter or the page changes, React wraps the
+     update in the browser's View Transitions API: the old list is kept as an
+     image, the page updates, and the image fades out while the new list
+     fades in over it.
+
+     The fade is the browser's own, timed here in step with the disclosure
+     above. It blends the two images so that a pixel both lists share stays
+     where it is: a card that keeps its place does not flicker, and only what
+     changed fades. That holds only while both halves run on one clock, so
+     they get one duration and one curve, never a stagger.
+
+     The box the two images sit in does not grow or shrink, as it would by
+     default. It takes the new list's place at once and cuts both images at
+     its top and bottom edges, because everything below the list moves at
+     once too: a box still shrinking would leave the old list's last rows
+     fading out over the footer.
+
+     The browser animates every view transition unless told otherwise, so
+     reduced motion is the rule that turns them off, for any that comes
+     later too, rather than a rule that turns this one on. Browsers without
+     the API swap the list at once, as before.
+
+     Pointer events pass through the transition's overlay, so a click in
+     the moment it runs reaches the page instead of being lost.
+     ========================================================================== */
+
+  ::view-transition {
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    ::view-transition-group(.crossfade) {
+      animation: none;
+      clip-path: inset(0 -100vmax);
+    }
+
+    ::view-transition-old(.crossfade),
+    ::view-transition-new(.crossfade) {
+      animation-duration: 0.3s;
+      animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none;
+    }
+  }
+
+  /* ==========================================================================
      SITE CHROME — the header and footer rails
 
      A class, not utilities, because what it does cannot be expressed as

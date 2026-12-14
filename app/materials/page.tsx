@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, ViewTransition } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { FlaskConical, SearchX } from 'lucide-react'
@@ -209,38 +209,54 @@ async function Browse({
     <>
       <Controls query={query} families={allFamilies} classes={allClasses} />
 
-      {items.length === 0 ? (
-        <EmptyResults query={query} total={total} />
-      ) : (
-        <section aria-labelledby="materials-results-heading" className="mt-8">
-          <h2
-            id="materials-results-heading"
-            className="text-sm font-normal text-muted-foreground"
-          >
-            {total} {total === 1 ? 'material' : 'materials'}
-            {activeFamily === undefined ? null : <> in {activeFamily.name}</>}
-            {activeClass === undefined ? null : <> · {activeClass.name}</>}
-            {pageCount > 1 ? (
-              <>
-                {' · '}page {query.page} of {pageCount}
-              </>
-            ) : null}
-          </h2>
+      {/* Same place, different content: when the sort, a filter or the page
+          changes, the old list crossfades into the new one (VIEW
+          TRANSITIONS in app/globals.css). The key gives every view its own
+          boundary, so a change pairs the old list with the new under the
+          shared name instead of patching rows in place, and the pair is what
+          animates. The Suspense boundary above still has no key, so the old
+          rows hold until the new ones arrive and the crossfade runs between
+          two finished lists. `default="none"`: nothing else animates — not
+          the first load out of the skeleton, not leaving the page. */}
+      <ViewTransition
+        key={browseHref(query)}
+        name="materials-results"
+        share="crossfade"
+        default="none"
+      >
+        {items.length === 0 ? (
+          <EmptyResults query={query} total={total} />
+        ) : (
+          <section aria-labelledby="materials-results-heading" className="mt-8">
+            <h2
+              id="materials-results-heading"
+              className="text-sm font-normal text-muted-foreground"
+            >
+              {total} {total === 1 ? 'material' : 'materials'}
+              {activeFamily === undefined ? null : <> in {activeFamily.name}</>}
+              {activeClass === undefined ? null : <> · {activeClass.name}</>}
+              {pageCount > 1 ? (
+                <>
+                  {' · '}page {query.page} of {pageCount}
+                </>
+              ) : null}
+            </h2>
 
-          <MaterialCardGrid className="mt-4">
-            {items.map((material) => (
-              <li key={material.id}>
-                <MaterialCard
-                  material={material}
-                  structureSvg={thumbnails.get(material.id) ?? null}
-                />
-              </li>
-            ))}
-          </MaterialCardGrid>
+            <MaterialCardGrid className="mt-4">
+              {items.map((material) => (
+                <li key={material.id}>
+                  <MaterialCard
+                    material={material}
+                    structureSvg={thumbnails.get(material.id) ?? null}
+                  />
+                </li>
+              ))}
+            </MaterialCardGrid>
 
-          <Pagination query={query} pageCount={pageCount} />
-        </section>
-      )}
+            <Pagination query={query} pageCount={pageCount} />
+          </section>
+        )}
+      </ViewTransition>
     </>
   )
 }
@@ -379,7 +395,18 @@ function FilterLink({
 }) {
   return (
     <li>
-      <Button asChild variant={active ? 'secondary' : 'ghost'} size="lg">
+      {/* The highlight fades from the old option to the new one as the list
+          crossfades below it. Plain CSS on purpose, not a view transition:
+          an element named in a view transition is skipped by hit-testing
+          while it runs, and these are the links a reader clicks in quick
+          succession. Colours only, so the focus ring still appears at once;
+          with reduced motion, nothing fades. */}
+      <Button
+        asChild
+        variant={active ? 'secondary' : 'ghost'}
+        size="lg"
+        className="transition-none motion-safe:transition-colors motion-safe:duration-200"
+      >
         {/* aria-current="true" rather than "page": these change the current
             view, they are not links to a different page of the site. */}
         <Link href={href} aria-current={active ? 'true' : undefined}>
