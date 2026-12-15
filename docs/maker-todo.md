@@ -10,29 +10,18 @@ checklist; this file holds what the code depends on.
 
 - **Review and publish.** `npm run db:review show <slug>`, read the page it
   prints, then `npm run db:review publish <slug> <fingerprint>` with the
-  fingerprint _your_ screen printed. Launch scope: Iso E Super and Javanol.
-  Run `db:` commands only from a checkout that matches `origin/main`.
-- **Replace the PROPOSED families.** `publish` refuses a material whose
-  family is still a `proposed-*` placeholder, so every material other than
-  the first three waits on this.
-- **Write the remaining olfactive descriptions** (Civetone and the eleven
-  later drafts have none).
-- **Ship "What sources say" (cited odor descriptors).** In this order:
-  apply migration `0015` to the live database **before merging the code**
-  (merging deploys, and every material page reads the new table, so a deploy
-  without it breaks them all; the migration only adds a table, so the
-  current site ignores it), then merge (a page with no cited lines keeps its
-  fingerprint, so deploying hides nothing), then merge the data PR that
-  carries `cited_odors` (not before: until this code is on main, its seed
-  refuses every file with that key, which would block any re-seed) and seed
-  it after a backup, from a data tree that also holds every data change
-  already seeded live (the seed is unfiltered, so a change it lacks is
-  undone). That seed changes every page that gains lines, and every page
-  published so far does (Iso E Super, Javanol, Civetone, Pink pepper extract
-  and Helvetolide), so each is hidden until you run `db:review show` and
-  `publish` for it again. A page already hidden by another seed needs one
-  review pass for both, so time it with a re-publish you owe anyway; IFRA's
-  52nd Amendment forces one in mid-January 2027.
+  fingerprint _your_ screen printed. Run `db:` commands only from a checkout
+  that matches `origin/main`.
+- **Publish again after every seed that changes a public page.** Five pages
+  are public (Iso E Super, Javanol, Civetone, Helvetolide and Pink pepper
+  extract, last published 2026-12-14). A seed that changes what one shows
+  hides it until you run `show` and `publish` for it again. IFRA's 52nd
+  Amendment forces a round for all of them in mid-January 2027.
+- **Retire the PROPOSED families.** Fifteen `proposed-*` family rows remain
+  in the live database. No live material sits in one (checked 2026-12-14),
+  and `publish` refuses any material that does.
+- **Write the remaining olfactive descriptions.** Only Iso E Super and
+  Javanol have one. A description is optional for publishing.
 - **Choose a licence file for the data repository.** The site publishes the
   data under CC BY-SA 4.0 (`LICENSE-DATA` here), but `PerfumersCodexData` has
   no licence file.
