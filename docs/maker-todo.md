@@ -12,11 +12,11 @@ checklist; this file holds what the code depends on.
   prints, then `npm run db:review publish <slug> <fingerprint>` with the
   fingerprint _your_ screen printed. Run `db:` commands only from a checkout
   that matches `origin/main`.
-- **Publish the five pages again.** The seed of 2026-12-14 added "What
-  sources say" (cited odor descriptors) to every researched material, which
-  hid the five pages published so far: Iso E Super, Javanol, Civetone,
-  Helvetolide and Pink pepper extract. Each needs `show` and `publish` once
-  more. IFRA's 52nd Amendment forces another round in mid-January 2027.
+- **Publish again after every seed that changes a public page.** Five pages
+  are public (Iso E Super, Javanol, Civetone, Helvetolide and Pink pepper
+  extract, last published 2026-12-14). A seed that changes what one shows
+  hides it until you run `show` and `publish` for it again. IFRA's 52nd
+  Amendment forces a round for all of them in mid-January 2027.
 - **Retire the PROPOSED families.** Fifteen `proposed-*` family rows remain
   in the live database. No live material sits in one (checked 2026-12-14),
   and `publish` refuses any material that does.
