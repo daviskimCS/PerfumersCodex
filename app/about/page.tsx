@@ -1,12 +1,19 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Suspense } from 'react'
 
+import { SimilarityBands, WorkedExample } from '@/components/about/reading-aids'
+import {
+  AboutStructure,
+  AboutStructureFallback,
+} from '@/components/about/structure-example'
 import {
   LEGAL_LINK_CLASSNAME,
   LegalList,
   LegalSection,
 } from '@/components/legal/legal-page'
 import { Field, FieldList } from '@/components/material/section'
+import { OnThisPage } from '@/components/on-this-page'
 
 /**
  * How to read the site, for new readers and beginner perfumers.
@@ -33,14 +40,30 @@ import { Field, FieldList } from '@/components/material/section'
  *                         floor and the band words come from there)
  *   predictions           components/material/odor-predictions.tsx
  *
- * Presentation only: nothing here reads the database, so no material's review
- * fingerprint is touched. No `loading.tsx` / `error.tsx`: static text with no
- * failure mode, like /privacy and /terms (docs/architecture.md D4).
+ * One database read: the example structure drawing under "The top of a
+ * page" (`components/about/structure-example.tsx`), which comes through the
+ * same reviewed read a material page makes and streams behind its own
+ * fallback. Everything else is static text. Because of that read the segment
+ * ships `loading.tsx` and `error.tsx` (docs/architecture.md D4).
+ *
+ * Three more reading aids break up the prose without imagery: the worked
+ * example under "The limit" and the similarity bands
+ * (`components/about/reading-aids.tsx`), and the rule beside the safety line.
  *
  * The prose primitives come from the legal pages' shell so the three text
  * pages share one heading and list treatment; the glossaries reuse the
  * material page's own definition list, so a term reads the same in both.
+ *
+ * The sections sit beside the same "On this page" list a material page has
+ * (`components/on-this-page.tsx`), which marks the one being read. The list
+ * is narrow, and on a phone a single row, so `CONTENTS` gives each section a
+ * shorter label than its heading.
  */
+
+// Without this Next prerenders the page and the structure read runs at build
+// time, so `next build` would need a live database (CI has none). Same reason
+// as the homepage.
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'How to read Perfumers Codex',
@@ -49,23 +72,23 @@ export const metadata: Metadata = {
 }
 
 const CONTENTS = [
-  { id: 'material', label: 'What a material is here' },
-  { id: 'top', label: 'The top of a page' },
+  { id: 'material', label: 'Materials' },
+  { id: 'top', label: 'Top of a page' },
   { id: 'olfactive', label: 'Olfactive' },
-  { id: 'ifra', label: 'Safety: IFRA limits' },
-  { id: 'ghs', label: 'Safety: GHS hazards' },
+  { id: 'ifra', label: 'IFRA limits' },
+  { id: 'ghs', label: 'GHS hazards' },
   { id: 'usage', label: 'Usage' },
-  { id: 'sources', label: 'Sources and citations' },
-  { id: 'computed', label: 'Computed values and similar materials' },
-  { id: 'finding', label: 'Finding materials' },
-  { id: 'not', label: 'What this site is not' },
+  { id: 'sources', label: 'Sources' },
+  { id: 'computed', label: 'Computed values' },
+  { id: 'finding', label: 'Find materials' },
+  { id: 'not', label: 'What it is not' },
   { id: 'account', label: 'Accounts' },
 ] as const
 
 export default function AboutPage() {
   return (
     <div className="mx-auto w-full max-w-page px-gutter py-section md:px-gutter-lg">
-      <div className="mx-auto w-full max-w-measure">
+      <header className="mb-14 max-w-measure">
         <h1 className="text-3xl">How to read Perfumers Codex</h1>
 
         <p className="mt-8 text-lg text-balance">
@@ -74,23 +97,10 @@ export default function AboutPage() {
           page explains what you are looking at on a material page, where each
           part comes from, and what the site does not do.
         </p>
+      </header>
 
-        <nav aria-label="On this page" className="mt-10">
-          <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
-            On this page
-          </p>
-          <ol className="mt-3 space-y-1">
-            {CONTENTS.map(({ id, label }) => (
-              <li key={id}>
-                <a href={`#${id}`} className={LEGAL_LINK_CLASSNAME}>
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-
-        <div className="mt-12">
+      <OnThisPage sections={CONTENTS}>
+        <div className="max-w-measure">
           <LegalSection id="material" heading="What a material is here">
             <p>
               A material is one ingredient you can buy and weigh out at the
@@ -132,11 +142,13 @@ export default function AboutPage() {
                 term="Families"
                 value="The olfactive group I place a material in, such as Woody. Families are my own editorial grouping, not a cited fact, and the set of families is still being settled, so treat them as a way to browse rather than a classification."
               />
-              <Field
-                term="Structure drawing"
-                value="A two-dimensional drawing of the molecule, made by the RDKit chemistry software from the material's SMILES string. It is a picture of the chemistry, not a cited fact."
-              />
             </FieldList>
+            {/* The structure drawing and the SMILES, shown rather than
+                described; their two definitions return as text if the example
+                material is not published. */}
+            <Suspense fallback={<AboutStructureFallback />}>
+              <AboutStructure />
+            </Suspense>
             <p>
               Below that, <strong>Names and identifiers</strong> folds away the
               rest: trade names, supplier names, other names, abbreviations and
@@ -148,10 +160,6 @@ export default function AboutPage() {
               <Field
                 term="IUPAC name"
                 value="The systematic chemical name, built by fixed rules from the structure."
-              />
-              <Field
-                term="SMILES"
-                value="A line of text that spells out a molecule's structure so software can read it. The drawing, the computed values and the similarity scores are all worked out from it."
               />
             </FieldList>
           </LegalSection>
@@ -212,11 +220,9 @@ export default function AboutPage() {
             <p>
               <strong>The limit</strong> is the highest share of the material
               allowed in the <em>finished product</em>: the perfume or lotion as
-              it is sold, not your fragrance concentrate. If your concentrate
-              makes up 20% of a finished perfume and a material is 10% of the
-              concentrate, the finished perfume contains 2% of that material.
-              That 2% is the number to compare with the limit.
+              it is sold, not your fragrance concentrate.
             </p>
+            <WorkedExample />
             <FieldList>
               <Field
                 term="“5% maximum”"
@@ -264,7 +270,7 @@ export default function AboutPage() {
             </p>
             {/* Quoted verbatim from components/material/safety-panel.tsx, as
                 /terms does: if one is reworded, reword the others with it. */}
-            <p className="text-lg">
+            <p className="border-l-2 border-brand pl-4 text-lg">
               This page is a reference, not a regulatory authority. Check the
               current IFRA standard and the supplier’s safety data sheet before
               you formulate.
@@ -354,11 +360,12 @@ export default function AboutPage() {
             <p>
               <strong>Structurally similar</strong> compares the molecule with
               the other published materials and scores how many structural
-              fragments they share, from 0 (none) to 1 (identical). Scores below
-              0.3 are noise and are not shown; 0.3 to 0.5 is distantly related,
-              0.5 to 0.7 related, and 0.7 or more a close analogue. With a small
-              catalogue, most pages have no neighbour above 0.3, so the section
-              does not appear.
+              fragments they share, from 0 (none) to 1 (identical).
+            </p>
+            <SimilarityBands />
+            <p>
+              With a small catalogue, most pages have no neighbour above 0.3, so
+              the section does not appear.
             </p>
             <p>
               Similar structure does not mean similar smell. Molecules that look
@@ -434,7 +441,7 @@ export default function AboutPage() {
             </p>
           </LegalSection>
         </div>
-      </div>
+      </OnThisPage>
     </div>
   )
 }
