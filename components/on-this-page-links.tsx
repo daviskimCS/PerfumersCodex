@@ -5,13 +5,16 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 
 /**
- * The links in a material page's "On this page" list, with the section being
- * read marked as current.
+ * The links in a page's "On this page" list (`on-this-page.tsx`), with the
+ * section being read marked as current.
  *
  * The current section is the last one whose top has passed a line a third of
  * the way down the window (never above the page's scroll-padding, where a
  * followed link puts a section's top). Past the end of the last section, in
- * the computed properties below the sections, none is current.
+ * the computed properties below a material page's sections, none is current.
+ * At the very end of the page the last section is current while it is still
+ * being read: when it is short and little follows it (Accounts on /about),
+ * its top can never climb to the line.
  *
  * Following a link marks its section at once and holds it until the scroll
  * the link started has stopped, so the mark does not flick through the
@@ -22,6 +25,13 @@ import { cn } from '@/lib/utils'
  * `scroll-behavior` (globals.css), so the address, history, and where Tab
  * goes next are the browser's, as before. Without JavaScript nothing is
  * marked and every link still works.
+ *
+ * On a phone the list is one row, and a page with many sections (/about) has
+ * more links than fit across it. The row then scrolls sideways on its own to
+ * keep the current link in view, so the mark is never off screen. Only the
+ * row moves, never the page. The row runs to the screen's edges (it undoes
+ * the page's `px-gutter`, as the bar around it does), so a link scrolling out
+ * leaves at the edge of the screen and not part-way in.
  */
 export function OnThisPageLinks({
   sections,
@@ -30,6 +40,7 @@ export function OnThisPageLinks({
 }) {
   const [current, setCurrent] = useState<string | null>(null)
   const follow = useRef<(id: string) => void>(undefined)
+  const list = useRef<HTMLUListElement>(null)
 
   useEffect(() => {
     const ids = sections.map(({ id }) => id)
@@ -59,8 +70,16 @@ export function OnThisPageLinks({
         const top = document.getElementById(id)?.getBoundingClientRect().top
         if (top !== undefined && top <= line) next = id
       }
-      const last = document.getElementById(ids[ids.length - 1])
-      if (last && last.getBoundingClientRect().bottom <= line) next = null
+      const lastId = ids[ids.length - 1]
+      const last = document.getElementById(lastId)
+      if (last) {
+        const atEnd =
+          window.scrollY > 0 &&
+          window.scrollY + window.innerHeight >=
+            document.documentElement.scrollHeight - 1
+        if (last.getBoundingClientRect().bottom <= line) next = null
+        else if (atEnd) next = lastId
+      }
 
       setCurrent(next)
     }
@@ -96,8 +115,30 @@ export function OnThisPageLinks({
     }
   }, [sections])
 
+  useEffect(() => {
+    const row = list.current
+    if (!row || current === null || row.scrollWidth <= row.clientWidth) return
+    const link = row.querySelector<HTMLElement>('[aria-current]')
+    if (!link) return
+
+    // Centre the link in the row. `scrollTo` on the row, not `scrollIntoView`
+    // on the link, which may also scroll the page and would cut short the
+    // glide a followed link has just started.
+    const rowBox = row.getBoundingClientRect()
+    const linkBox = link.getBoundingClientRect()
+    row.scrollTo({
+      left:
+        row.scrollLeft +
+        (linkBox.left - rowBox.left) -
+        (rowBox.width - linkBox.width) / 2,
+    })
+  }, [current])
+
   return (
-    <ul className="flex gap-5 overflow-x-auto py-3 text-sm md:mt-3 md:flex-col md:gap-2 md:overflow-visible md:border-l md:border-border md:py-0">
+    <ul
+      ref={list}
+      className="-mx-gutter flex gap-5 overflow-x-auto px-gutter py-3 text-sm motion-safe:scroll-smooth md:mx-0 md:mt-3 md:flex-col md:gap-2 md:overflow-visible md:border-l md:border-border md:px-0 md:py-0"
+    >
       {sections.map(({ id, label }) => {
         const isCurrent = id === current
         return (

@@ -7,6 +7,7 @@ import {
   LegalSection,
 } from '@/components/legal/legal-page'
 import { Field, FieldList } from '@/components/material/section'
+import { OnThisPage } from '@/components/on-this-page'
 
 /**
  * How to read the site, for new readers and beginner perfumers.
@@ -40,6 +41,11 @@ import { Field, FieldList } from '@/components/material/section'
  * The prose primitives come from the legal pages' shell so the three text
  * pages share one heading and list treatment; the glossaries reuse the
  * material page's own definition list, so a term reads the same in both.
+ *
+ * The sections sit beside the same "On this page" list a material page has
+ * (`components/on-this-page.tsx`), which marks the one being read. The list
+ * is narrow, and on a phone a single row, so `CONTENTS` gives each section a
+ * shorter label than its heading.
  */
 
 export const metadata: Metadata = {
@@ -49,23 +55,23 @@ export const metadata: Metadata = {
 }
 
 const CONTENTS = [
-  { id: 'material', label: 'What a material is here' },
-  { id: 'top', label: 'The top of a page' },
+  { id: 'material', label: 'Materials' },
+  { id: 'top', label: 'Top of a page' },
   { id: 'olfactive', label: 'Olfactive' },
-  { id: 'ifra', label: 'Safety: IFRA limits' },
-  { id: 'ghs', label: 'Safety: GHS hazards' },
+  { id: 'ifra', label: 'IFRA limits' },
+  { id: 'ghs', label: 'GHS hazards' },
   { id: 'usage', label: 'Usage' },
-  { id: 'sources', label: 'Sources and citations' },
-  { id: 'computed', label: 'Computed values and similar materials' },
-  { id: 'finding', label: 'Finding materials' },
-  { id: 'not', label: 'What this site is not' },
+  { id: 'sources', label: 'Sources' },
+  { id: 'computed', label: 'Computed values' },
+  { id: 'finding', label: 'Find materials' },
+  { id: 'not', label: 'What it is not' },
   { id: 'account', label: 'Accounts' },
 ] as const
 
 export default function AboutPage() {
   return (
     <div className="mx-auto w-full max-w-page px-gutter py-section md:px-gutter-lg">
-      <div className="mx-auto w-full max-w-measure">
+      <header className="mb-14 max-w-measure">
         <h1 className="text-3xl">How to read Perfumers Codex</h1>
 
         <p className="mt-8 text-lg text-balance">
@@ -74,23 +80,10 @@ export default function AboutPage() {
           page explains what you are looking at on a material page, where each
           part comes from, and what the site does not do.
         </p>
+      </header>
 
-        <nav aria-label="On this page" className="mt-10">
-          <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
-            On this page
-          </p>
-          <ol className="mt-3 space-y-1">
-            {CONTENTS.map(({ id, label }) => (
-              <li key={id}>
-                <a href={`#${id}`} className={LEGAL_LINK_CLASSNAME}>
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-
-        <div className="mt-12">
+      <OnThisPage sections={CONTENTS}>
+        <div className="max-w-measure">
           <LegalSection id="material" heading="What a material is here">
             <p>
               A material is one ingredient you can buy and weigh out at the
@@ -434,7 +427,7 @@ export default function AboutPage() {
             </p>
           </LegalSection>
         </div>
-      </div>
+      </OnThisPage>
     </div>
   )
 }

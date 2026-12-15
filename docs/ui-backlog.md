@@ -19,7 +19,7 @@ Ordered by impact, highest first.
 ## Legal pages
 
 7. **Privacy and Terms carry a "Draft, not yet reviewed" banner.** It reads as unfinished to anyone evaluating the site. It comes off when the maker reviews both documents (maker-todo).
-8. **Both pages are about 7,500px long with no table of contents.** The material page's "On this page" list (`components/material/sections.tsx`) would fit them.
+8. **Both pages are about 7,500px long with no table of contents.** The "On this page" list material pages and /about share (`components/on-this-page.tsx`) would fit them.
 
 ## Home
 

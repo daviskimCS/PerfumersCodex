@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { OnThisPageLinks } from './on-this-page'
+import { OnThisPage } from '@/components/on-this-page'
 
 /**
  * The body of a material page: every section on one page, in reading order,
@@ -15,11 +15,8 @@ import { OnThisPageLinks } from './on-this-page'
  * write), then safety (what someone at the bench checks), then usage, and the
  * reference list last.
  *
- * Server component. The list is ordinary in-page links that scroll smoothly
- * (globals.css); its one piece of client code marks the section being read
- * (`on-this-page.tsx`). On a phone it is a row pinned under the site header;
- * from `md` it is a column beside the sections that stays in view while they
- * scroll.
+ * Server component. The list and the layout around it are the shared
+ * `components/on-this-page.tsx`, which /about uses too.
  */
 
 export const MATERIAL_SECTIONS = [
@@ -37,20 +34,8 @@ export function MaterialSections({
   sections: Record<MaterialSectionId, ReactNode>
 }) {
   return (
-    <div className="md:grid md:grid-cols-[9rem_minmax(0,1fr)] md:gap-12">
-      <nav
-        aria-label="On this page"
-        className="sticky top-14 z-10 -mx-gutter mb-10 border-b border-border bg-background px-gutter md:static md:mx-0 md:mb-0 md:border-0 md:bg-transparent md:px-0"
-      >
-        <div className="md:sticky md:top-24">
-          <p className="hidden font-mono text-xs tracking-widest text-muted-foreground uppercase md:block">
-            On this page
-          </p>
-          <OnThisPageLinks sections={MATERIAL_SECTIONS} />
-        </div>
-      </nav>
-
-      <div className="flex min-w-0 flex-col gap-14">
+    <OnThisPage sections={MATERIAL_SECTIONS}>
+      <div className="flex flex-col gap-14">
         {MATERIAL_SECTIONS.map(({ id, label }) => (
           <section
             key={id}
@@ -83,6 +68,6 @@ export function MaterialSections({
           </section>
         ))}
       </div>
-    </div>
+    </OnThisPage>
   )
 }

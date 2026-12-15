@@ -69,10 +69,9 @@ function DraftNotice() {
         Draft — not yet reviewed
       </p>
       <p className="mt-1 text-sm text-muted-foreground">
-        This document was written from what the code actually does, but it is
-        a draft awaiting Davis Kim’s review, and it is not legal advice. Treat
-        it as an honest description of the site rather than a settled
-        agreement.
+        This document was written from what the code actually does, but it is a
+        draft awaiting Davis Kim’s review, and it is not legal advice. Treat it
+        as an honest description of the site rather than a settled agreement.
       </p>
     </div>
   )
@@ -93,20 +92,26 @@ export function LegalPlaceholder({ children }: { children: ReactNode }) {
   )
 }
 
-/** One `h2` section of a document, with its heading tied to the region. */
+/**
+ * One `h2` section of a document, with its heading tied to the region.
+ *
+ * The section carries `id`, so `/terms#corrections` and an "On this page"
+ * link land on it. Until 2026-12-14 only the heading had an id
+ * (`corrections-heading`), and links written to the bare slug went nowhere.
+ */
 export function LegalSection({
   id,
   heading,
   children,
 }: {
-  /** Slug for the heading id — also the anchor a link can point at. */
+  /** The section's id, and so the anchor a link can point at. */
   id: string
   heading: string
   children: ReactNode
 }) {
   const headingId = `${id}-heading`
   return (
-    <section aria-labelledby={headingId} className="mt-10 first:mt-0">
+    <section id={id} aria-labelledby={headingId} className="mt-10 first:mt-0">
       <h2 id={headingId} className="border-b border-border pb-2 text-xl">
         {heading}
       </h2>
