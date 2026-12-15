@@ -12,9 +12,10 @@ import { cn } from '@/lib/utils'
  * the way down the window (never above the page's scroll-padding, where a
  * followed link puts a section's top). Past the end of the last section, in
  * the computed properties below a material page's sections, none is current.
- * At the very end of the page the last section is current while it is still
- * being read: when it is short and little follows it (Accounts on /about),
- * its top can never climb to the line.
+ * Over the last stretch of the page the line eases down to the bottom of the
+ * window, reaching it as the page ends. Short closing sections (Governing
+ * law and Contact on /terms) could otherwise never climb to it, and would
+ * never be marked by scrolling.
  *
  * Following a link marks its section at once and holds it until the scroll
  * the link started has stopped, so the mark does not flick through the
@@ -26,10 +27,12 @@ import { cn } from '@/lib/utils'
  * goes next are the browser's, as before. Without JavaScript nothing is
  * marked and every link still works.
  *
- * On a phone the list is one row, and a page with many sections (/about) has
- * more links than fit across it. The row then scrolls sideways on its own to
- * keep the current link in view, so the mark is never off screen. Only the
- * row moves, never the page. The row runs to the screen's edges (it undoes
+ * On a phone the list is one row, and a page with many sections (/about, the
+ * legal pages) has more links than fit across it. The row then scrolls
+ * sideways on its own to keep the current link in view, so the mark is never
+ * off screen. From `md` the same happens downwards when the column is taller
+ * than a short window: the box around the list (`on-this-page.tsx`) scrolls.
+ * Only the list moves, never the page. The row runs to the screen's edges (it undoes
  * the page's `px-gutter`, as the bar around it does), so a link scrolling out
  * leaves at the edge of the screen and not part-way in.
  */
@@ -65,21 +68,25 @@ export function OnThisPageLinks({
         ) || 0
       const line = Math.max(padding + 8, window.innerHeight / 3)
 
+      // How far the page can still scroll, set against the stretch over
+      // which the line eases down (shorter on a page that barely scrolls, so
+      // the line starts where it should at the top of one).
+      const reach = window.innerHeight - line
+      const range = document.documentElement.scrollHeight - window.innerHeight
+      const left = Math.max(range - window.scrollY, 0)
+      const stretch = Math.min(reach, range)
+      const eased =
+        stretch > 0 && left < stretch
+          ? line + reach * (1 - left / stretch)
+          : line
+
       let next: string | null = null
       for (const id of ids) {
         const top = document.getElementById(id)?.getBoundingClientRect().top
-        if (top !== undefined && top <= line) next = id
+        if (top !== undefined && top <= eased) next = id
       }
-      const lastId = ids[ids.length - 1]
-      const last = document.getElementById(lastId)
-      if (last) {
-        const atEnd =
-          window.scrollY > 0 &&
-          window.scrollY + window.innerHeight >=
-            document.documentElement.scrollHeight - 1
-        if (last.getBoundingClientRect().bottom <= line) next = null
-        else if (atEnd) next = lastId
-      }
+      const last = document.getElementById(ids[ids.length - 1])
+      if (last && last.getBoundingClientRect().bottom <= line) next = null
 
       setCurrent(next)
     }
@@ -117,20 +124,33 @@ export function OnThisPageLinks({
 
   useEffect(() => {
     const row = list.current
-    if (!row || current === null || row.scrollWidth <= row.clientWidth) return
+    if (!row || current === null) return
+    // The row scrolls sideways on a phone; from `md` it is the box around
+    // the list that scrolls, downwards (`on-this-page.tsx`).
+    const column = row.parentElement
+    const scroller =
+      row.scrollWidth > row.clientWidth
+        ? row
+        : column && column.scrollHeight > column.clientHeight
+          ? column
+          : null
     const link = row.querySelector<HTMLElement>('[aria-current]')
-    if (!link) return
+    if (!scroller || !link) return
 
-    // Centre the link in the row. `scrollTo` on the row, not `scrollIntoView`
-    // on the link, which may also scroll the page and would cut short the
-    // glide a followed link has just started.
-    const rowBox = row.getBoundingClientRect()
+    // Centre the link in whichever one scrolls. `scrollTo` on that element,
+    // not `scrollIntoView` on the link, which may also scroll the page and
+    // would cut short the glide a followed link has just started.
+    const box = scroller.getBoundingClientRect()
     const linkBox = link.getBoundingClientRect()
-    row.scrollTo({
+    scroller.scrollTo({
       left:
-        row.scrollLeft +
-        (linkBox.left - rowBox.left) -
-        (rowBox.width - linkBox.width) / 2,
+        scroller.scrollLeft +
+        (linkBox.left - box.left) -
+        (box.width - linkBox.width) / 2,
+      top:
+        scroller.scrollTop +
+        (linkBox.top - box.top) -
+        (box.height - linkBox.height) / 2,
     })
   }, [current])
 

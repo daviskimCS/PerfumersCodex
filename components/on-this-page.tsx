@@ -35,7 +35,11 @@ export function OnThisPage({
         aria-label="On this page"
         className="sticky top-14 z-10 -mx-gutter mb-10 border-b border-border bg-background px-gutter md:static md:mx-0 md:mb-0 md:border-0 md:bg-transparent md:px-0"
       >
-        <div className="md:sticky md:top-24">
+        {/* A long list in a short window (a phone on its side) scrolls
+            inside this box instead of running off the screen. The padding
+            and matching negative margin leave room for a link's focus
+            outline, which the scrolling box would otherwise clip. */}
+        <div className="md:sticky md:top-24 md:-m-1 md:max-h-[calc(100dvh-7rem)] md:overflow-y-auto md:p-1">
           <p className="hidden font-mono text-xs tracking-widest text-muted-foreground uppercase md:block">
             On this page
           </p>
