@@ -19,12 +19,11 @@ Ordered by impact, highest first.
 ## Legal pages
 
 7. **Privacy and Terms carry a "Draft, not yet reviewed" banner.** It reads as unfinished to anyone evaluating the site. It comes off when the maker reviews both documents (maker-todo).
-8. **Both pages are about 7,500px long with no table of contents.** The "On this page" list material pages and /about share (`components/on-this-page.tsx`) would fit them.
 
 ## Home
 
-9. **"What makes this different" repeats what the intro says.** Since the intro was cut to one sentence the overlap is smaller. The three cards could still become one line, or give way to the families row.
+8. **"What makes this different" repeats what the intro says.** Since the intro was cut to one sentence the overlap is smaller. The three cards could still become one line, or give way to the families row.
 
 ## Account
 
-10. **The account page's buttons sit disabled and washed out until you type.** That's correct under WCAG (disabled controls are exempt from contrast), but it reads as broken. Enabled buttons with inline validation on submit would match the sign-in forms.
+9. **The account page's buttons sit disabled and washed out until you type.** That's correct under WCAG (disabled controls are exempt from contrast), but it reads as broken. Enabled buttons with inline validation on submit would match the sign-in forms.

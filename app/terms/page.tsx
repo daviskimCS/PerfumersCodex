@@ -39,7 +39,11 @@ export default function TermsPage() {
       title="Terms"
       lead="Perfumers Codex is a free, open reference maintained by one person. These are the terms of using it, and the first of them is the one that matters at the bench."
     >
-      <LegalSection id="not" heading="This is a reference, not an authority">
+      <LegalSection
+        id="not"
+        heading="This is a reference, not an authority"
+        label="Reference only"
+      >
         {/* Quoted verbatim from components/material/safety-panel.tsx so that
             the sentence a reader meets on every material page and the sentence
             in the terms are the same sentence. If one is reworded, reword the
@@ -90,7 +94,7 @@ export default function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="what" heading="What the site is">
+      <LegalSection id="what" heading="What the site is" label="What it is">
         <p>
           A curated, citation-driven reference for aromachemicals, written and
           edited by Davis Kim. It is free to read, needs no account, and is
@@ -99,7 +103,11 @@ export default function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="data-licence" heading="Using the material data">
+      <LegalSection
+        id="data-licence"
+        heading="Using the material data"
+        label="Material data"
+      >
         <p>
           The material data is licensed{' '}
           <a
@@ -125,7 +133,7 @@ export default function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="code-licence" heading="Using the code">
+      <LegalSection id="code-licence" heading="Using the code" label="The code">
         <p>
           The application’s source is licensed{' '}
           <a
@@ -157,7 +165,7 @@ export default function TermsPage() {
           upstream file. Structure drawings and 3D models are not here: RDKit's
           and OpenChemLib's output is this project's own work, and OpenChemLib
           itself runs only in the seed, never in a browser. */}
-      <LegalSection id="credits" heading="Credits and licences">
+      <LegalSection id="credits" heading="Credits and licences" label="Credits">
         <LegalList>
           <li>
             The structure search on{' '}
@@ -303,7 +311,11 @@ export default function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="liability" heading="Limitation of liability">
+      <LegalSection
+        id="liability"
+        heading="Limitation of liability"
+        label="Liability"
+      >
         <p>
           To the fullest extent the law allows, I am not liable for any loss or
           damage arising from your use of this site or your reliance on
@@ -319,7 +331,11 @@ export default function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="changes" heading="Changes, and the right to stop">
+      <LegalSection
+        id="changes"
+        heading="Changes, and the right to stop"
+        label="Changes"
+      >
         <p>
           This is a free project maintained by one person in his own time. I
           may change, move, restrict or withdraw the site or any part of it at

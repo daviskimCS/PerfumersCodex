@@ -59,7 +59,11 @@ export default function PrivacyPage() {
           "what we collect" heading: the search log has no identity columns at
           all, which is not what a reader expects and is the single most
           load-bearing privacy fact about the site. */}
-      <LegalSection id="searches" heading="Searches are recorded, but not you">
+      <LegalSection
+        id="searches"
+        heading="Searches are recorded, but not you"
+        label="Searches"
+      >
         <p>
           Every search on this site is written to a log. That log has three
           things in it: the search text after it is trimmed and lowercased, how
@@ -80,7 +84,11 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="collects" heading="What the site collects">
+      <LegalSection
+        id="collects"
+        heading="What the site collects"
+        label="Collected"
+      >
         <p>
           Reading the codex needs no account and collects nothing that
           identifies you. Everything below is either the search log above, or
@@ -151,7 +159,11 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="does-not" heading="What the site does not do">
+      <LegalSection
+        id="does-not"
+        heading="What the site does not do"
+        label="Does not do"
+      >
         <LegalList>
           <li>No tracking cookies, and no advertising of any kind.</li>
           <li>
@@ -208,6 +220,7 @@ export default function PrivacyPage() {
       <LegalSection
         id="browser-storage"
         heading="Things kept in your browser, not on the server"
+        label="In your browser"
       >
         <p>
           Two small conveniences live in your browser’s local storage. Neither
@@ -230,7 +243,11 @@ export default function PrivacyPage() {
         </LegalList>
       </LegalSection>
 
-      <LegalSection id="processors" heading="Who else handles any of this">
+      <LegalSection
+        id="processors"
+        heading="Who else handles any of this"
+        label="Who else"
+      >
         <p>
           Two companies always, and Google only if you choose it. Each has its
           own privacy policy, and Supabase and Vercel process this data on my
@@ -298,7 +315,11 @@ export default function PrivacyPage() {
           kind of processing, and where the data goes. See
           docs/legal/account-data.md for the reasoning; a lawyer should
           confirm it before launch. */}
-      <LegalSection id="basis" heading="Why, and on what basis">
+      <LegalSection
+        id="basis"
+        heading="Why, and on what basis"
+        label="On what basis"
+      >
         <LegalList>
           <li>
             <strong className="font-medium">
@@ -331,7 +352,11 @@ export default function PrivacyPage() {
         </LegalList>
       </LegalSection>
 
-      <LegalSection id="where" heading="Where it is stored">
+      <LegalSection
+        id="where"
+        heading="Where it is stored"
+        label="Where stored"
+      >
         <p>
           Supabase stores the database and the sign-in service in{' '}
           <LegalPlaceholder>
@@ -346,7 +371,11 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="retention" heading="How long any of it is kept">
+      <LegalSection
+        id="retention"
+        heading="How long any of it is kept"
+        label="How long kept"
+      >
         <LegalList>
           {/* THE RETENTION CLAIM. db/schema.ts and docs/database-schema.md
               both used to say these rows were purged after ~90 days by a
@@ -408,7 +437,11 @@ export default function PrivacyPage() {
         </LegalList>
       </LegalSection>
 
-      <LegalSection id="rights" heading="Your data, and how to get at it">
+      <LegalSection
+        id="rights"
+        heading="Your data, and how to get at it"
+        label="Your data"
+      >
         <LegalList>
           <li>
             <strong className="font-medium">
@@ -478,7 +511,11 @@ export default function PrivacyPage() {
         </LegalList>
       </LegalSection>
 
-      <LegalSection id="security" heading="If something goes wrong">
+      <LegalSection
+        id="security"
+        heading="If something goes wrong"
+        label="Security"
+      >
         <p>
           Passwords are stored only as one-way hashes by Supabase. Every
           person’s notes and saved materials are walled off from everyone else’s
