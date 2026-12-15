@@ -18,7 +18,7 @@ Ordered by impact, highest first.
 
 ## Legal pages
 
-7. **Privacy and Terms carry a "Draft, not yet reviewed" banner.** It reads as unfinished to anyone evaluating the site. It comes off when the maker reviews both documents (maker-todo).
+7. **Done 2026-12-14:** the "Draft, not yet reviewed" banner on Privacy and Terms came off once the maker had reviewed both documents.
 
 ## Home
 

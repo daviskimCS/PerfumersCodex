@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
  * The shared shell for the two legal documents, `/privacy` and `/terms`.
  *
  * It exists so the pair cannot drift apart. The title block, the
- * last-updated line, the draft notice and the reading measure are declared
+ * last-updated line and the reading measure are declared
  * once here; a page supplies only its own words. Adding a third document
  * means importing this, not copying a layout.
  *
@@ -50,47 +50,6 @@ export const LEGAL_CONTACT_EMAIL = 'hello@perfumerscodex.com'
  */
 export const LEGAL_LINK_CLASSNAME =
   'text-foreground underline decoration-brand-muted underline-offset-4 transition-colors hover:decoration-brand'
-
-/**
- * The draft notice.
- *
- * ============================ REMOVING THIS ============================
- * Delete the `<DraftNotice />` line in `LegalPage` below. That is the whole
- * change — one line, deliberately, so that taking the notice down is an act
- * rather than an oversight. Do it only once Davis has read both documents
- * end to end and is content to publish them as his own words; until then
- * every reader should see that these are drafts.
- *
- * It is rendered by the shell rather than by each page so it cannot be left
- * on one document and forgotten on the other.
- * ======================================================================
- *
- * `role="note"` rather than `alert`: this is standing context on a static
- * page, not something that appeared in response to an action. An alert would
- * interrupt a screen-reader user mid-page for text that is simply part of
- * the document.
- */
-function DraftNotice() {
-  return (
-    <div
-      role="note"
-      aria-labelledby="legal-draft-notice-heading"
-      className="mt-6 rounded-lg border border-brand-muted bg-brand/5 px-4 py-3"
-    >
-      <p
-        id="legal-draft-notice-heading"
-        className="text-sm font-medium text-foreground"
-      >
-        Draft — not yet reviewed
-      </p>
-      <p className="mt-1 text-sm text-muted-foreground">
-        This document was written from what the code actually does, but it is a
-        draft awaiting Davis Kim’s review, and it is not legal advice. Treat it
-        as an honest description of the site rather than a settled agreement.
-      </p>
-    </div>
-  )
-}
 
 /**
  * A blank the maker has to fill in, marked so it is impossible to publish by
@@ -193,7 +152,6 @@ export function LegalPage({
           Last updated {LEGAL_LAST_UPDATED}
         </p>
 
-        <DraftNotice />
 
         <p className="mt-8 text-lg text-balance">{lead}</p>
       </header>

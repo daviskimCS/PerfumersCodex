@@ -139,8 +139,9 @@ asserts the default).
    - The local `supabase/config.toml` mirrors these and is what the tests run
      against; it is never pushed to production.
 
-5. **Read `/privacy` and `/terms` end to end, then remove the draft notice**
-   (`components/legal/legal-page.tsx`). Every placeholder was filled on
+5. **Done 2026-12-14: the maker read `/privacy` and `/terms` and the draft
+   notice was removed** (`components/legal/legal-page.tsx`). Every
+   placeholder was filled on
    2026-12-14: the region (AWS us-east-1, checked against the database
    host's address), the retention period, the governing law (California,
    USA; no venue stated) and the contact address
