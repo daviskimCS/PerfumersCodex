@@ -22,7 +22,8 @@ import { z } from 'zod'
  *                            identity_source_key,
  *                            synonyms[], families[], sources[],
  *                            usage_limits[], ifra_absences[], hazards[],
- *                            description, usage_guidance, landmark_uses[],
+ *                            description, cited_odors[], usage_guidance,
+ *                            landmark_uses[],
  *                            computed_properties, similarity[],
  *                            odor_predictions[] }
  *
@@ -362,6 +363,91 @@ export const descriptionRecordSchema = z.strictObject({
   source_key: slugSchema.nullable().default(null),
 })
 
+/** How `quote` and its descriptors are compared: case, width and spacing aside. */
+function foldForMatch(text: string): string {
+  return text.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * Where `term` is printed in `text` as a whole word or phrase, at or after
+ * `from` (an index into the folded text), as the index just past it; -1 when
+ * it is not. Whole means no letter or digit touches either end, so "musk" is
+ * not found in "musky" and "animal" is not found in "animalic": a descriptor
+ * is the source's word, never a cut-down form of it.
+ *
+ * Exported for tests only.
+ */
+export function findTerm(text: string, term: string, from = 0): number {
+  const needle = foldForMatch(term)
+  if (needle === '') return -1
+  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const pattern = new RegExp(
+    `(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`,
+    'gu'
+  )
+  pattern.lastIndex = from
+  const hit = pattern.exec(foldForMatch(text))
+  return hit === null ? -1 : hit.index + hit[0].length
+}
+
+/**
+ * A `material_cited_odors` row: what one published source says the material
+ * smells like, in its own words (AGENTS.md; D21 in the data repo). Never the
+ * maker's description and never model output.
+ *
+ * "Never reworded" holds by construction: every descriptor must be printed
+ * in `quote`, whole, in the quote's order, so a term cannot be paraphrased,
+ * shortened or invented on the way to the page. Whether `quote` itself is
+ * on the cited page is the data repo's check (`tools/check-citations.py`),
+ * since it needs the page. The lengths keep a line to a list of terms,
+ * not a paragraph of marketing copy.
+ */
+export const citedOdorRecordSchema = z
+  .strictObject({
+    attribution: textSchema.max(80, 'must be at most 80 characters'),
+    quote: textSchema.max(200, 'must be at most 200 characters'),
+    descriptors: z
+      .array(textSchema.max(60, 'must be at most 60 characters'))
+      .min(1, 'must name at least one term from the quote'),
+    context: textSchema
+      .max(120, 'must be at most 120 characters')
+      .nullable()
+      .default(null),
+    source_key: slugSchema,
+  })
+  .superRefine((line, ctx) => {
+    const seen = new Set<string>()
+    let from = 0
+    line.descriptors.forEach((descriptor, index) => {
+      const folded = foldForMatch(descriptor)
+      if (seen.has(folded)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `"${descriptor}" is listed twice in this line`,
+          path: ['descriptors', index],
+        })
+        return
+      }
+      seen.add(folded)
+      const end = findTerm(line.quote, descriptor, from)
+      if (end !== -1) {
+        from = end
+      } else if (findTerm(line.quote, descriptor) !== -1) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `"${descriptor}" is out of order: list the terms in the order the quote prints them`,
+          path: ['descriptors', index],
+        })
+      } else {
+        ctx.addIssue({
+          code: 'custom',
+          message: `"${descriptor}" is not printed in the quote as a whole term: copy each descriptor from the quote exactly`,
+          path: ['descriptors', index],
+        })
+      }
+    })
+  })
+
 export const usageGuidanceRecordSchema = z
   .strictObject({
     typical_pct_min: pctSchema.nullable().default(null),
@@ -449,6 +535,7 @@ export const materialFileSchema = z
     ifra_absences: z.array(ifraAbsenceRecordSchema).default([]),
     hazards: z.array(materialHazardRecordSchema).default([]),
     description: descriptionRecordSchema.nullable().default(null),
+    cited_odors: z.array(citedOdorRecordSchema).default([]),
     usage_guidance: usageGuidanceRecordSchema.nullable().default(null),
     landmark_uses: z.array(landmarkUseRecordSchema).default([]),
     computed_properties: computedPropertiesRecordSchema
@@ -502,6 +589,7 @@ export type UsageLimitRecord = z.infer<typeof usageLimitRecordSchema>
 export type IfraAbsenceRecord = z.infer<typeof ifraAbsenceRecordSchema>
 export type MaterialHazardRecord = z.infer<typeof materialHazardRecordSchema>
 export type DescriptionRecord = z.infer<typeof descriptionRecordSchema>
+export type CitedOdorRecord = z.infer<typeof citedOdorRecordSchema>
 export type UsageGuidanceRecord = z.infer<typeof usageGuidanceRecordSchema>
 export type LandmarkUseRecord = z.infer<typeof landmarkUseRecordSchema>
 export type ComputedPropertiesRecord = z.infer<
@@ -1076,6 +1164,9 @@ function checkMaterial(
   if (material.description !== null) {
     requireSource(material.description.source_key, 'description.source_key')
   }
+  material.cited_odors.forEach((line, index) =>
+    requireSource(line.source_key, `cited_odors[${index}].source_key`)
+  )
   if (material.usage_guidance !== null) {
     requireSource(
       material.usage_guidance.source_key,
@@ -1206,6 +1297,22 @@ function checkMaterial(
       })
     } else {
       similarSeen.add(entry.similar_slug)
+    }
+  })
+
+  // UNIQUE (material_id, source_id, quote): the same words from the same
+  // source would show twice.
+  const citedSeen = new Set<string>()
+  material.cited_odors.forEach((line, index) => {
+    const key = `${line.source_key}\u0000${line.quote}`
+    if (citedSeen.has(key)) {
+      errors.push({
+        file,
+        path: `cited_odors[${index}].quote`,
+        message: `duplicate cited odour line: "${line.quote}" from ${line.source_key} is already listed`,
+      })
+    } else {
+      citedSeen.add(key)
     }
   })
 

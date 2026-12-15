@@ -9,8 +9,9 @@ import type { MaterialDetail } from '@/lib/types'
  * Input is the `MaterialDetail` the page is built from, as loaded by
  * `loadMaterialForReview` (lib/db/materials.ts): identity, synonyms, family
  * and class NAMES, IFRA limits with their category NAMES, absences, hazards
- * with their statement TEXT, olfactive description, guidance, landmark
- * uses, computed properties, predictions and the full citation rows. Shared rows are hashed as resolved, so a family
+ * with their statement TEXT, olfactive description, what sources say it
+ * smells like (cited odours), guidance, landmark uses, computed properties,
+ * predictions and the full citation rows. Shared rows are hashed as resolved, so a family
  * rename, an IFRA category rename, a hazard-text edit, a reclassification,
  * or another material's file overwriting a shared source all change the
  * fingerprint of every material that shows them. That hides those pages
@@ -40,13 +41,16 @@ export function materialFingerprint(detail: MaterialDetail): string {
   // stableStringify drops keys whose value is undefined. A material with no
   // 3D conformer hashes exactly as it did before `conformer` joined
   // `MaterialDetail` (migration 0014), so adding the field hid no page; one
-  // that has a conformer hashes it like any other field.
+  // that has a conformer hashes it like any other field. `citedOdors`
+  // (migration 0015) works the same way: no lines, no change; the seed that
+  // adds lines to a published material hides it until it is reviewed again.
   const digest = createHash('sha256')
     .update(
       stableStringify({
         ...detail,
         similar: undefined,
         conformer: detail.conformer ?? undefined,
+        citedOdors: detail.citedOdors?.length ? detail.citedOdors : undefined,
       })
     )
     .digest('hex')

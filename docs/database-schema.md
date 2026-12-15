@@ -206,6 +206,23 @@ Editorial olfactive descriptions, written by maker.
 
 Partial unique index: `UNIQUE (material_id) WHERE deleted_at IS NULL` — one _active_ description per material. Without it, the search view (below) silently emits duplicate rows per material, and the detail page has to arbitrarily pick one.
 
+### `material_cited_odors`
+
+What published sources say a material smells like, in their own words (migration `0015`, the maker's decision of 2026-12-13). One row per source line, shown under the maker's description and apart from it as "What sources say". Never an olfactive description: `material_descriptions` stays the maker's alone, and nothing here is written by us.
+
+| Column      | Type                         | Notes                                                                         |
+| ----------- | ---------------------------- | ----------------------------------------------------------------------------- |
+| id          | uuid PK                      |                                                                               |
+| material_id | uuid FK → materials NOT NULL |                                                                               |
+| position    | smallint NOT NULL            | The data file's order; CHECK ≥ 0. The page and the fingerprint follow it      |
+| attribution | text NOT NULL                | Who wrote the words, as the source names them, e.g. "dsm-firmenich"           |
+| quote       | text NOT NULL                | The words exactly as printed, e.g. "clean musk dry animal sweet"              |
+| descriptors | text[] NOT NULL              | Terms taken whole from `quote`, in its order; CHECK cardinality > 0           |
+| context     | text NULLABLE                | How the source smelled it, as printed, e.g. "at 1.00 % in dipropylene glycol" |
+| source_id   | uuid FK → sources NOT NULL   | A quotation, so citation-mandatory                                            |
+
+Constraints: `UNIQUE (material_id, position)`, which also serves the per-page read, and `UNIQUE (material_id, source_id, quote)`. That every descriptor is printed in its quote, as a whole term and in order, is checked by `lib/validation/material-data.ts` before the seed writes; that the quote is on the cited page is checked by the data repo's `tools/check-citations.py`. The page combines the terms with `lib/cited-odors.ts`, merging only spellings that differ in case or spacing.
+
 ### `material_usage_guidance`
 
 Practical usage guidance — backs the Usage section beyond IFRA limits. A recommended maximum that is not an IFRA limit goes in `threshold_note`, never in `typical_pct_max` (data repo DATA-DECISIONS D15a).

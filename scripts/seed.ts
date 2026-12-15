@@ -56,7 +56,9 @@
  * - **Child rows are replaced, not upserted** (wave-4): `material_synonyms`
  *   and `landmark_uses` have no natural key, so only delete-and-reinsert can
  *   be idempotent. The delete and the reinsert share one transaction, so a
- *   material is never briefly missing its synonyms.
+ *   material is never briefly missing its synonyms. `material_cited_odors`
+ *   (what sources say it smells like, quoted) rides along, its `position`
+ *   taken from the file's order.
  *
  * - **`material_descriptions` is the one exception to that.** Editorial
  *   content is soft-deleted, never hard-deleted (AGENTS.md), and the schema's
@@ -122,6 +124,7 @@ import {
   hazardCodes,
   landmarkUses,
   materialChemicalClasses,
+  materialCitedOdors,
   materialComputedProperties,
   materialConformers,
   materialDescriptions,
@@ -816,6 +819,9 @@ async function writeMaterial(
     await tx.delete(materialHazards).where(eq(materialHazards.materialId, id))
     await tx.delete(landmarkUses).where(eq(landmarkUses.materialId, id))
     await tx
+      .delete(materialCitedOdors)
+      .where(eq(materialCitedOdors.materialId, id))
+    await tx
       .delete(materialUsageGuidance)
       .where(eq(materialUsageGuidance.materialId, id))
     await tx
@@ -918,6 +924,24 @@ async function writeMaterial(
         }))
       )
       childRows += material.landmark_uses.length
+    }
+
+    // Quoted, not written: validation has proved every descriptor is printed
+    // in its quote. `position` keeps the file's order, which the page and the
+    // review fingerprint both follow.
+    if (material.cited_odors.length > 0) {
+      await tx.insert(materialCitedOdors).values(
+        material.cited_odors.map((line, position) => ({
+          materialId: id,
+          position,
+          attribution: line.attribution,
+          quote: line.quote,
+          descriptors: line.descriptors,
+          context: line.context,
+          sourceId: source(line.source_key),
+        }))
+      )
+      childRows += material.cited_odors.length
     }
 
     if (material.usage_guidance !== null) {

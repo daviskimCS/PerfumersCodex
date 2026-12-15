@@ -72,6 +72,22 @@
     "key_facets": ["test-facet-one", "test-facet-two"],
     "source_key": null
   },
+  "cited_odors": [
+    {
+      "attribution": "Test Author",
+      "quote": "synthetic-note, placeholder-accord",
+      "descriptors": ["synthetic-note", "placeholder-accord"],
+      "context": null,
+      "source_key": "test-source-1"
+    },
+    {
+      "attribution": "Test House",
+      "quote": "Synthetic-note with a fixture-facet",
+      "descriptors": ["Synthetic-note", "fixture-facet"],
+      "context": "at 1.00 % in test solvent",
+      "source_key": "test-source-2"
+    }
+  ],
   "usage_guidance": {
     "typical_pct_min": 1,
     "typical_pct_max": 10,

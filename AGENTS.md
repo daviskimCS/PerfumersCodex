@@ -1,8 +1,11 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
 <!-- END:nextjs-agent-rules -->
 
 # Perfumers Codex — agent rules
@@ -49,6 +52,7 @@ A curated, public, open-source aromachemical reference web app for working perfu
 - Soft-delete (deleted_at) for editorial content. Hard-delete for user data (GDPR).
 - **Review gate (migration 0008):** nothing reaches readers unreviewed. A material is public only when `deleted_at IS NULL AND reviewed_hash = content_hash` — use `materialIsPublished()` from `lib/db/published.ts` in every public read of `materials`, never a bare `deleted_at IS NULL`. Both hold a fingerprint of what the page renders (`lib/review/fingerprint.ts`, over `MaterialDetail`), so anything a page shows must come through `MaterialDetail` or it is not covered. The seed refreshes `content_hash`; only `npm run db:review publish` (the maker, with the fingerprint `db:review show` printed) writes `reviewed_hash`; `getMaterialBySlug` re-checks the fingerprint on every request. No agent, seed flag or data file may publish a material. Families with no published material are hidden.
 - Model output (odor predictions) lives in `odor_predictions` with a `model_version`, renders only in a clearly-labeled experimental module, and never mixes with `material_descriptions`.
+- **Cited odor descriptors (migration 0015, maker's decision 2026-12-13):** what published sources say a material smells like lives in `material_cited_odors`, one row per source line: `quote` exactly as the source prints it, `descriptors` taken whole from it (validation refuses a term the quote does not print, out of order or cut from a longer word), `attribution` (who wrote it), `context` (how it was smelled, as printed) and a mandatory `source_id`. Lines come only from the page of whoever wrote them, never from a site relaying other houses' blurbs, and never taste descriptions (data repo D21, `method/cited-odors.md`). They reach the page through `MaterialDetail.citedOdors` and render in `components/material/cited-odors.tsx` under the maker's description as "What sources say": terms combined by `lib/cited-odors.ts`, which merges only spellings that differ in case or spacing, then each line in quotation marks with its citation. Never reword, summarize or paraphrase them, never present them as the maker's description, and never mix them with `material_descriptions` or `odor_predictions`.
 - Computed values (logP, similarity) carry `rdkit_version` as provenance — they are deterministic recomputations, not cited facts.
 - `smiles` is nullable — naturals are mixtures and carry none. Every cheminformatics feature (similarity, substructure, computed properties, 2D render) skips NULL-SMILES materials rather than erroring.
 - Structure–odor training data (Leffingwell / GoodScents-derived) stays under its own license in the experiment repo. Review the license before use; never redistribute it as project data.
@@ -90,7 +94,7 @@ A curated, public, open-source aromachemical reference web app for working perfu
 - Don't write inline SQL in route files.
 - Don't skip RLS policies on new user-data tables.
 - Don't add features marked v2 (formulation logs, stock tracking, session journal, real-time collaboration).
-- Don't generate olfactive descriptions or cited safety data — those are human-written. Model odor predictions are the schema-separated, clearly-labeled exception — never present them as editorial content.
+- Don't generate olfactive descriptions or cited safety data — those are human-written. Two schema-separated exceptions, neither ever presented as the maker's description: model odor predictions (`odor_predictions`, clearly labeled experimental), and cited odor descriptors (`material_cited_odors`): a source's own odor words, quoted exactly from a page that prints them and cited, combined on the page but never reworded. Agents may collect and check those quotes. They may not write an odor description, a summary of the sources, or a term no source printed.
 - Don't add pgvector/embeddings retrieval, the MCP server, or the UMAP odor map in v1 without asking — deferred, see docs/cheminformatics.md.
 - Don't add Storybook, GraphQL, Redis, microservices, Docker, or PWA in v1.
 - Don't add E2E tests in v1 (Vitest unit tests only on core logic).
@@ -130,6 +134,7 @@ Skip tests for:
 - **Renaming a source key** in the data repo collides on `sources_url_uniq` until the live row is renamed to match: the seed adopts a same-URL row only when its key is NULL.
 - **Seed input rules:** every material needs `identity_source_key` and a `source_key` per synonym; validation refuses a Standard and a verified absence for the same amendment, and one URL under two keys. Class membership is derived by the seed, never authored.
 - **No data cache over editorial reads:** the review gate hides a changed page at once, and `npm run db:review` runs outside the Next runtime, where it could not invalidate a cache.
+- **Cited odor descriptors (2026-12-13):** the table, the page section ("What sources say") and the seed support are built; migration 0015 is not applied live and no line is seeded. The lines for the 38 researched materials are on the data repo's `feat/source-odor-descriptors` branch. Seeding them hides every published page that gains lines until the maker publishes it again (`docs/maker-todo.md`).
 - **Engineering backlog:** `docs/engineering-backlog.md` holds the open findings of the October 2026 code review, ranked; check it before re-auditing.
 - **Tests:** `npm test` is database-free; `npm run test:integration` runs the real auth and account actions, and the search SQL, against a local Supabase stack (CI job `integration`; `tests/integration/README.md`).
 - **Unverified:** the browser half of bookmarks and notes (button, `/saved`), and real Google sign-in (manual check in `tests/integration/README.md`). Account deletion leaves Supabase's auth audit log rows behind (maker-todo item 12).
@@ -170,3 +175,11 @@ Skip tests for:
 - Use plan mode for schema, auth, RLS, or multi-file changes
 - Ask the maker before adding dependencies or features
 - Prefer fewer changes that are correct over many changes that are nearly correct
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
