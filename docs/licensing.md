@@ -3,7 +3,8 @@
 - **Code:** MIT ([`LICENSE`](../LICENSE)).
 - **Material data published by the project:** CC BY-SA 4.0
   ([`LICENSE-DATA`](../LICENSE-DATA)).
-- **Contributions:** editorial control in v1. The maker is the only writer;
+- **Contributions:** editorial control in v1. Cited facts are researched with
+  the help of AI agents and the maker reviews and publishes every page;
   readers send corrections by email until the correction form ships.
 
 ## Why
@@ -32,6 +33,8 @@
   under its own licence and is never relicensed as project data. Model
   predictions shown in the app would be project data; their training data is
   not.
+- The lines quoted under "What sources say" are their authors' words, quoted
+  and cited: `LICENSE-DATA` and `/terms` exclude them from CC BY-SA.
 - Bundled assets keep their own licences (JetBrains Mono: OFL, in
   `assets/fonts/`).
 

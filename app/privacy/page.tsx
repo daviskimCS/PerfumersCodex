@@ -2,10 +2,10 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import {
+  LEGAL_CONTACT_EMAIL,
   LEGAL_LINK_CLASSNAME,
   LegalList,
   LegalPage,
-  LegalPlaceholder,
   LegalSection,
 } from '@/components/legal/legal-page'
 
@@ -232,9 +232,10 @@ export default function PrivacyPage() {
 
       <LegalSection id="processors" heading="Who else handles any of this">
         <p>
-          Two companies always, and Google only if you choose it. Each has its
-          own privacy policy, and Supabase and Vercel process this data on my
-          behalf under their data processing terms.
+          Two companies always, Cloudflare on the sign-in forms, and Google only
+          if you choose it. Each has its own privacy policy, and Supabase and
+          Vercel process this data on my behalf under their data processing
+          terms.
         </p>
         <LegalList>
           <li>
@@ -333,12 +334,9 @@ export default function PrivacyPage() {
 
       <LegalSection id="where" heading="Where it is stored">
         <p>
-          Supabase stores the database and the sign-in service in{' '}
-          <LegalPlaceholder>
-            maker: the Supabase project&apos;s region (Project Settings →
-            General), e.g. &quot;the United States (AWS us-east-1)&quot;
-          </LegalPlaceholder>
-          . Vercel serves pages from its network worldwide. If you are in the UK
+          Supabase stores the database and the sign-in service in the United
+          States (Amazon Web Services, us-east-1, Northern Virginia). Vercel
+          serves pages from its network worldwide. If you are in the UK
           or the European Economic Area, using an account therefore means your
           data is handled outside it; both companies cover that transfer in
           their data processing terms with the European Commission’s standard
@@ -373,20 +371,18 @@ export default function PrivacyPage() {
               a user removes auth.sessions, auth.identities and
               auth.refresh_tokens rows (tests/integration/email-password…),
               but auth.audit_log_entries is not keyed to the user and keeps
-              the email address, including in the deletion event itself. The
-              fix is a nightly pg_cron purge at 30 days
-              (docs/maker-todo.md item 12). Update this item when it is done. */}
+              the email address, including in the deletion event itself. A
+              nightly pg_cron job in the production database,
+              `purge-auth-audit-log`, deletes entries older than 30 days
+              (scheduled 2026-12-14; docs/legal/account-data.md). If that
+              interval changes, it changes here. */}
           <li>
             <strong className="font-medium">Sign-in records.</strong> Session
             records go when you sign out, when the session expires, or when you
-            delete the account. The sign-in event log is kept for{' '}
-            <LegalPlaceholder>
-              maker: the retention period once item 12 in docs/maker-todo.md is
-              done
-            </LegalPlaceholder>
-            . It is not tied to your account row, so deleting your account does
-            not remove its past entries straight away; they are removed when
-            that period runs out.
+            delete the account. The sign-in event log is kept for 30 days. It is
+            not tied to your account row, so deleting your account does not
+            remove its past entries straight away; they are removed when that
+            period runs out.
           </li>
           {/* Matches the 30-day prune in the maker's backup job (a launchd
               script on his Mac, kept outside this repo). If the window
@@ -505,13 +501,13 @@ export default function PrivacyPage() {
           The site is run by Davis Kim, who decides what happens to the data
           described here (in data protection terms, the controller). One person
           maintains it, and email reaches him directly:{' '}
-          {/* MAKER: hello@perfumerscodex.com is planned but NOT set up — it is
-              part of item 12 in docs/maker-todo.md, with custom SMTP. Put the
-              address you actually read here, and replace this placeholder. */}
-          <LegalPlaceholder>
-            maker: contact email — hello@perfumerscodex.com is planned but not
-            live yet
-          </LegalPlaceholder>
+          <a
+            href={`mailto:${LEGAL_CONTACT_EMAIL}`}
+            className={LEGAL_LINK_CLASSNAME}
+          >
+            {LEGAL_CONTACT_EMAIL}
+          </a>
+          .
         </p>
       </LegalSection>
 
@@ -520,6 +516,14 @@ export default function PrivacyPage() {
           The date at the top of this page changes with it, and anything that
           alters what is collected or who sees it will be described here rather
           than folded in quietly.
+        </p>
+        <p>
+          <strong className="font-medium">14 December 2026:</strong> filled in
+          where the data is stored (the United States), how long the sign-in
+          event log is kept (30 days, enforced by a nightly deletion) and the
+          contact address. Corrected two sentences that had fallen behind:
+          Cloudflare is now counted among the companies involved, where it was
+          already listed, and the source repository is public.
         </p>
         <p>
           <strong className="font-medium">18 October 2026:</strong> added the
@@ -547,10 +551,9 @@ export default function PrivacyPage() {
           the sections on breaches and children.
         </p>
         <p>
-          This page is a file in the project’s source repository. Once that
-          repository is public, the full history of every word on it is public
-          with it — which is the point of writing the policy from the code
-          instead of from a template.
+          This page is a file in the project’s public source repository, so
+          the full history of every word on it is public with it — which is the
+          point of writing the policy from the code instead of from a template.
         </p>
       </LegalSection>
     </LegalPage>

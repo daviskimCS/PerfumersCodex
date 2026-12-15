@@ -26,7 +26,14 @@ import { cn } from '@/lib/utils'
  * Change it here when either one is revised, and say what changed in the
  * page's own "Changes" section.
  */
-export const LEGAL_LAST_UPDATED = '18 October 2026'
+export const LEGAL_LAST_UPDATED = '14 December 2026'
+
+/**
+ * The one contact address, shown on both documents. It is a forward to the
+ * maker's own inbox, set at the domain's registrar (2026-12-14), so it
+ * receives mail but is not a mailbox anyone signs in to.
+ */
+export const LEGAL_CONTACT_EMAIL = 'hello@perfumerscodex.com'
 
 /**
  * Link styling for prose. The same treatment as the footer's licence links

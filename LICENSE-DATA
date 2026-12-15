@@ -25,5 +25,11 @@ Requested attribution format:
 
 Full license text: https://creativecommons.org/licenses/by-sa/4.0/legalcode
 
+Not covered: text quoted from third-party sources, which a material page
+shows under "What sources say" (stored as cited odor descriptors). Those
+lines are their authors' words, quoted with a citation, and this license
+does not apply to them. Third-party reference documents are cited, not
+relicensed.
+
 Note: the application source code in this repository is separately licensed
 under the MIT License — see the LICENSE file.

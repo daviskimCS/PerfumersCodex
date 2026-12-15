@@ -137,7 +137,7 @@ Skip tests for:
 - **Cited odor descriptors (live 2026-12-14):** migration 0015 is applied and 122 lines are seeded for the 38 researched materials. The code was deployed a few minutes before the migration was applied, and every material page failed until it was: a migration that new code reads goes live before that code merges.
 - **Engineering backlog:** `docs/engineering-backlog.md` holds the open findings of the October 2026 code review, ranked; check it before re-auditing.
 - **Tests:** `npm test` is database-free; `npm run test:integration` runs the real auth and account actions, and the search SQL, against a local Supabase stack (CI job `integration`; `tests/integration/README.md`).
-- **Unverified:** the browser half of bookmarks and notes (button, `/saved`), and real Google sign-in (manual check in `tests/integration/README.md`). Account deletion leaves Supabase's auth audit log rows behind (maker-todo item 12).
+- **Unverified:** the browser half of bookmarks and notes (button, `/saved`), and real Google sign-in (manual check in `tests/integration/README.md`). Account deletion leaves Supabase's auth audit log rows behind for up to 30 days: a nightly `pg_cron` job in the live database, `purge-auth-audit-log`, deletes older entries (scheduled 2026-12-14 by SQL, as `docs/legal/account-data.md` prescribes; no migration carries it, so a rebuilt database needs it scheduled again).
 - **Blockers:** none
 
 ## Known issues / debt
