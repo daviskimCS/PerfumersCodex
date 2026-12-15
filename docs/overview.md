@@ -47,10 +47,10 @@ What sets this one apart:
 | Class highlights on the 2D drawing; View in 3D (conformer computed at seed time)       | Built                                                               |
 | Arbitrary SMARTS search (`/structure`)                                                 | Built                                                               |
 | Volatility map: molecular weight against computed logP (`/volatility`)                 | Built                                                               |
-| What sources say: cited odor descriptors, quoted and combined (migration 0015)         | Built; data on a data-repo branch, not seeded                       |
+| What sources say: cited odor descriptors, quoted and combined (migration 0015)         | Built; 122 lines seeded live on 2026-12-14                          |
 | Accounts: bookmarks, private notes, export, change email/password, deletion            | Built                                                               |
 | Google sign-in                                                                         | Built, dormant until the provider is configured                     |
-| Privacy policy and terms                                                               | Drafts awaiting the maker's values                                  |
+| Privacy policy and terms                                                               | Built; the maker reviewed both on 2026-12-14                        |
 | Review gate (nothing public until the maker publishes it)                              | Built                                                               |
 | Rate limiting on sign-up, sign-in and search                                           | Sign-in forms: built, dormant until configured. Search: not built   |
 | Structure–odor experiment (labelled, model-versioned predictions)                      | Not built; the table and the labelled module exist                  |
