@@ -139,12 +139,13 @@ asserts the default).
    - The local `supabase/config.toml` mirrors these and is what the tests run
      against; it is never pushed to production.
 
-5. **Fill the last placeholder on `/privacy` and `/terms`:** the contact
-   email, once its inbox receives mail. The region (AWS us-east-1, checked
-   against the database host's address), the retention period and the
-   governing law (California, USA; no venue stated) were filled on
-   2026-12-14. Then read both end to end and remove the draft notice
-   (`components/legal/legal-page.tsx`).
+5. **Read `/privacy` and `/terms` end to end, then remove the draft notice**
+   (`components/legal/legal-page.tsx`). Every placeholder was filled on
+   2026-12-14: the region (AWS us-east-1, checked against the database
+   host's address), the retention period, the governing law (California,
+   USA; no venue stated) and the contact address
+   (`hello@perfumerscodex.com`, a forward to the maker's inbox set at the
+   registrar; it receives mail but cannot send it).
 6. **Accept the processor terms:** Supabase's DPA (offered from the
    dashboard's organization settings and at supabase.com/legal/dpa) and
    Vercel's DPA (part of its terms; keep a copy for your records).

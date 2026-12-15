@@ -2,10 +2,10 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import {
+  LEGAL_CONTACT_EMAIL,
   LEGAL_LINK_CLASSNAME,
   LegalList,
   LegalPage,
-  LegalPlaceholder,
   LegalSection,
 } from '@/components/legal/legal-page'
 
@@ -500,13 +500,13 @@ export default function PrivacyPage() {
           The site is run by Davis Kim, who decides what happens to the data
           described here (in data protection terms, the controller). One person
           maintains it, and email reaches him directly:{' '}
-          {/* MAKER: hello@perfumerscodex.com is planned but NOT set up — it is
-              part of item 12 in docs/maker-todo.md, with custom SMTP. Put the
-              address you actually read here, and replace this placeholder. */}
-          <LegalPlaceholder>
-            maker: contact email — hello@perfumerscodex.com is planned but not
-            live yet
-          </LegalPlaceholder>
+          <a
+            href={`mailto:${LEGAL_CONTACT_EMAIL}`}
+            className={LEGAL_LINK_CLASSNAME}
+          >
+            {LEGAL_CONTACT_EMAIL}
+          </a>
+          .
         </p>
       </LegalSection>
 
@@ -518,8 +518,9 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong className="font-medium">14 December 2026:</strong> filled in
-          where the data is stored (the United States) and how long the sign-in
-          event log is kept (30 days, enforced by a nightly deletion).
+          where the data is stored (the United States), how long the sign-in
+          event log is kept (30 days, enforced by a nightly deletion) and the
+          contact address.
         </p>
         <p>
           <strong className="font-medium">18 October 2026:</strong> added the

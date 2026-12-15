@@ -90,10 +90,9 @@ Details and exact values: `docs/legal/account-data.md` section 3.
 2. Point all three email templates at `/auth/confirm`, then turn on Confirm
    email and Secure email change, and limit redirect URLs to the two site
    domains.
-3. Put the contact email on `/privacy` and `/terms` once its inbox receives
-   mail (the last blank: region, retention and governing law were filled on
-   2026-12-14), read both pages end to end, remove the draft notice, and
-   accept Supabase's and Vercel's data processing agreements.
+3. Read `/privacy` and `/terms` end to end (every blank was filled on
+   2026-12-14), remove the draft notice, and accept Supabase's and Vercel's
+   data processing agreements.
 4. One lawyer review of the items marked ⚖️ there.
 
 ## Later

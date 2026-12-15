@@ -2,10 +2,10 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import {
+  LEGAL_CONTACT_EMAIL,
   LEGAL_LINK_CLASSNAME,
   LegalList,
   LegalPage,
-  LegalPlaceholder,
   LegalSection,
 } from '@/components/legal/legal-page'
 
@@ -347,13 +347,13 @@ export default function TermsPage() {
         <p>
           Questions about these terms, licensing, or bulk data go to the same
           address as everything else:{' '}
-          {/* MAKER: same placeholder as /privacy — hello@perfumerscodex.com is
-              part of item 12 in docs/maker-todo.md and is not set up yet.
-              Update both pages together. */}
-          <LegalPlaceholder>
-            maker: contact email — hello@perfumerscodex.com is planned but not
-            live yet
-          </LegalPlaceholder>
+          <a
+            href={`mailto:${LEGAL_CONTACT_EMAIL}`}
+            className={LEGAL_LINK_CLASSNAME}
+          >
+            {LEGAL_CONTACT_EMAIL}
+          </a>
+          .
         </p>
         <p>
           See also the{' '}
