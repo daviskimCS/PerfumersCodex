@@ -232,9 +232,10 @@ export default function PrivacyPage() {
 
       <LegalSection id="processors" heading="Who else handles any of this">
         <p>
-          Two companies always, and Google only if you choose it. Each has its
-          own privacy policy, and Supabase and Vercel process this data on my
-          behalf under their data processing terms.
+          Two companies always, Cloudflare on the sign-in forms, and Google only
+          if you choose it. Each has its own privacy policy, and Supabase and
+          Vercel process this data on my behalf under their data processing
+          terms.
         </p>
         <LegalList>
           <li>
@@ -520,7 +521,9 @@ export default function PrivacyPage() {
           <strong className="font-medium">14 December 2026:</strong> filled in
           where the data is stored (the United States), how long the sign-in
           event log is kept (30 days, enforced by a nightly deletion) and the
-          contact address.
+          contact address. Corrected two sentences that had fallen behind:
+          Cloudflare is now counted among the companies involved, where it was
+          already listed, and the source repository is public.
         </p>
         <p>
           <strong className="font-medium">18 October 2026:</strong> added the
@@ -548,10 +551,9 @@ export default function PrivacyPage() {
           the sections on breaches and children.
         </p>
         <p>
-          This page is a file in the project’s source repository. Once that
-          repository is public, the full history of every word on it is public
-          with it — which is the point of writing the policy from the code
-          instead of from a template.
+          This page is a file in the project’s public source repository, so
+          the full history of every word on it is public with it — which is the
+          point of writing the policy from the code instead of from a template.
         </p>
       </LegalSection>
     </LegalPage>

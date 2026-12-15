@@ -92,10 +92,16 @@ export default function TermsPage() {
 
       <LegalSection id="what" heading="What the site is">
         <p>
-          A curated, citation-driven reference for aromachemicals, written and
-          edited by Davis Kim. It is free to read, needs no account, and is
-          published as open source. An account adds two things and nothing
-          else: saved materials, and private notes.
+          A curated, citation-driven reference for aromachemicals, edited by
+          Davis Kim. Its cited facts are researched from primary sources with
+          the help of AI agents and checked against those sources, and I review
+          every page before it is published; the{' '}
+          <Link href="/about" className={LEGAL_LINK_CLASSNAME}>
+            about page
+          </Link>{' '}
+          says how. It is free to read, needs no account, and is published as
+          open source. An account adds two things and nothing else: saved
+          materials, and private notes.
         </p>
       </LegalSection>
 
@@ -139,12 +145,13 @@ export default function TermsPage() {
           notice.
         </p>
         <p>
-          Two things the licences above do not cover. Chemical structure
-          depictions and third-party reference documents belong to whoever
-          published them and are cited, not relicensed. And any third-party
-          dataset used to train the experimental odour model keeps its own
-          licence: it is not part of the material data and is not released
-          under CC BY-SA.
+          Three things the licences above do not cover. Third-party reference
+          documents belong to whoever published them and are cited, not
+          relicensed. The lines quoted under “What sources say” on a material
+          page are their authors’ words, quoted and cited; they are not mine to
+          license. And any third-party dataset used to train the experimental
+          odour model keeps its own licence: it is not part of the material
+          data and is not released under CC BY-SA.
         </p>
       </LegalSection>
 
@@ -277,7 +284,7 @@ export default function TermsPage() {
 
       <LegalSection id="corrections" heading="Corrections">
         <p>
-          Editorial control rests with me: I write the entries and I decide
+          Editorial control rests with me: I review every entry and I decide
           what goes in. That is what keeps the citation standard consistent,
           and it is the project’s whole point of difference.
         </p>

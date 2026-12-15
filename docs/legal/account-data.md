@@ -170,6 +170,9 @@ asserts the default).
 - The 16+ age line.
 - Liability limitation wording in `/terms` (unchanged here, but never
   reviewed).
+- Quoting sources' own odour descriptions on material pages ("What sources
+  say"), and their exclusion from the data licence in `/terms` and
+  `LICENSE-DATA` (added 2026-12-14).
 
 ## 4. Breach plan (one page, keep it)
 
