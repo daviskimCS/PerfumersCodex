@@ -210,14 +210,14 @@ export default async function AccountPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             The codex itself is unaffected — it stays public and free to read
             without an account. Supabase’s sign-in event log keeps its past
-            entries until they age out; the{' '}
+            entries for up to 30 days; the{' '}
             <Link
               href="/privacy#retention"
               className="text-foreground underline decoration-brand-muted underline-offset-4 hover:decoration-brand"
             >
               privacy notice
             </Link>{' '}
-            says for how long.
+            says what it holds.
           </p>
 
           <DeleteAccountForm

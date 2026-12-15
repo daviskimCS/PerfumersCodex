@@ -333,17 +333,13 @@ export default function TermsPage() {
       </LegalSection>
 
       <LegalSection id="governing-law" heading="Governing law">
-        {/* MAKER: deliberately blank. Governing law and venue follow from
-            where you are actually resident and where the project is operated,
-            and neither the agent that drafted this nor the orchestrator that
-            reviewed it should guess. Fill in a jurisdiction (and, if you want
-            one, a venue for disputes) and delete this placeholder. */}
+        {/* The maker's choice (2026-12-14): California, USA. He named the
+            law only, so no venue for disputes is stated; adding one is his
+            call, and this clause is on the lawyer's list
+            (docs/legal/account-data.md). */}
         <p>
-          These terms are governed by the law of{' '}
-          <LegalPlaceholder>
-            maker: governing law and venue — to be decided
-          </LegalPlaceholder>
-          . This clause is deliberately unfilled rather than guessed at.
+          These terms are governed by the laws of the State of California,
+          United States.
         </p>
       </LegalSection>
 

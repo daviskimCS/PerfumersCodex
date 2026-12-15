@@ -71,22 +71,25 @@ asserts the default).
 
 ### Davis: before launch
 
-1. **Bound the audit log to 30 days.** Keep writing it to the database
-   (switching it off leaves only the platform's own auth logs, kept about a
-   day on the free plan: too short to investigate a takeover reported a week
-   later). GDPR allows keeping security logs for a defined, disclosed period.
-   In the SQL editor (Database → Extensions → enable `pg_cron` first):
+1. **Bound the audit log to 30 days.** Done 2026-12-14: `pg_cron` is enabled
+   in the live database and the job below runs nightly at 03:23 UTC, and
+   `/privacy` (#retention) says "30 days". Check it with
+   `select jobname, schedule, active from cron.job`. No migration carries
+   the job, so a rebuilt database needs it scheduled again:
 
    ```sql
+   create extension if not exists pg_cron with schema pg_catalog;
    select cron.schedule(
      'purge-auth-audit-log', '23 3 * * *',
      $$delete from auth.audit_log_entries where created_at < now() - interval '30 days'$$
    );
    ```
 
-   The first nightly run is also the one-off purge of everything older,
-   which cannot be undone. Then replace the retention placeholder in
-   `/privacy` (#retention) with "30 days".
+   The table held no rows when the job was scheduled, although two accounts
+   exist. Confirm in the dashboard (Authentication → Audit Logs) that auth
+   events are still written to the database: if they are not, only the
+   platform's own auth logs exist, kept about a day on the free plan, which
+   is too short to investigate a takeover reported a week later.
 
 2. **Turn on a real email sender before inviting anyone.** Supabase's
    built-in sender only delivers to members of the project's team and is
@@ -136,10 +139,12 @@ asserts the default).
    - The local `supabase/config.toml` mirrors these and is what the tests run
      against; it is never pushed to production.
 
-5. **Fill the placeholders on `/privacy` and `/terms`:** contact email (a
-   real inbox you read), the Supabase project region (Project Settings →
-   General), governing law. Then read both end to end and remove the draft
-   notice (`components/legal/legal-page.tsx`).
+5. **Fill the last placeholder on `/privacy` and `/terms`:** the contact
+   email, once its inbox receives mail. The region (AWS us-east-1, checked
+   against the database host's address), the retention period and the
+   governing law (California, USA; no venue stated) were filled on
+   2026-12-14. Then read both end to end and remove the draft notice
+   (`components/legal/legal-page.tsx`).
 6. **Accept the processor terms:** Supabase's DPA (offered from the
    dashboard's organization settings and at supabase.com/legal/dpa) and
    Vercel's DPA (part of its terms; keep a copy for your records).

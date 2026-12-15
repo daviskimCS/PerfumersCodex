@@ -85,16 +85,16 @@ still call `getUser()`.
 
 Details and exact values: `docs/legal/account-data.md` section 3.
 
-1. Schedule a 30-day purge of `auth.audit_log_entries` (deletion does not
-   clear it) and put "30 days" in `/privacy`.
-2. Configure a custom SMTP sender; the built-in one reaches only the project
+1. Configure a custom SMTP sender; the built-in one reaches only the project
    team.
-3. Point all three email templates at `/auth/confirm`, then turn on Confirm
+2. Point all three email templates at `/auth/confirm`, then turn on Confirm
    email and Secure email change, and limit redirect URLs to the two site
    domains.
-4. Fill the `/privacy` and `/terms` blanks, remove the draft notice, accept
-   Supabase's and Vercel's data processing agreements.
-5. One lawyer review of the items marked ⚖️ there.
+3. Put the contact email on `/privacy` and `/terms` once its inbox receives
+   mail (the last blank: region, retention and governing law were filled on
+   2026-12-14), read both pages end to end, remove the draft notice, and
+   accept Supabase's and Vercel's data processing agreements.
+4. One lawyer review of the items marked ⚖️ there.
 
 ## Later
 
