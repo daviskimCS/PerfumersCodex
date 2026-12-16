@@ -67,7 +67,9 @@ export default function PrivacyPage() {
         <p>
           Every search on this site is written to a log. That log has three
           things in it: the search text after it is trimmed and lowercased, how
-          many results came back, and the moment it happened.
+          many results came back, and the moment it happened. The search box
+          looks things up as you type, so a pause part-way through a word is
+          logged as a search too.
         </p>
         <p>
           There is no user id, no IP address, no session key and no device
@@ -104,17 +106,17 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong className="font-medium">If you sign in with Google:</strong>{' '}
-            your name, email address, profile picture address and Google
-            account id, which Google passes to Supabase when you choose
-            “Continue with Google”. The site asks Google for nothing else — no
-            contacts, no calendar, no Drive, no access to your Google account
-            after you have signed in.
+            your name, email address, profile picture address and Google account
+            id, which Google passes to Supabase when you choose “Continue with
+            Google”. The site asks Google for nothing else — no contacts, no
+            calendar, no Drive, no access to your Google account after you have
+            signed in.
           </li>
           <li>
-            <strong className="font-medium">Your password.</strong> It is
-            passed straight through to Supabase Auth, which stores it. This
-            project’s own database has no password column — sign-in is not
-            something I built, and it is not something I want to hold.
+            <strong className="font-medium">Your password.</strong> It is passed
+            straight through to Supabase Auth, which stores it. This project’s
+            own database has no password column — sign-in is not something I
+            built, and it is not something I want to hold.
           </li>
           <li>
             <strong className="font-medium">Sign-in records.</strong> Supabase
@@ -122,9 +124,9 @@ export default function PrivacyPage() {
             (the IP address and browser it came from, and when) and a log of
             sign-in events such as signing in, changing a password or deleting
             the account (your email address, the IP address and the time). This
-            is the one place your IP address is stored, and only if you have an
-            account. It exists to keep accounts secure: to spot someone else
-            signing in as you, and to investigate abuse.
+            is the one place this site stores your IP address, and only if you
+            have an account. It exists to keep accounts secure: to spot someone
+            else signing in as you, and to investigate abuse.
           </li>
           <li>
             <strong className="font-medium">Saved materials.</strong> Your
@@ -132,30 +134,31 @@ export default function PrivacyPage() {
             whole row.
           </li>
           <li>
-            <strong className="font-medium">Private notes.</strong> Your
-            account id, the material’s id, the text you wrote, and when you
-            wrote and last changed it.
+            <strong className="font-medium">Private notes.</strong> Your account
+            id, the material’s id, the text you wrote, and when you wrote and
+            last changed it.
           </li>
           <li>
             <strong className="font-medium">Page views, in aggregate.</strong>{' '}
             The site uses Vercel Web Analytics, which is cookieless and stores
-            no IP addresses. It counts visits to pages; it does not follow you
-            between them or across other sites.
+            no IP addresses. It counts visits to pages, with the country, the
+            kind of browser and device, and the site that linked here. It is
+            sent the page’s address without anything you searched for. It does
+            not follow you across other sites.
           </li>
         </LegalList>
         <p>
           Your notes and saved materials are yours. The database enforces that
           with row-level security: every read and write is scoped to the row’s
-          owner, so no other reader — signed in or not — can reach them, and
-          the site has no screen anywhere that shows one person’s notes to
-          another.
+          owner, so no other reader — signed in or not — can reach them, and the
+          site has no screen anywhere that shows one person’s notes to another.
         </p>
         <p>
           I should be straight about the limit of that. I administer the
-          database, so I <em>can</em> read what is in it. I don’t, and I have
-          no reason to, but a policy that told you it was technically
-          impossible would be a promise the software does not enforce. Write
-          notes accordingly.
+          database, so I <em>can</em> read what is in it. I don’t, and I have no
+          reason to, but a policy that told you it was technically impossible
+          would be a promise the software does not enforce. Write notes
+          accordingly.
         </p>
       </LegalSection>
 
@@ -171,23 +174,28 @@ export default function PrivacyPage() {
             business model that would want it.
           </li>
           <li>
-            Reading the site records no IP address — not in the search log, not
-            anywhere else. The only stored IP addresses are the sign-in records
-            above, and only for people with an account. (Every visitor’s
-            address still reaches the host that serves the page; see below.)
+            This site stores no IP address when you read it, in the search log
+            or anywhere else in its database. The sign-in records above are the
+            only ones it holds, and only for people with an account. The
+            companies that serve the site keep short-lived logs of their own;
+            see{' '}
+            <a href="#processors" className={LEGAL_LINK_CLASSNAME}>
+              who else
+            </a>
+            .
           </li>
           <li>
-            No profile, no behavioural scoring, no cross-site tracking, no
-            data broker, no third-party analytics beyond the cookieless one
-            named above.
+            No profile, no behavioural scoring, no cross-site tracking, no data
+            broker, no third-party analytics beyond the cookieless one named
+            above.
           </li>
           <li>
-            No third-party fonts, images or embeds. The typeface is served
-            from this site, and structure diagrams are drawn by this site
-            from the molecule’s SMILES string rather than fetched from
-            somewhere else, so reading a material page does not quietly
-            announce you to another company. The one exception is the bot
-            check on the sign-in forms, described below.
+            No third-party fonts, images or embeds. The typeface is served from
+            this site, and structure diagrams are drawn by this site from the
+            molecule’s SMILES string rather than fetched from somewhere else, so
+            reading a material page does not quietly announce you to another
+            company. The one exception is the bot check on the sign-in forms,
+            described below.
           </li>
         </LegalList>
       </LegalSection>
@@ -208,11 +216,12 @@ export default function PrivacyPage() {
             session token. Signing out removes it.
           </li>
           <li>
-            <strong className="font-medium">The Google sign-in verifier</strong>{' '}
-            — set for the few seconds between pressing “Continue with Google”
-            and coming back, so the sign-in can only be finished in the browser
-            that started it. It holds a random one-time value and is replaced by
-            the authentication cookie when you return.
+            <strong className="font-medium">The sign-in verifier</strong> — set
+            when you press “Continue with Google”, make an account with an email
+            address, or ask to reset your password, so that what you started can
+            be finished in the same browser. It holds a random one-time value
+            and is removed when you finish. If you never do, it stays until you
+            clear it or it expires, after at most 400 days.
           </li>
         </LegalList>
       </LegalSection>
@@ -229,16 +238,16 @@ export default function PrivacyPage() {
         </p>
         <LegalList>
           <li>
-            <code className="font-mono text-sm">theme</code> — whether you
-            chose light, dark, or to follow your system.
+            <code className="font-mono text-sm">theme</code> — whether you chose
+            light, dark, or to follow your system.
           </li>
           <li>
             <code className="font-mono text-sm">
               perfumers-codex:recent-searches
             </code>{' '}
-            — your last five searches, so the search palette can offer them
-            back to you. This list stays on your device; the server never
-            receives it.
+            — your last five searches, so the search palette can offer them back
+            to you. This list stays on your device; the server never receives
+            it.
           </li>
         </LegalList>
       </LegalSection>
@@ -256,16 +265,18 @@ export default function PrivacyPage() {
         </p>
         <LegalList>
           <li>
-            <strong className="font-medium">Supabase</strong> — the database
-            and the authentication service. Accounts, saved materials, notes
-            and the search log all sit there.
+            <strong className="font-medium">Supabase</strong> — the database and
+            the authentication service. Accounts, saved materials, notes and the
+            search log all sit there.
           </li>
           <li>
             <strong className="font-medium">Vercel</strong> — hosting and the
             analytics described above. Every page is served from Vercel, and a
-            request cannot reach any server without carrying the address it
-            came from, so Vercel sees network-level details of your visit that
-            this application never records or stores.
+            request cannot reach any server without carrying the address it came
+            from. Vercel keeps its own short-lived log of requests, with the IP
+            address, the browser and the address asked for, which for a search
+            includes the words searched. I use it only to fix faults and stop
+            abuse, and this site’s own database never receives it.
           </li>
           {/* Written for Google sign-in switched ON, because Google's OAuth
               verification reads this page before it lets the provider go
@@ -274,10 +285,10 @@ export default function PrivacyPage() {
               button returns "isn't available" and nothing reaches Google,
               so every sentence below stays true either way. */}
           <li>
-            <strong className="font-medium">Google</strong> — only if you
-            choose “Continue with Google”. Google then knows you used your
-            Google account to sign in here, and sends Supabase the four things
-            listed above. The site uses them only to create and sign in to your
+            <strong className="font-medium">Google</strong> — only if you choose
+            “Continue with Google”. Google then knows you used your Google
+            account to sign in here, and sends Supabase the four things listed
+            above. The site uses them only to create and sign in to your
             account, never for advertising, and never passes them to anyone
             else. Its use of information received from Google APIs adheres to
             the{' '}
@@ -292,15 +303,15 @@ export default function PrivacyPage() {
             deleting your account here removes what Google sent.
           </li>
           <li>
-            <strong className="font-medium">Cloudflare Turnstile</strong>{' '}
-            checks that the sign-up, sign-in, password-reset and
-            change-password forms are filled in by a person rather than a
-            script. Only those forms load it. It runs in your browser and
-            sends Cloudflare signals about the browser and your IP address;
-            the site then asks Cloudflare whether the check passed, sending
-            your IP address with that question. It sets no cookies, and the
-            site keeps nothing from it beyond the answer for that one
-            request. Cloudflare describes what it collects in its{' '}
+            <strong className="font-medium">Cloudflare Turnstile</strong> checks
+            that the sign-up, sign-in, password-reset and change-password forms
+            are filled in by a person rather than a script. Only those forms
+            load it. It runs in your browser and sends Cloudflare signals about
+            the browser and your IP address; the site then asks Cloudflare
+            whether the check passed, sending your IP address with that
+            question. It sets no cookies, and the site keeps nothing from it
+            beyond the answer for that one request. Cloudflare describes what it
+            collects in its{' '}
             <a
               href="https://www.cloudflare.com/turnstile-privacy-policy/"
               className={LEGAL_LINK_CLASSNAME}
@@ -361,11 +372,11 @@ export default function PrivacyPage() {
         <p>
           Supabase stores the database and the sign-in service in the United
           States (Amazon Web Services, us-east-1, Northern Virginia). Vercel
-          serves pages from its network worldwide. If you are in the UK
-          or the European Economic Area, using an account therefore means your
-          data is handled outside it; both companies cover that transfer in
-          their data processing terms with the European Commission’s standard
-          contractual clauses (and the UK addendum).
+          serves pages from its network worldwide. If you are in the UK or the
+          European Economic Area, using an account therefore means your data is
+          handled outside it; both companies cover that transfer in their data
+          processing terms with the European Commission’s standard contractual
+          clauses (and the UK addendum).
         </p>
       </LegalSection>
 
@@ -385,10 +396,10 @@ export default function PrivacyPage() {
               sentence and those two comments change together. */}
           <li>
             <strong className="font-medium">Search entries</strong> are kept
-            indefinitely today. I intend to delete them after about 90 days,
-            but the scheduled job that would do it does not exist yet, and I am
-            not going to describe a retention period the database does not
-            enforce. When that job is running, this sentence will say so.
+            indefinitely today. I intend to delete them after about 90 days, but
+            the scheduled job that would do it does not exist yet, and I am not
+            going to describe a retention period the database does not enforce.
+            When that job is running, this sentence will say so.
           </li>
           <li>
             <strong className="font-medium">
@@ -466,22 +477,19 @@ export default function PrivacyPage() {
             </a>
             : the sign-in event log, whose past entries age out rather than
             going at once, and the encrypted daily backups, which drop your
-            account within 30 days. The codex
-            itself is unaffected — it stays public and free to read without an
-            account.
+            account within 30 days. The codex itself is unaffected — it stays
+            public and free to read without an account.
           </li>
           <li>
-            <strong className="font-medium">
-              Can’t sign in any more?
-            </strong>{' '}
-            A forgotten password is fixed by resetting it from the sign-in page.
+            <strong className="font-medium">Can’t sign in any more?</strong> A
+            forgotten password is fixed by resetting it from the sign-in page.
             If you still can’t get in, email the address under{' '}
             <a href="#contact" className={LEGAL_LINK_CLASSNAME}>
               contact
             </a>{' '}
             from the address the account was made with, and I will delete the
-            account within 30 days. Writing from that address is how I know
-            the request is yours.
+            account within 30 days. Writing from that address is how I know the
+            request is yours.
           </li>
           <li>
             <strong className="font-medium">Take a copy with you.</strong> The{' '}
@@ -500,9 +508,8 @@ export default function PrivacyPage() {
             — access, correction, portability, restriction, objection. Write to
             me and I will answer within a month, without making you argue about
             it. If you are in the UK or the EEA you can also complain to your
-            data protection regulator (in the UK, the Information
-            Commissioner’s Office), though I would like the chance to put it
-            right first.
+            data protection regulator (in the UK, the Information Commissioner’s
+            Office), though I would like the chance to put it right first.
           </li>
         </LegalList>
       </LegalSection>
@@ -570,9 +577,9 @@ export default function PrivacyPage() {
         <p>
           <strong className="font-medium">18 October 2026:</strong> added
           Cloudflare Turnstile, the bot check on the sign-in forms, and noted
-          that the site now passes your IP address to Supabase when you sign
-          in, so its limits on repeated attempts apply to you alone rather than
-          to every reader at once.
+          that the site now passes your IP address to Supabase when you sign in,
+          so its limits on repeated attempts apply to you alone rather than to
+          every reader at once.
         </p>
         <p>
           <strong className="font-medium">17 October 2026:</strong> removed the{' '}
@@ -588,8 +595,8 @@ export default function PrivacyPage() {
           the sections on breaches and children.
         </p>
         <p>
-          This page is a file in the project’s public source repository, so
-          the full history of every word on it is public with it — which is the
+          This page is a file in the project’s public source repository, so the
+          full history of every word on it is public with it — which is the
           point of writing the policy from the code instead of from a template.
         </p>
       </LegalSection>
