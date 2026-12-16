@@ -19,18 +19,20 @@ export async function searchMaterials(
   query: string
 ): Promise<ExplainedSearchResult[]> {
   // Step 1 — normalize (pure).
-  const normalized = normalizeQuery(query)
+  const typed = normalizeQuery(query)
 
   // An empty query has nothing to search and nothing to teach: it never
   // touches the database — not even the log, which exists to surface
   // synonym-table gaps ('' is not a gap).
-  if (normalized === '') return []
+  if (typed === '') return []
 
   // Step 2 — rule 0's CAS short-circuit. A hit is the single tier-0 result;
   // a mistyped CAS number simply misses and falls through to the normal
-  // pipeline (lib/search/normalize.ts does no check-digit arithmetic). The
-  // number is read however it was pasted ("CAS 54464-57-2", "54464 57 2").
-  const cas = parseCasNumber(normalized)
+  // pipeline (lib/search/normalize.ts does no check-digit arithmetic). It
+  // falls through in registry form, because a natural's second CAS number is
+  // stored as a synonym and "CAS: 8015-62-1" has to find it too.
+  const cas = parseCasNumber(typed)
+  const normalized = cas ?? typed
   if (cas !== null) {
     const match = await findByCasNumber(cas)
     if (match !== null) {

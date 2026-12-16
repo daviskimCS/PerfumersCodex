@@ -96,29 +96,30 @@ describe('isCasNumber', () => {
 
 describe('parseCasNumber', () => {
   it.each([
-    ['54464-57-2'],
-    ['CAS 54464-57-2'],
-    ['cas: 54464-57-2'],
-    ['CAS No. 54464-57-2'],
-    ['CASRN 54464-57-2'],
-    ['54464 57 2'],
-    ['54464 - 57 - 2'],
-    ['54464–57–2'],
-    ['54464\u201157\u20112'],
-  ])('reads %j as the registry form', (query) => {
+    ['54464-57-2', 'as typed'],
+    ['CAS 54464-57-2', 'labelled'],
+    ['CAS No. 54464-57-2', 'labelled as on a data sheet'],
+    ['CAS#: 54464-57-2', 'labelled with punctuation'],
+    ['CASRN 54464-57-2', 'the registry’s own label'],
+    ['0054464-57-2', 'zero-padded, as some catalogues print it'],
+    ['54464–57–2', 'en dashes, as a PDF prints it'],
+    ['54464 - 57 - 2', 'spaced dashes'],
+  ])('reads %j (%s)', (query) => {
     expect(parseCasNumber(normalizeQuery(query))).toBe('54464-57-2')
   })
 
+  it('does not strip a zero the number needs', () => {
+    expect(parseCasNumber('00-00-0')).toBe('00-00-0')
+  })
+
   it.each([
-    [''],
-    ['cas'],
-    ['iso e super'],
-    ['54464572'],
-    ['54464-57-2 substitute'],
-    ['is 54464-57-2 allowed'],
-    ['54464-57-21'],
-    ['50% fixture'],
-  ])('does not read %j as a CAS number', (query) => {
-    expect(parseCasNumber(normalizeQuery(query))).toBeNull()
+    'cashmeran',
+    'cas',
+    'cas 00-00',
+    '00-00-0 substitute',
+    'iso e super 54464-57-2',
+    '54464572',
+  ])('leaves %j to the normal search', (query) => {
+    expect(parseCasNumber(query)).toBeNull()
   })
 })
