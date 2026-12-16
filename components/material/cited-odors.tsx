@@ -14,11 +14,11 @@ import { Field, FieldList, PanelSection } from './section'
  * kept apart from it on purpose (AGENTS.md): the maker's description is the
  * only olfactive text written for this site, and nothing here is.
  *
- * Each line as its source printed it, in quotation marks, with who wrote it
- * and, when the source says, how it was smelled. The same words combined are
+ * Each line as its source worded it, in lower case and quotation marks, with
+ * who wrote it and, when the source says, how it was smelled. The same words combined are
  * the bands under the material's name (`./scent-bands`), and each word is
  * marked here in its band's colour, so a reader can trace a band back to the
- * lines it came from. Marking changes no character of a quote
+ * lines it came from. Marking changes nothing in a quote but its capitals
  * (`markDescriptors`), and validation refuses a descriptor that its quote
  * does not print.
  */
@@ -37,10 +37,11 @@ export function CitedOdorsPanel({
         <div className="space-y-2">
           <p>
             Each line below is one published source&apos;s own odor description,
-            quoted exactly as it prints it and cited: a producer&apos;s or
-            seller&apos;s page, The Good Scents Company&apos;s odor description,
-            or a register that names who wrote it. Pages that only relay other
-            houses&apos; descriptions are left out.
+            quoted word for word and cited, with capitals set in lower case so
+            they all read alike: a producer&apos;s or seller&apos;s page, The
+            Good Scents Company&apos;s odor description, or a register that
+            names who wrote it. Pages that only relay other houses&apos;
+            descriptions are left out.
           </p>
           <p>
             The bands at the top of the page combine them: each word once, with

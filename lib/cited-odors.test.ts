@@ -127,16 +127,26 @@ describe('markDescriptors', () => {
       .filter((segment) => segment.isTerm)
       .map((segment) => segment.text)
 
-  it('cuts the quote without changing a character of it', () => {
+  it('cuts the quote without changing anything but its capitals', () => {
     const quote = 'Zesty  Alpha, beta-note; reminiscent of (gamma) peel.'
     const segments = markDescriptors({
       quote,
       descriptors: ['Zesty Alpha', 'beta-note', 'gamma'],
     })
-    expect(segments.map((segment) => segment.text).join('')).toBe(quote)
+    expect(segments.map((segment) => segment.text).join('')).toBe(
+      quote.toLowerCase()
+    )
     expect(
       segments.filter((segment) => segment.isTerm).map(({ text }) => text)
-    ).toEqual(['Zesty  Alpha', 'beta-note', 'gamma'])
+    ).toEqual(['zesty  alpha', 'beta-note', 'gamma'])
+  })
+
+  it('prints one case, however the sources capitalize', () => {
+    const texts = ['ALPHA, BETA', 'Alpha, Beta', 'alpha, beta'].map((quote) =>
+      markDescriptors({ quote, descriptors: quote.split(', ') })
+    )
+    expect(texts[0]).toEqual(texts[2])
+    expect(texts[1]).toEqual(texts[2])
   })
 
   it('marks whole words only, in order', () => {

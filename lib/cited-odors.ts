@@ -73,7 +73,10 @@ export interface QuoteSegment {
 
 /**
  * Cuts a quote at its descriptors so the page can mark them. The segments
- * joined are the quote, character for character: marking never rewords.
+ * joined are the quote in lower case, so one house's "GREEN" does not outshout
+ * another's "green" (maker's decision, 2026-12-15). Nothing else changes: the
+ * words, their order and the punctuation are the source's. The database and
+ * `db:review show` keep the capitals as printed.
  *
  * Descriptors are looked for in order and whole, as validation requires
  * (`findTerm` in `lib/validation/material-data.ts`), but in the quote as
@@ -109,5 +112,8 @@ export function markDescriptors({
   if (from < quote.length) {
     segments.push({ text: quote.slice(from), isTerm: false })
   }
-  return segments
+  return segments.map(({ text, isTerm }) => ({
+    text: text.toLowerCase(),
+    isTerm,
+  }))
 }
