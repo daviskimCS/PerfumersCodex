@@ -11,6 +11,16 @@ import { env } from '@/lib/env'
 // Editorial/public data only. User-owned tables (bookmarks, notes) must go
 // through the Supabase client (lib/supabase/) so RLS is enforced.
 //
+// No pipelining either. With every connection busy, postgres.js sends the next
+// query down one of them without waiting for its answer, and the transaction
+// pooler can lose a query sent that way: no error, no timeout, and the page
+// waits for good. Ten material pages opened at once did it on nearly every
+// try, which is what a list of prefetched links amounts to; with 0, queries
+// wait for a free connection, and 50 rounds of the same load all finished.
+// (1 still lets a second query through.) Checked 2026-12-15, postgres 3.4.9
+// against the live pooler. `max_pipeline` works but is missing from the
+// package's types, hence the variable rather than an inline literal.
+//
 // Connected LAZILY, on first query rather than at import. `next build`
 // imports every route module to read its segment config (`export const
 // dynamic`), so a module-scope `postgres(env.DATABASE_URL)` would demand a
@@ -18,15 +28,15 @@ import { env } from '@/lib/env'
 // absent, which is every CI runner and any preview deploy without them
 // configured. Route modules must stay importable without credentials;
 // only actually querying needs them.
+const POOL_OPTIONS = { prepare: false, max_pipeline: 0 }
+
 type Db = PostgresJsDatabase<typeof schema>
 
 let instance: Db | undefined
 
 function connect(): Db {
   if (!instance) {
-    instance = drizzle(postgres(env.DATABASE_URL, { prepare: false }), {
-      schema,
-    })
+    instance = drizzle(postgres(env.DATABASE_URL, POOL_OPTIONS), { schema })
   }
   return instance
 }
