@@ -85,7 +85,7 @@ function StructurePlate2d({
       <div
         role="img"
         aria-label={`Two-dimensional structure diagram of ${name}`}
-        className="structure-draw size-full text-foreground [&>svg]:size-full"
+        className="structure-draw size-full [&>svg]:size-full"
         style={{ '--n': Math.max(bonds, 1) } as CSSProperties}
         // RDKit's own output, drawn by the seed from a SMILES string this app
         // stored, narrowed by lib/structure/svg.ts and re-checked above; the

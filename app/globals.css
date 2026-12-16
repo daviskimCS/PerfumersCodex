@@ -14,7 +14,8 @@
      4. @layer base    the handful of element defaults the tokens imply
 
    House style: minimalist and editorial — Apple developer docs, Linear,
-   Stripe docs. Contrast comes from type weight and scale, not from colour.
+   Stripe docs. Contrast comes from type weight and scale, not from colour,
+   with one exception: a material's own page (MATERIAL COLOURS, below).
    Radii are small, borders are hairlines, shadow is used sparingly.
 
    Everything downstream (layout, page states, material pages) should reach
@@ -98,8 +99,9 @@
        4xl   36px  page titles on wide viewports
        5xl   48px  hero / landing
        6xl   60px  hero maximum
+       7xl   92px  a material's name, on wide viewports only
 
-     The ladder stops at 6xl on purpose — 7xl through 9xl are cleared so
+     The ladder stops at 7xl on purpose — 8xl and 9xl are cleared so
      nothing reaches past the scale. Need something bigger? Widen the scale
      here rather than using an arbitrary size.
      ------------------------------------------------------------------------ */
@@ -147,7 +149,12 @@
   --text-6xl--line-height: 4rem;
   --text-6xl--letter-spacing: -0.026em;
 
-  --text-7xl: initial;
+  /* The material hero's name, and nothing else: one or two short words over
+     a field of colour (components/material/title-size.ts). */
+  --text-7xl: 5.75rem;
+  --text-7xl--line-height: 5.75rem;
+  --text-7xl--letter-spacing: -0.04em;
+
   --text-8xl: initial;
   --text-9xl: initial;
 
@@ -289,7 +296,8 @@
 
    Accent: a muted brown (Noctua-like taupe-brown). One hue, used only for interactive
    and key actions — links, focus rings, primary buttons, active states.
-   Never decorative, never a second accent.
+   Never decorative, never a second accent. The family and scent colours of a
+   material page are not accents: they mark no action (MATERIAL COLOURS).
 
    Contrast (WCAG 2.1). Figures are MEASURED, not estimated — the real layer
    stack is composited and the extreme pixel taken (see CONTRAST under
@@ -758,6 +766,104 @@
     stroke-width: 7px !important;
   }
 
+  /* ==========================================================================
+     MATERIAL COLOURS — the family's field and the source words' bands
+
+     The one place on the site where colour is not the brand brown. Fills and
+     their text colours come from lib/odor-colors.ts as inline custom
+     properties, both themes at once, and these classes pick the theme's.
+     That file holds the contrast (4.5:1 for text, 3:1 for the molecule's
+     bonds) and lib/odor-colors.test.ts checks every colour in it.
+
+     `.swatch` is any filled piece: a band, a marked word in a quote, the
+     field. Like `.site-chrome` it re-points the semantic tokens, so links,
+     citations and focus rings inside it take the swatch's own ink, the only
+     colour known to read there.
+
+     `.material-field` adds what controls need, and inks the molecule: its
+     bonds in a deep (in dark mode, pale) shade of the field's hue, its atom
+     labels and the bonds to them in the text ink, at a weight that carries
+     at this size. `!important` is the only way past the inline `style` RDKit
+     writes; display only, the stored markup is untouched.
+
+     `.field-panel` is a piece of ordinary page inside the field. The
+     `-foreground` and `--primary` tokens it reads were computed on :root, so
+     they still hold the page's values here.
+     ========================================================================== */
+
+  .swatch {
+    --swatch: var(--swatch-light);
+    --swatch-ink: var(--swatch-ink-light);
+
+    background-color: var(--swatch);
+    color: var(--swatch-ink);
+
+    --foreground: var(--swatch-ink);
+    --muted-foreground: var(--swatch-ink);
+    --brand: var(--swatch-ink);
+    --ring: var(--swatch-ink);
+  }
+
+  .dark .swatch {
+    --swatch: var(--swatch-dark);
+    --swatch-ink: var(--swatch-ink-dark);
+  }
+
+  .material-field {
+    --swatch-line: var(--swatch-line-light);
+
+    --background: var(--swatch);
+    --primary: var(--swatch-ink);
+    --primary-foreground: var(--swatch);
+    --muted: color-mix(in oklab, var(--swatch-ink) 12%, var(--swatch));
+    --secondary: color-mix(in oklab, var(--swatch-ink) 12%, var(--swatch));
+    --secondary-foreground: var(--swatch-ink);
+    --brand-subtle: color-mix(in oklab, var(--swatch-ink) 12%, var(--swatch));
+    --border: var(--swatch-ink);
+    /* Dark buttons fill with --input at 30% and edge with it whole: light
+       enough for the fill to keep its text, strong enough for the edge. */
+    --input: color-mix(in oklab, var(--swatch-ink) 60%, var(--swatch));
+    --destructive: var(--swatch-ink);
+  }
+
+  .dark .material-field {
+    --swatch-line: var(--swatch-line-dark);
+  }
+
+  .field-panel {
+    color: var(--card-foreground);
+    --foreground: var(--card-foreground);
+    --muted-foreground: var(--card-foreground);
+    --ring: var(--card-foreground);
+  }
+
+  .material-field .structure-draw {
+    color: var(--swatch-line);
+  }
+
+  .material-field .structure-draw path:not([class^='bond-']) {
+    fill: var(--swatch-ink) !important;
+  }
+
+  .material-field
+    .structure-draw
+    path[class^='bond-']:not([style*='stroke:currentColor']) {
+    stroke: var(--swatch-ink) !important;
+  }
+
+  .material-field
+    .structure-draw
+    path[class^='bond-'][style*='stroke-width:1.4px'] {
+    stroke-width: 5.5px !important;
+    stroke-linecap: round !important;
+  }
+
+  .material-field
+    .structure-draw
+    path[class^='bond-'][style*='stroke-width:0.7px'] {
+    stroke-width: 2px !important;
+  }
+
   @media screen and (prefers-reduced-motion: no-preference) {
     .structure-draw path[class^='bond-'] {
       stroke-dasharray: 1;
@@ -773,8 +879,13 @@
   }
 
   @keyframes structure-bond {
+    /* Round caps would show as a dot at each atom before its bond starts. */
     from {
       stroke-dashoffset: 1;
+      opacity: 0;
+    }
+    1% {
+      opacity: 1;
     }
     to {
       stroke-dashoffset: 0;
@@ -798,20 +909,12 @@
      past the inline `style` RDKit writes on each bond; display only, the
      stored markup and its review fingerprint are untouched.
 
-     The tint is --brand, the hue every active state on the site uses, and
-     the chip's swatch is the same token, so the word and the atoms match.
-     WCAG contrast over the plate (--surface), computed from the tokens:
-
-                                     light    dark
-       tint (--brand)                7.54     8.95
-       dimmed skeleton (ink at 0.5)  3.40     4.70    (SC 1.4.11, needs 3.0)
-       dimmed red O label            2.43     1.88
-
-     The skeleton stays readable while dimmed. Heteroatom labels outside the
-     class drop under 3:1 until the chip is released, on purpose: that is
-     what keeps the class in front. Tint against dimmed ink is only about
-     2:1 (2.21 light, 1.91 dark), so the class is also told apart by hue and
-     by its doubled stroke, never by lightness alone.
+     The tint is --brand, which on the material field is the field's own ink
+     (MATERIAL COLOURS), and the chip's swatch is the same token, so the word
+     and the atoms match. It clears 4.5:1 on every field; the rest of the
+     molecule, drawn at 3:1 or better, drops under that while a chip is
+     pressed, on purpose: that is what keeps the class in front. The class is
+     also told apart by its near-doubled stroke, never by colour alone.
      ========================================================================== */
 
   .class-highlights[data-highlighting] svg path:not([data-highlighted]) {
@@ -827,7 +930,7 @@
   .class-highlights[data-highlighting]
     svg
     path[data-highlighted][class^='bond-'][style*='stroke-width:1.4px'] {
-    stroke-width: 3px !important;
+    stroke-width: 10px !important;
   }
 
   /* Atom labels (a `fill` attribute) and filled wedge bonds. */
