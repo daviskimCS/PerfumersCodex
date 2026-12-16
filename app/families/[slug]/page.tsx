@@ -6,6 +6,7 @@ import { FlaskConical } from 'lucide-react'
 
 import { EmptyState } from '@/components/empty-state'
 import { MaterialCard, MaterialCardGrid } from '@/components/material-card'
+import { PageLocation } from '@/components/navigation/page-location'
 import { Button } from '@/components/ui/button'
 import { getFamilyBySlug, listFamilies } from '@/lib/db/families'
 import { DEFAULT_PAGE_SIZE, listMaterials } from '@/lib/db/materials'
@@ -92,15 +93,16 @@ export default async function FamilyPage({ params }: FamilyRouteProps) {
 
   return (
     <article className="mx-auto w-full max-w-page px-gutter py-section md:px-gutter-lg">
+      <PageLocation
+        name={family.name}
+        parents={
+          parent === undefined
+            ? undefined
+            : [{ label: parent.name, href: `/families/${parent.slug}` }]
+        }
+      />
       <header>
-        <Link
-          href="/materials"
-          className="font-mono text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-        >
-          Materials
-        </Link>
-
-        <p className="mt-6 font-mono text-xs tracking-widest text-muted-foreground uppercase">
+        <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
           Olfactive family
         </p>
 

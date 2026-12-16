@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
  * Skeleton for the material detail page (docs/architecture.md D4).
  *
  * Shaped block by block against `page.tsx` so the swap does not jump: the
- * breadcrumb, the hero's two columns (type label, title, CAS, family pills,
+ * hero's two columns (type label, title, CAS, family pills,
  * and the structure plate at the same `aspect-4/3` and the same widths at
  * every breakpoint), the folded names-and-identifiers row, the "On this page" list and the first
  * section's rows.
@@ -18,11 +18,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 export default function MaterialLoading() {
   return (
     <div className="mx-auto w-full max-w-page px-gutter py-section md:px-gutter-lg">
-      {/* Breadcrumb (text-sm) */}
-      <Skeleton className="h-5 w-24" />
-
       {/* Hero */}
-      <div className="mt-6 flex flex-col gap-10 md:flex-row md:items-start md:justify-between md:gap-12">
+      <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between md:gap-12">
         <div className="min-w-0 flex-1">
           {/* Material type label (text-xs) */}
           <Skeleton className="h-4 w-20" />

@@ -7,7 +7,7 @@ Ordered by impact, highest first.
 ## Material page
 
 1. **Each section's small label repeats its heading.** "OLFACTIVE" sits over "Olfactive description", "SOURCES" over "Sources". Drop the label where the heading already says it, or make the label the heading.
-2. **Computed properties sit below Sources and are missing from the "On this page" list.** They are structure-derived context, not cited facts, which is why they sit after the sections. They are still something readers jump to, so give them an entry in the list after Sources.
+2. **Done 2026-12-15:** "Computed" and "Similar" follow Sources in the list when the page has them. Was: **Computed properties sit below Sources and are missing from the "On this page" list.** They are structure-derived context, not cited facts, which is why they sit after the sections. They are still something readers jump to, so give them an entry in the list after Sources.
 3. **An empty Usage section still renders two headings and two paragraphs.** "No usage guidance recorded yet" and "No landmark uses recorded yet" could be one line when both are empty.
 
 ## Lists and empty states
