@@ -1,12 +1,12 @@
 import { SIMILARITY_BAND_LABELS } from '@/components/material/format'
 
 /**
- * Two places where /about set a small calculation or a scale out as a
+ * Three places where /about set a small calculation or a scale out as a
  * sentence, drawn instead. Type and rules only: no imagery, so nothing here
  * touches the rule that the site's pictures are structure drawings.
  *
- * Both read in order as plain text, so a screen reader gets the sum and the
- * bands without a second, hidden wording to keep in step.
+ * All read in order as plain text, so a screen reader gets the sum, the
+ * bands and the steps without a second, hidden wording to keep in step.
  */
 
 /**
@@ -137,5 +137,47 @@ export function SimilarityBands() {
         <span className="text-right">1</span>
       </div>
     </div>
+  )
+}
+
+/**
+ * What a logP value means as a ratio. These are the definition of the scale
+ * (powers of ten), not figures about any material, so they need no source.
+ */
+const LOGP_STEPS = [
+  { logp: '−1', meaning: '10 times more in the water' },
+  { logp: '0', meaning: 'The same in both' },
+  { logp: '1', meaning: '10 times more in the octanol' },
+  { logp: '3', meaning: '1,000 times more in the octanol' },
+  { logp: '5', meaning: '100,000 times more in the octanol' },
+]
+
+export function LogPScale() {
+  return (
+    <table className="w-full border-collapse text-left text-sm">
+      <caption className="sr-only">
+        What a logP value means as a concentration ratio
+      </caption>
+      <thead>
+        <tr className="border-b border-border text-xs text-muted-foreground">
+          <th scope="col" className="w-20 py-2 pr-4 font-medium">
+            logP
+          </th>
+          <th scope="col" className="py-2 font-medium">
+            Where the molecule ends up
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {LOGP_STEPS.map(({ logp, meaning }) => (
+          <tr key={logp} className="border-b border-border/60">
+            <th scope="row" className="py-2 pr-4 font-mono font-normal">
+              {logp}
+            </th>
+            <td className="py-2">{meaning}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }

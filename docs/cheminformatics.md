@@ -50,7 +50,11 @@ NULL-SMILES material rather than erroring.
 - **Similar materials and computed properties.** Tanimoto similarity over
   Morgan fingerprints, and logP, TPSA and heavy-atom count as
   volatility-adjacent context (never presented as measured fact). The page
-  hides matches below 0.3 as noise and says so.
+  hides matches below 0.3 as noise and says so, and drops neighbours that are
+  not published, so a page with no published neighbour at 0.3 or above has no
+  section at all. What logP means is explained once, at `/about#logp`; the
+  material page's info panel and the volatility map summarize it and link
+  there.
 - **Volatility map.** `/volatility` plots every published material with a
   structure by molecular weight (cited, from the identity record) against
   computed logP: a server-rendered SVG, no chart library, no script, with a
@@ -74,14 +78,16 @@ fingerprints unchanged (`scripts/properties.test.ts` holds that). A data file
 may still carry a `computed_properties` block; the seed refuses one that
 disagrees with what it computes.
 
-Similarity still arrives precomputed in the data files; the seed only writes
-it. It was produced with RDKit.js 2025.03.4 in Node (Tanimoto over folded
-2048-bit Morgan fingerprints) by a research script that is **not in either
-repository**, and only Iso E Super, Javanol and Civetone have it so far. The version stamp
-alone does not record fingerprint parameters, so a regeneration with
-different settings would produce different numbers under the same stamp. The
-fix, when this is rebuilt: commit the script and record the fingerprint
-parameters beside `rdkit_version`.
+Similarity arrives precomputed in the data files; the seed only writes it.
+`tools/similarity.cjs` in the data repository computes it for every material
+with a SMILES: Tanimoto over Morgan fingerprints (radius 2, 2048 bits,
+chirality off), rounded to four places, with RDKit.js loaded from this
+repository's `node_modules` so its version matches the seed's. It reproduces the
+values the original, uncommitted script stored for Iso E Super, Javanol and
+Civetone. Rerun it whenever a structured material is added, because every file
+lists every other structured material. The stored rows carry only
+`rdkit_version`, so the parameters live in that script: changing them would
+change the numbers under the same stamp.
 
 ## Structure–odor experiment (not built)
 

@@ -73,6 +73,58 @@ verified absence); GHS hazards; the maker's description (3–6 sentences),
 family, tenacity, projection and 3–5 facets; typical use range, threshold and
 dilution notes; 2–4 cited landmark uses.
 
+## Adding a landmark use
+
+A landmark use says "this material is in this perfume", so it needs a page or
+a book that says exactly that. None is recorded yet.
+
+1. **Choose the perfume and find the evidence.** Good sources are the house's
+   or perfumer's own words, the producer of the material, a book, or a named
+   interview. A note pyramid, a shop listing, a fragrance database or a forum
+   is not evidence: it says what a perfume smells like, not what is in it.
+2. **Open the source and read the sentence.** Store only what it prints. If it
+   names the perfume but not the launch year, `year` is `null` unless the
+   source cited for the row prints it. Doses in particular vary between
+   accounts of the same perfume.
+3. **Edit `<slug>.json` in the data repository:** one entry in `sources`, one
+   in `landmark_uses`, joined by the source's key.
+
+   ```json
+   "sources": [
+     {
+       "key": "escentric-molecules-about",
+       "type": "other",
+       "title": "About Escentric Molecules",
+       "url": "https://www.escentric.com/pages/about-escentric-molecules",
+       "author": "Escentric Molecules",
+       "published_at": null,
+       "accessed_at": "2026-12-16T04:30:00Z",
+       "notes": null
+     }
+   ],
+   "landmark_uses": [
+     {
+       "perfume_name": "Molecule 01",
+       "house": "Escentric Molecules",
+       "year": null,
+       "notes": "Made solely from Iso E Super.",
+       "source_key": "escentric-molecules-about"
+     }
+   ]
+   ```
+
+   Add to the existing lists rather than replacing them. `type` is
+   `interview`, `book`, `perfumer_blog` or `other` here; a book has
+   `"url": null`, its writer in `author` and the page number in `title`. The
+   landmark row's `notes` is printed on the page, so write it for readers.
+
+4. **Check, seed, publish.** Run `python3 tools/check-citations.py <slug>` in
+   the data repository, then back up, seed and review as for any other change.
+   The page is hidden until the maker publishes it again.
+
+Two to four per material is enough. The page sorts them by year,
+then name, with undated ones last.
+
 ## Anti-patterns
 
 - Scraping Fragrantica.

@@ -71,7 +71,11 @@ export default async function VolatilityPage({
         Every published material with a known structure, placed by molecular
         weight and computed logP. Lighter molecules tend to evaporate sooner, so
         the left of the map leans toward top notes and the right toward base
-        notes.
+        notes. Height is logP, how strongly a molecule prefers oil to water:
+        each step of 1 up is ten times more oil-loving.{' '}
+        <Link href="/about#logp" className={LINK_CLASSNAME}>
+          What logP means
+        </Link>
       </p>
       <p className="mt-3 max-w-measure text-sm text-muted-foreground">
         A proxy, not a measurement. Vapour pressure, odour threshold and the
