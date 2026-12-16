@@ -1,4 +1,5 @@
 import { foldOdorTerm } from '@/lib/cited-odors'
+import { wordOf } from '@/lib/odor-words'
 
 /**
  * The colours of a material page: one per olfactive family, for the field
@@ -11,7 +12,8 @@ import { foldOdorTerm } from '@/lib/cited-odors'
  * means, never what its colour does. Words with no object to borrow a colour
  * from ("clean", "dry", "warm") are grey on purpose. Two words in one group
  * below share a hue because they look alike, which is not a statement that
- * they mean the same smell: `lib/cited-odors.ts` still keeps them apart.
+ * they mean the same smell. Forms of one word (`lib/odor-words.ts`) share a
+ * band, so they share one colour, listed under the first form.
  *
  * THE MAKER OWNS THESE TABLES. To change a colour, edit its line. A colour is
  * OKLCH: lightness 0 to 1, chroma (0 is grey), hue in degrees. Contrast looks
@@ -72,17 +74,14 @@ const NEUTRAL: Oklch = [0.84, 0.02, 70]
 
 /**
  * Words by colour. Neighbours in a group step slightly in lightness, so two
- * bands side by side ("musk", "musky") stay two bands.
+ * bands side by side ("cherry", "berry") stay two bands.
  */
 const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Citrus
-  [
-    [0.88, 0.17, 96],
-    ['citrus', 'mild citrusy'],
-  ],
+  [[0.88, 0.17, 96], ['citrus']],
   [
     [0.92, 0.16, 104],
-    ['lemon', 'lemon-like', 'lemon peel'],
+    ['lemon', 'lemon peel'],
   ],
   [[0.85, 0.17, 122], ['lime']],
   [[0.8, 0.12, 132], ['verbena']],
@@ -98,15 +97,15 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Floral
   [
     [0.81, 0.1, 2],
-    ['floral', 'flowery', 'fresh floral', 'narcotic-floral', 'erogenic-floral'],
+    ['floral', 'fresh floral', 'narcotic-floral', 'erogenic-floral'],
   ],
   [
     [0.72, 0.14, 8],
-    ['rose', 'rosy', 'red rose', 'rose petals', 'rose-like', 'geranium'],
+    ['rose', 'red rose', 'rose petals', 'geranium'],
   ],
   [
     [0.94, 0.04, 100],
-    ['jasmine', 'jasmin', 'jasmin-like', 'tuberose'],
+    ['jasmine', 'tuberose'],
   ],
   [
     [0.9, 0.06, 130],
@@ -121,16 +120,13 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Fruit
   [
     [0.76, 0.13, 25],
-    ['fruity', 'fruit-like', 'tropical'],
+    ['fruity', 'tropical'],
   ],
   [
     [0.83, 0.11, 60],
-    ['peach', 'apricot', 'peach-like'],
+    ['peach', 'apricot'],
   ],
-  [
-    [0.84, 0.1, 52],
-    ['melon', 'melon-like', 'melon like'],
-  ],
+  [[0.84, 0.1, 52], ['melon']],
   [
     [0.6, 0.17, 18],
     [
@@ -157,11 +153,11 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Green
   [
     [0.76, 0.14, 138],
-    ['green', 'intensely green', 'grassy-green'],
+    ['green', 'grassy-green'],
   ],
   [
     [0.68, 0.14, 135],
-    ['grassy', 'grass', 'green grass', 'cut grass', 'vegetable'],
+    ['grassy', 'green grass', 'cut grass', 'vegetable'],
   ],
   [
     [0.6, 0.12, 145],
@@ -170,16 +166,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   [[0.8, 0.1, 145], ['cucumber']],
   [
     [0.66, 0.08, 130],
-    [
-      'herbal',
-      'herbaceous',
-      'weedy',
-      'warm herbaceous',
-      'arnica',
-      'bay',
-      'aromatic',
-      'delicately aromatic',
-    ],
+    ['herbal', 'weedy', 'warm herbaceous', 'arnica', 'bay', 'aromatic'],
   ],
   [
     [0.68, 0.09, 155],
@@ -187,7 +174,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   ],
   [
     [0.5, 0.07, 130],
-    ['moss', 'mossy', 'oakmoss', 'oak moss', 'soft mossy'],
+    ['moss', 'oakmoss'],
   ],
   [
     [0.72, 0.085, 112],
@@ -195,24 +182,18 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   ],
 
   // Water and air
-  [
-    [0.62, 0.11, 232],
-    ['marine', 'marine-like'],
-  ],
+  [[0.62, 0.11, 232], ['marine']],
   [[0.79, 0.095, 215], ['watery']],
   [
     [0.88, 0.045, 245],
     ['ozone', 'fresh air'],
   ],
-  [
-    [0.87, 0.035, 265],
-    ['aldehydic', 'aldehyde'],
-  ],
+  [[0.87, 0.035, 265], ['aldehydic']],
 
   // Wood and earth
   [
     [0.66, 0.09, 52],
-    ['woody', 'wood', 'soft woody', 'powdery-woody', 'dry woods'],
+    ['woody', 'powdery-woody', 'dry woods'],
   ],
   [
     [0.6, 0.11, 42],
@@ -234,8 +215,6 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
     [0.77, 0.14, 72],
     [
       'amber',
-      'ambery',
-      'amber like',
       'woody-ambery',
       'amber woody',
       'wood-amber',
@@ -256,24 +235,13 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Sweet things
   [
     [0.91, 0.07, 92],
-    [
-      'vanilla',
-      'vanilla-like',
-      'vanilla bean',
-      'vanilla pod',
-      'vanilla pods',
-      'creamy',
-      'lactonic',
-    ],
+    ['vanilla', 'vanilla pod', 'creamy', 'lactonic'],
   ],
   [
     [0.66, 0.12, 62],
-    ['caramel', 'caramellic', 'toffee', 'maple syrup-like', 'gourmand'],
+    ['caramel', 'toffee', 'maple syrup-like', 'gourmand'],
   ],
-  [
-    [0.82, 0.15, 80],
-    ['honey', 'honeyed', 'honey-like'],
-  ],
+  [[0.82, 0.15, 80], ['honey']],
   [
     [0.42, 0.06, 40],
     ['chocolate', 'rum'],
@@ -284,20 +252,12 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   ],
   [
     [0.79, 0.07, 72],
-    ['almond', 'almondy', 'nutty', 'tonka'],
+    ['almond', 'nutty', 'tonka'],
   ],
   [[0.94, 0.015, 90], ['coconut']],
   [
     [0.83, 0.1, 94],
-    [
-      'hay',
-      'new mown hay',
-      'newly mowed hay',
-      'sweet hay',
-      'sweet hay-like',
-      'coumarin',
-      'coumarinic',
-    ],
+    ['hay', 'new mown hay', 'sweet hay', 'coumarin'],
   ],
 
   // Spice
@@ -305,38 +265,32 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
     [0.65, 0.16, 35],
     ['spicy', 'cinnamon'],
   ],
-  [
-    [0.7, 0.14, 14],
-    ['pepper', 'peppery'],
-  ],
+  [[0.7, 0.14, 14], ['pepper']],
   [
     [0.52, 0.11, 35],
-    ['clove', 'cloves', 'clove-like', 'allspice'],
+    ['clove', 'allspice'],
   ],
 
   // Smoke, leather and tobacco
-  [
-    [0.45, 0.06, 50],
-    ['leather', 'leathery'],
-  ],
+  [[0.45, 0.06, 50], ['leather']],
   [
     [0.54, 0.08, 62],
-    ['tobacco', 'tobacco-like', 'damp cigar tobacco', 'dry leafy'],
+    ['tobacco', 'damp cigar tobacco', 'dry leafy'],
   ],
   [[0.42, 0.06, 35], ['black tea']],
   [
     [0.45, 0.012, 60],
-    ['smoky', 'smoke', 'smoked', 'burnt', 'burnt wood', 'tar-like'],
+    ['smoky', 'burnt', 'burnt wood', 'tar-like'],
   ],
 
   // Musk, animal and powder
   [
     [0.83, 0.05, 325],
-    ['musk', 'musky', 'slightly musk', 'ambrette'],
+    ['musk', 'ambrette'],
   ],
   [
     [0.5, 0.07, 15],
-    ['animal', 'animalic', 'slightly animalic', 'fecal', 'castoreum'],
+    ['animal', 'fecal', 'castoreum'],
   ],
   [
     [0.89, 0.035, 10],
@@ -490,7 +444,7 @@ export function familyField(slug: string | undefined): {
 /** The colour of one word a source uses; grey for a word in no group. */
 export function termSwatch(term: string): ThemedSwatch {
   const [lightness, chroma, hue] =
-    TERM_COLORS.get(foldOdorTerm(term)) ?? NEUTRAL
+    TERM_COLORS.get(wordOf(foldOdorTerm(term))) ?? NEUTRAL
   return {
     light: swatch([lightness, chroma, hue]),
     dark: swatch([lightness * 0.8 + 0.02, chroma * 0.88, hue]),

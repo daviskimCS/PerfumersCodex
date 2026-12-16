@@ -1,3 +1,4 @@
+import { statesStrength, wordOf } from '@/lib/odor-words'
 import type { CitedOdor } from '@/lib/types'
 
 /**
@@ -8,16 +9,20 @@ import type { CitedOdor } from '@/lib/types'
  * page prints it.
  *
  * Combining is de-duplication, never rewording. Two descriptors are one term
- * only when they differ in case, Unicode width or spacing: "Musky" and
- * "musky" merge, "musk" and "musky" stay two terms, and so do "animal" and
- * "animalic". Deciding that two different words mean the same smell would be
- * writing an olfactive description, which is the maker's alone (AGENTS.md).
+ * when they differ only in case, Unicode width or spacing, or when the maker
+ * has listed them as forms of one word ("musk" and "musky", "animal" and
+ * "animalic", "green" and "intensely green"; `lib/odor-words.ts`). Anything else stays apart: deciding that
+ * two different words mean the same smell would be writing an olfactive
+ * description, which is the maker's alone (AGENTS.md).
  */
 
 export interface CombinedOdorTerm {
-  /** The term as the page prints it: lower case, spacing collapsed. */
+  /**
+   * The term as the page prints it: lower case, spacing collapsed, in the
+   * form most of these sources use. Always one that a source printed.
+   */
   term: string
-  /** Every source that prints it, each once, in the order the lines name them. */
+  /** Every source that prints any form of it, each once, in line order. */
   sourceIds: string[]
 }
 
@@ -27,31 +32,42 @@ export function foldOdorTerm(text: string): string {
 }
 
 /**
- * Every descriptor once, with every source that prints it. The terms most
+ * Every word once, with every source that prints a form of it. The words most
  * sources share come first; ties keep the order in which the lines first
  * name them, so the list is stable for the review fingerprint's sake and
- * reads in the sources' own order.
+ * reads in the sources' own order. A word's forms compete the same way: the
+ * one most sources print names it, the first printed on a tie. A form that
+ * states a strength ("intensely green") names it only when no plain one does.
  */
 export function combineCitedOdors(lines: CitedOdor[]): CombinedOdorTerm[] {
-  const byTerm = new Map<string, { sourceIds: string[]; first: number }>()
+  // Maps keep insertion order and the sort is stable, so ties need no help.
+  const words = new Map<string, Map<string, Set<string>>>()
   for (const line of lines) {
     for (const descriptor of line.descriptors) {
       const term = foldOdorTerm(descriptor)
       if (term === '') continue
-      const entry = byTerm.get(term)
-      if (entry === undefined) {
-        byTerm.set(term, { sourceIds: [line.sourceId], first: byTerm.size })
-      } else if (!entry.sourceIds.includes(line.sourceId)) {
-        entry.sourceIds.push(line.sourceId)
-      }
+      const word = wordOf(term)
+      const forms = words.get(word) ?? new Map<string, Set<string>>()
+      words.set(word, forms)
+      forms.set(term, (forms.get(term) ?? new Set()).add(line.sourceId))
     }
   }
-  return [...byTerm.entries()]
-    .sort(
-      ([, a], [, b]) =>
-        b.sourceIds.length - a.sourceIds.length || a.first - b.first
-    )
-    .map(([term, { sourceIds }]) => ({ term, sourceIds }))
+
+  const lineOrder = new Set(lines.map((line) => line.sourceId))
+  return [...words.values()]
+    .map((forms) => {
+      const [[term]] = [...forms].sort(
+        ([a, aIds], [b, bIds]) =>
+          Number(statesStrength(a)) - Number(statesStrength(b)) ||
+          bIds.size - aIds.size
+      )
+      const printedBy = new Set([...forms.values()].flatMap((ids) => [...ids]))
+      return {
+        term,
+        sourceIds: [...lineOrder].filter((id) => printedBy.has(id)),
+      }
+    })
+    .sort((a, b) => b.sourceIds.length - a.sourceIds.length)
 }
 
 /** A stretch of a quote: plain text, or one of the line's descriptors. */
@@ -62,7 +78,10 @@ export interface QuoteSegment {
 
 /**
  * Cuts a quote at its descriptors so the page can mark them. The segments
- * joined are the quote, character for character: marking never rewords.
+ * joined are the quote in lower case, so one house's "GREEN" does not outshout
+ * another's "green" (maker's decision, 2026-12-15). Nothing else changes: the
+ * words, their order and the punctuation are the source's. The database and
+ * `db:review show` keep the capitals as printed.
  *
  * Descriptors are looked for in order and whole, as validation requires
  * (`findTerm` in `lib/validation/material-data.ts`), but in the quote as
@@ -98,5 +117,8 @@ export function markDescriptors({
   if (from < quote.length) {
     segments.push({ text: quote.slice(from), isTerm: false })
   }
-  return segments
+  return segments.map(({ text, isTerm }) => ({
+    text: text.toLowerCase(),
+    isTerm,
+  }))
 }

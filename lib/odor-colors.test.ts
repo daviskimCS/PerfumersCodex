@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { foldOdorTerm } from '@/lib/cited-odors'
+import { STRENGTH_FORMS, WORD_FORMS, wordOf } from '@/lib/odor-words'
 import {
   COLORED_FAMILIES,
   COLORED_TERMS,
@@ -36,9 +37,24 @@ describe('termSwatch', () => {
     expect(termSwatch('  CEDAR  Wood ')).toEqual(termSwatch('cedar wood'))
   })
 
-  it('tells near-synonyms apart, since the page never merges them', () => {
-    expect(termSwatch('musk').light.fill).not.toBe(
-      termSwatch('musky').light.fill
+  it('gives every form of one word the colour of its band', () => {
+    for (const [first, ...others] of WORD_FORMS) {
+      expect(COLORED_TERMS).toContain(first)
+      for (const form of others) {
+        expect(COLORED_TERMS).not.toContain(form)
+        expect(termSwatch(form), form).toEqual(termSwatch(first))
+      }
+    }
+    for (const [form, word] of Object.entries(STRENGTH_FORMS)) {
+      expect(COLORED_TERMS).toContain(word)
+      expect(COLORED_TERMS).not.toContain(form)
+      expect(termSwatch(form), form).toEqual(termSwatch(word))
+    }
+  })
+
+  it('tells different words apart, since the page never merges them', () => {
+    expect(termSwatch('lemon').light.fill).not.toBe(
+      termSwatch('lemon peel').light.fill
     )
   })
 
@@ -46,6 +62,15 @@ describe('termSwatch', () => {
     const fallback = termSwatch('a word in no group')
     expect(termSwatch('another unknown word')).toEqual(fallback)
     expect(fallback.light.fill).toMatch(/^#[0-9a-f]{6}$/)
+  })
+})
+
+describe('WORD_FORMS', () => {
+  it('lists each form once, folded, so no word belongs to two bands', () => {
+    const forms = [...WORD_FORMS.flat(), ...Object.keys(STRENGTH_FORMS)]
+    expect(new Set(forms).size).toBe(forms.length)
+    for (const form of forms) expect(foldOdorTerm(form)).toBe(form)
+    expect(wordOf('a word in no line')).toBe('a word in no line')
   })
 })
 
