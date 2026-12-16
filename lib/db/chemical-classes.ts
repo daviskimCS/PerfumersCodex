@@ -1,8 +1,10 @@
-import { and, asc, count, eq } from 'drizzle-orm'
+import { and, asc, count, eq, inArray } from 'drizzle-orm'
 
 import {
   chemicalClasses,
+  families,
   materialChemicalClasses,
+  materialFamilies,
   materials,
 } from '@/db/schema'
 import { db } from '@/lib/db'
@@ -52,8 +54,13 @@ import type { ChemicalClass } from '@/lib/types'
  * (`sort_order` exists precisely to carry that editorial ordering), unlike
  * families, where A–Z is the honest order. `slug` is the tie-break so two
  * classes sharing a sort_order cannot swap places between requests.
+ *
+ * With `familySlug`, only materials in that olfactive family are counted, so a
+ * filter row's number is what choosing the class will list.
  */
-export async function listChemicalClasses(): Promise<ChemicalClass[]> {
+export async function listChemicalClasses({
+  familySlug = null,
+}: { familySlug?: string | null } = {}): Promise<ChemicalClass[]> {
   return db
     .select({
       slug: chemicalClasses.slug,
@@ -71,7 +78,17 @@ export async function listChemicalClasses(): Promise<ChemicalClass[]> {
       materials,
       and(
         eq(materialChemicalClasses.materialId, materials.id),
-        materialIsPublished()
+        materialIsPublished(),
+        familySlug === null
+          ? undefined
+          : inArray(
+              materials.id,
+              db
+                .select({ materialId: materialFamilies.materialId })
+                .from(materialFamilies)
+                .innerJoin(families, eq(materialFamilies.familyId, families.id))
+                .where(eq(families.slug, familySlug))
+            )
       )
     )
     .groupBy(

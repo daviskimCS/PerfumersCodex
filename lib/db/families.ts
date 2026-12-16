@@ -1,7 +1,12 @@
-import { and, asc, count, eq, gt, type SQL } from 'drizzle-orm'
+import { and, asc, count, eq, gt, inArray, type SQL } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 
-import { families, materialFamilies, materials } from '@/db/schema'
+import {
+  families,
+  materialChemicalClasses,
+  materialFamilies,
+  materials,
+} from '@/db/schema'
 import { db } from '@/lib/db'
 import { materialIsPublished } from '@/lib/db/published'
 import type { FamilySummary } from '@/lib/types'
@@ -41,7 +46,7 @@ const parentFamilies = alias(families, 'parent_families')
  *   families) is unreviewed and stays off the site. `getFamilyBySlug`
  *   inherits this, so an empty family's page is a 404, not an empty page.
  */
-function selectFamilies(where: SQL | undefined) {
+function selectFamilies(where: SQL | undefined, counted?: SQL) {
   return db
     .select({
       slug: families.slug,
@@ -54,7 +59,11 @@ function selectFamilies(where: SQL | undefined) {
     .leftJoin(materialFamilies, eq(materialFamilies.familyId, families.id))
     .leftJoin(
       materials,
-      and(eq(materialFamilies.materialId, materials.id), materialIsPublished())
+      and(
+        eq(materialFamilies.materialId, materials.id),
+        materialIsPublished(),
+        counted
+      )
     )
     .where(where)
     .groupBy(families.id, families.slug, families.name, parentFamilies.slug)
@@ -70,9 +79,25 @@ function selectFamilies(where: SQL | undefined) {
  * practice, and a flat A–Z list is what a filter row and a "browse another
  * family" nav both want. `parentSlug` carries the hierarchy for any caller
  * that wants to show it.
+ *
+ * With `classSlug`, only materials in that structural class are counted, so a
+ * filter row's number is what choosing the family will list.
  */
-export async function listFamilies(): Promise<FamilySummary[]> {
-  return selectFamilies(undefined)
+export async function listFamilies({
+  classSlug = null,
+}: { classSlug?: string | null } = {}): Promise<FamilySummary[]> {
+  return selectFamilies(
+    undefined,
+    classSlug === null
+      ? undefined
+      : inArray(
+          materials.id,
+          db
+            .select({ materialId: materialChemicalClasses.materialId })
+            .from(materialChemicalClasses)
+            .where(eq(materialChemicalClasses.classSlug, classSlug))
+        )
+  )
 }
 
 /**
