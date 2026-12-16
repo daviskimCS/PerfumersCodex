@@ -15,6 +15,10 @@ The curated, cited dataset is the project; the code is replaceable.
   reworded (`material_cited_odors`, [database-schema.md](./database-schema.md)).
 - **Regulatory data is versioned.** IFRA rows carry their amendment and a
   verification time, and a new amendment adds rows beside the old ones.
+  `/ifra` compares them (`lib/ifra/changes.ts`). A missing row never reads as
+  "unchanged": an older Standard counts as carried into an amendment only if
+  it was verified on or after the day IFRA notified that amendment, which is
+  the `published_at` of the amendment's cited index.
 - **Nothing reaches readers unreviewed.** The maker publishes each material
   page through the review gate ([database-schema.md](./database-schema.md)).
 

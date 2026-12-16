@@ -57,7 +57,14 @@ export default async function SavedPage() {
       <h1 className="text-3xl">Saved</h1>
       <p className="mt-3 max-w-measure text-muted-foreground">
         The materials you have kept, most recent first. Only you can see this
-        list.
+        list.{' '}
+        <Link
+          href="/ifra"
+          className="text-brand underline underline-offset-4 hover:no-underline"
+        >
+          See what the latest IFRA amendment means for them
+        </Link>
+        .
       </p>
 
       {materials.length === 0 ? (

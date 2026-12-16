@@ -1,11 +1,20 @@
+import Link from 'next/link'
 import { ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-react'
 
 import { EmptyState } from '@/components/empty-state'
+import { LimitChanges } from '@/components/ifra/limit-changes'
 import { Badge } from '@/components/ui/badge'
+import { limitHistory } from '@/lib/ifra/changes'
 import type { Citation, Hazard, IfraAbsence, UsageLimit } from '@/lib/types'
 
 import { Cite } from './cite'
-import { compareVersions, datePart, sharedProvenance } from './format'
+import {
+  compareVersions,
+  datePart,
+  FINE_FRAGRANCE_CATEGORY,
+  limitPhrase,
+  sharedProvenance,
+} from './format'
 import { PanelSection } from './section'
 
 /**
@@ -21,37 +30,15 @@ import { PanelSection } from './section'
  * 2. The IFRA amendment a limit was verified against is displayed prominently
  *    (docs/data-strategy.md): the 52nd Amendment lands around launch, rows are
  *    inserted rather than overwritten, so a reader has to be able to see which
- *    standard they are reading without hunting for it.
+ *    standard they are reading without hunting for it. Only the newest
+ *    Standard is tabulated; each older one is shown as what changed, so a
+ *    superseded limit never sits in the table as if it applied.
  * 3. "No Standard" and "not researched" are different facts and get different
  *    blocks. A verified absence (`ifraAbsences`, checked against an
  *    amendment's complete index) is *content* with a citation — the answer a
  *    perfumer came for is "unrestricted". Only the case with no limits AND no
  *    absence is an empty state, and it means exactly "nobody has looked yet".
  */
-
-/** The limit as a phrase, with `restrictionType` carrying its real weight. */
-function limitPhrase(limit: UsageLimit): string {
-  switch (limit.restrictionType) {
-    case 'prohibition':
-      return 'Prohibited'
-    case 'restriction':
-      return limit.maxPct === null ? 'Restricted' : `${limit.maxPct}% maximum`
-    case 'specification':
-      return limit.maxPct === null
-        ? 'Specification'
-        : `${limit.maxPct}% maximum, by specification`
-    case 'no_restriction':
-      return 'No restriction'
-  }
-}
-
-/**
- * IFRA Category 4, fine fragrance: the row most perfumers on this site look
- * up first, so it is tinted to be found at a glance. Presentation only; the
- * category codes are IFRA's own and have been stable since the 49th
- * Amendment.
- */
-const FINE_FRAGRANCE_CATEGORY = '4'
 
 /**
  * Every amendment this material has been checked against — whether the check
@@ -162,7 +149,8 @@ export function SafetyPanel({
   hazards: Hazard[]
   sources: Citation[]
 }) {
-  const shared = sharedProvenance(usageLimits)
+  const { current, revisions } = limitHistory(usageLimits)
+  const shared = sharedProvenance(current)
   return (
     <div>
       <PanelSection
@@ -178,7 +166,13 @@ export function SafetyPanel({
               by IFRA product category. The amendment is the one that issued the
               Standard: a Standard stays in force through later amendments until
               IFRA revises it, and the verified date is when it was last
-              checked.
+              checked.{' '}
+              <Link
+                href="/ifra"
+                className="text-brand underline underline-offset-4 hover:no-underline"
+              >
+                What each amendment changed
+              </Link>
             </p>
           ) : undefined
         }
@@ -206,9 +200,9 @@ export function SafetyPanel({
             {shared !== null ? (
               <p className="mb-2 font-mono text-xs text-muted-foreground">
                 {/* The amendment itself is the badge beside the heading. */}
-                {usageLimits.length === 1
+                {current.length === 1
                   ? 'Verified'
-                  : `All ${usageLimits.length} verified`}{' '}
+                  : `All ${current.length} verified`}{' '}
                 {shared.verified} · maximum concentration in the finished
                 product
               </p>
@@ -245,7 +239,7 @@ export function SafetyPanel({
                 </tr>
               </thead>
               <tbody>
-                {usageLimits.map((limit) => (
+                {current.map((limit) => (
                   <tr
                     key={`${limit.categoryId}:${limit.ifraAmendmentVersion}`}
                     className={
@@ -314,6 +308,19 @@ export function SafetyPanel({
               // A Standard under one amendment, none under another.
               <IfraAbsenceList absences={ifraAbsences} sources={sources} />
             ) : null}
+            {revisions.map(({ from, to, changes }) => (
+              <div key={from} className="mt-8">
+                <h3 className="mb-2 text-base">
+                  What the {to} Amendment changed
+                </h3>
+                <LimitChanges
+                  changes={changes}
+                  from={from}
+                  to={to}
+                  sources={sources}
+                />
+              </div>
+            ))}
           </div>
         )}
       </PanelSection>

@@ -110,3 +110,27 @@ export function sharedProvenance(
   )
   return uniform ? { verified } : null
 }
+
+/** The limit as a phrase, with `restrictionType` carrying its real weight. */
+export function limitPhrase(limit: UsageLimit): string {
+  switch (limit.restrictionType) {
+    case 'prohibition':
+      return 'Prohibited'
+    case 'restriction':
+      return limit.maxPct === null ? 'Restricted' : `${limit.maxPct}% maximum`
+    case 'specification':
+      return limit.maxPct === null
+        ? 'Specification'
+        : `${limit.maxPct}% maximum, by specification`
+    case 'no_restriction':
+      return 'No restriction'
+  }
+}
+
+/**
+ * IFRA Category 4, fine fragrance: the row most perfumers on this site look
+ * up first, so it is tinted to be found at a glance. Presentation only; the
+ * category codes are IFRA's own and have been stable since the 49th
+ * Amendment.
+ */
+export const FINE_FRAGRANCE_CATEGORY = '4'

@@ -48,6 +48,7 @@ What sets this one apart:
 | Arbitrary SMARTS search (`/structure`)                                                 | Built                                                               |
 | Volatility map: molecular weight against computed logP (`/volatility`)                 | Built                                                               |
 | What sources say: cited odor descriptors, quoted and combined (migration 0015)         | Built; live since 2026-12-14                                        |
+| IFRA amendments compared, with the reader's saved materials (`/ifra`)                  | Built; the first comparison appears with the 52nd Amendment's rows  |
 | Accounts: bookmarks, private notes, export, change email/password, deletion            | Built                                                               |
 | Google sign-in                                                                         | Built, dormant until the provider is configured                     |
 | Privacy policy and terms                                                               | Built; the maker reviewed both on 2026-12-14                        |
@@ -65,8 +66,7 @@ What sets this one apart:
 - **Community:** trusted contributors, per-material discussion.
 - **Discovery:** pairings, accord views; an interactive UMAP odor map
   (stretch goal, ask first).
-- **v1.1:** an MCP server exposing the reference to LLM clients; IFRA
-  amendment diffing.
+- **v1.1:** an MCP server exposing the reference to LLM clients.
 - **Later:** embeddings / pgvector retrieval, internationalization, native
   app, a bench companion device.
 
