@@ -168,6 +168,17 @@ describe('sign-in and sign-out', () => {
     expect(state).toEqual({ formError: 'Incorrect email or password.' })
   })
 
+  it('returns to the page that asked for the sign-in, with a session', async () => {
+    const email = uniqueEmail('return')
+    await createConfirmedUser(email)
+    const browser = activate(new Browser())
+    const next = '/materials/iso-e-super'
+    expect(
+      await redirectOf(signIn({}, form({ email, password: PASSWORD, next })))
+    ).toBe(next)
+    expect(hasSessionCookie(browser.names())).toBe(true)
+  })
+
   it('signs in, and signing out clears the session cookie', async () => {
     const email = uniqueEmail('inout')
     await createConfirmedUser(email)

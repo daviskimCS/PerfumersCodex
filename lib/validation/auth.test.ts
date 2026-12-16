@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { safeInternalPath } from '@/lib/validation/auth'
+import {
+  returnPath,
+  safeInternalPath,
+  withReturnPath,
+} from '@/lib/validation/auth'
 
 /**
  * The open-redirect guard on every auth redirect. The rejection table is the
@@ -55,5 +59,50 @@ describe('safeInternalPath', () => {
       expect(safe).not.toBeNull()
       expect(new URL(safe as string, site).origin).toBe(site)
     }
+  })
+})
+
+describe('returnPath', () => {
+  it.each([
+    '/materials/iso-e-super',
+    '/saved',
+    '/account#delete-account',
+    '/search?q=/login',
+    '/materials/login',
+  ])('returns to %j', (path) => {
+    expect(returnPath(path)).toBe(path)
+  })
+
+  it.each([
+    '/login',
+    '/login/',
+    '/login?next=/login',
+    '/signup',
+    '/forgot-password',
+    '/reset-password',
+    '/materials/../login',
+    '/auth/confirm?token_hash=x&type=email',
+    '/auth/callback?code=x',
+    '//evil.com',
+    'https://evil.com',
+    '/\\evil.com',
+  ])('refuses %j', (path) => {
+    expect(returnPath(path)).toBeNull()
+  })
+})
+
+describe('withReturnPath', () => {
+  it('carries a path so that it reads back unchanged', () => {
+    const path = '/search?q=iso e&x=1#top'
+    const href = withReturnPath('/login?error=google_failed', path)
+    const url = new URL(href, 'https://site.test')
+    expect(url.pathname).toBe('/login')
+    expect(url.searchParams.get('error')).toBe('google_failed')
+    expect(url.searchParams.get('next')).toBe(path)
+  })
+
+  it('is the bare page when there is nowhere to return to', () => {
+    expect(withReturnPath('/login', null)).toBe('/login')
+    expect(withReturnPath('/signup', '//evil.com')).toBe('/signup')
   })
 })

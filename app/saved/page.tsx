@@ -8,6 +8,7 @@ import { MaterialCard, MaterialCardGrid } from '@/components/material-card'
 import { Button } from '@/components/ui/button'
 import { getCurrentUserId, getSavedMaterialIds } from '@/lib/db/bookmarks'
 import { listMaterialsByIds, listStructureThumbnails } from '@/lib/db/materials'
+import { withReturnPath } from '@/lib/validation/auth'
 
 /**
  * The reader's own shelf (W5-B / P3-A).
@@ -41,7 +42,7 @@ export default async function SavedPage() {
   // would be a lie about their session (the distinction lives in
   // lib/db/bookmarks.ts, and app/account/page.tsx draws the same line).
   const userId = await getCurrentUserId()
-  if (userId === null) redirect('/login')
+  if (userId === null) redirect(withReturnPath('/login', '/saved'))
 
   // The shelf's ids, then the cards and their thumbnails side by side, so
   // the drawings add no round trip of their own.

@@ -34,6 +34,7 @@ import { getCurrentUserId, isMaterialSaved } from '@/lib/db/bookmarks'
 import { getMaterialBySlug } from '@/lib/db/materials'
 import { getNote } from '@/lib/db/notes'
 import type { MaterialDetail } from '@/lib/types'
+import { withReturnPath } from '@/lib/validation/auth'
 
 // Without this, `next build` statically prerenders the route and the DB query
 // runs at build time — so the build starts depending on a live database,
@@ -176,7 +177,7 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
                 the button arrives in a box the skeleton already reserved. */}
             <div className="mt-8">
               <Suspense fallback={<SaveButtonSkeleton />}>
-                <SaveControl materialId={material.id} />
+                <SaveControl materialId={material.id} slug={material.slug} />
               </Suspense>
             </div>
           </div>
@@ -279,7 +280,13 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
  * (read through the Supabase client, so RLS decides what is visible). The
  * client component is handed the answers; it never asks Supabase anything.
  */
-async function SaveControl({ materialId }: { materialId: string }) {
+async function SaveControl({
+  materialId,
+  slug,
+}: {
+  materialId: string
+  slug: string
+}) {
   let signedIn = false
   let saved = false
 
@@ -298,6 +305,7 @@ async function SaveControl({ materialId }: { materialId: string }) {
   return (
     <SaveButton
       materialId={materialId}
+      signInHref={withReturnPath('/login', `/materials/${slug}`)}
       signedIn={signedIn}
       initialSaved={saved}
     />

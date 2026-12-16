@@ -48,7 +48,7 @@ const PAGE_LABELS: ReadonlyMap<string, string> = new Map([
 ])
 
 /** Steps on the way in, never a place to be sent back to. */
-const SIGN_IN_PAGES: ReadonlySet<string> = new Set([
+export const SIGN_IN_PAGES: ReadonlySet<string> = new Set([
   '/login',
   '/signup',
   '/forgot-password',
