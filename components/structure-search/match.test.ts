@@ -3,7 +3,11 @@ import path from 'node:path'
 import type { RDKitModule } from '@rdkit/rdkit'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { matchPattern, type MatchCandidate } from './match'
+import {
+  marksStereochemistry,
+  matchPattern,
+  type MatchCandidate,
+} from './match'
 
 /**
  * `matchPattern` against real RDKit — the only way these assertions mean
@@ -117,4 +121,56 @@ describe('matchPattern — guards', () => {
   it('treats the empty pattern as answerable, which is why the caller guards it', () => {
     expect(matched('')).toEqual([])
   })
+})
+
+// Structures as the site stores them: aromatic rings as alternating bonds.
+const VANILLIN = 'COC1=C(C=CC(=C1)C=O)O'
+const INDOLE = 'C1=CC=C2C(=C1)C=CN2'
+const GERANIOL = 'CC(=CCC/C(=C/CO)/C)C'
+const STORED = [
+  { id: 'vanillin', smiles: VANILLIN },
+  { id: 'indole', smiles: INDOLE },
+  { id: 'geraniol', smiles: GERANIOL },
+]
+
+function idsFor(pattern: string) {
+  const outcome = matchPattern(rdkit, pattern, STORED)
+  if (outcome.status !== 'matched') throw new Error(`invalid: ${pattern}`)
+  return { ids: [...outcome.ids].sort(), readAsSmiles: outcome.readAsSmiles }
+}
+
+describe('matchPattern — a pasted SMILES', () => {
+  it.each(STORED)('finds $id from its own stored SMILES', (candidate) => {
+    expect(idsFor(candidate.smiles).ids).toContain(candidate.id)
+  })
+
+  it('says when it had to read the pattern as a SMILES', () => {
+    expect(idsFor('C1=CC=CC=C1')).toEqual({
+      ids: ['indole', 'vanillin'],
+      readAsSmiles: true,
+    })
+    expect(idsFor('c1ccccc1')).toEqual({
+      ids: ['indole', 'vanillin'],
+      readAsSmiles: false,
+    })
+  })
+
+  it('leaves an ordinary SMARTS that matches nothing alone', () => {
+    expect(idsFor('[CX3](=O)[OX2H0][#6]')).toEqual({
+      ids: [],
+      readAsSmiles: false,
+    })
+    expect(idsFor('C#N')).toEqual({ ids: [], readAsSmiles: false })
+  })
+})
+
+describe('marksStereochemistry', () => {
+  it.each(['C/C=C/C', 'C\\C=C/C', '[C@@H](O)C', 'N[C@](F)Cl'])(
+    'sees the marks in %s',
+    (pattern) => expect(marksStereochemistry(pattern)).toBe(true)
+  )
+  it.each(['C@C', 'c1ccccc1', '[OX2H]', '[#6]@[#6]'])(
+    'sees none in %s',
+    (pattern) => expect(marksStereochemistry(pattern)).toBe(false)
+  )
 })

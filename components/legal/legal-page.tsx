@@ -34,7 +34,7 @@ import { cn } from '@/lib/utils'
  * Change it here when either one is revised, and say what changed in the
  * page's own "Changes" section.
  */
-export const LEGAL_LAST_UPDATED = '14 December 2026'
+export const LEGAL_LAST_UPDATED = '15 December 2026'
 
 /**
  * The one contact address, shown on both documents. It is a forward to the
@@ -151,7 +151,6 @@ export function LegalPage({
         <p className="mt-2 text-sm text-muted-foreground">
           Last updated {LEGAL_LAST_UPDATED}
         </p>
-
 
         <p className="mt-8 text-lg text-balance">{lead}</p>
       </header>

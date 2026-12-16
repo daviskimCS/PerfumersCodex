@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { listChemicalClasses } from '@/lib/db/chemical-classes'
-import { listFamilies } from '@/lib/db/families'
+import { getFamilyBySlug, listFamilies } from '@/lib/db/families'
 import { DEFAULT_PAGE_SIZE, listMaterials } from '@/lib/db/materials'
 import type { MaterialSort } from '@/lib/db/materials'
 
@@ -181,7 +181,9 @@ async function Browse({
 }) {
   const query = readQuery(await searchParams)
 
-  const [{ items, total, thumbnails }, allFamilies, allClasses] =
+  // Each row of filters counts within the other one, so a number is always
+  // what choosing it will list.
+  const [{ items, total, thumbnails }, countedFamilies, allClasses] =
     await Promise.all([
       listMaterials({
         sort: query.sort,
@@ -191,14 +193,24 @@ async function Browse({
         pageSize: DEFAULT_PAGE_SIZE,
         withThumbnails: true,
       }),
-      listFamilies(),
-      listChemicalClasses(),
+      listFamilies({ classSlug: query.class }),
+      listChemicalClasses({ familySlug: query.family }),
     ])
 
+  // A family with nothing in the chosen class is left out of the row, unless
+  // it is the one the reader is filtering by (a shared or edited link).
+  const missingFamily =
+    query.family !== null &&
+    !countedFamilies.some((family) => family.slug === query.family)
+      ? await getFamilyBySlug(query.family)
+      : null
+  const families =
+    missingFamily === null
+      ? countedFamilies
+      : [...countedFamilies, { ...missingFamily, materialCount: 0 }]
+
   const pageCount = Math.max(Math.ceil(total / DEFAULT_PAGE_SIZE), 1)
-  const activeFamily = allFamilies.find(
-    (family) => family.slug === query.family
-  )
+  const activeFamily = families.find((family) => family.slug === query.family)
   // Undefined for a slug that is not a class at all — the heading then says
   // only what it can vouch for, and the empty state below explains the rest.
   const activeClass = allClasses.find(
@@ -207,7 +219,7 @@ async function Browse({
 
   return (
     <>
-      <Controls query={query} families={allFamilies} classes={allClasses} />
+      <Controls query={query} families={families} classes={allClasses} />
 
       {/* Same place, different content: when the sort, a filter or the page
           changes, the old list crossfades into the new one (VIEW
@@ -409,7 +421,14 @@ function FilterLink({
       >
         {/* aria-current="true" rather than "page": these change the current
             view, they are not links to a different page of the site. */}
-        <Link href={href} aria-current={active ? 'true' : undefined}>
+        {/* Stay put: these sit right above the list, and jumping back to the
+            top left a phone looking at the introduction, with the changed
+            list a screen below and no sign that anything had happened. */}
+        <Link
+          href={href}
+          scroll={false}
+          aria-current={active ? 'true' : undefined}
+        >
           {children}
         </Link>
       </Button>
@@ -500,7 +519,7 @@ function EmptyResults({ query, total }: { query: BrowseQuery; total: number }) {
         className="mt-6"
         icon={SearchX}
         title="No materials in this class"
-        description="Nothing published carries this structure — at least not with the other filters applied. The classes listed above all have entries, and a structure search will match patterns that aren't listed at all."
+        description="Nothing published carries this structure — at least not with the other filters applied. A structure search will match patterns that aren't listed at all."
         action={
           <Button asChild variant="outline" size="lg">
             <Link href={browseHref({ ...query, class: null, page: 1 })}>

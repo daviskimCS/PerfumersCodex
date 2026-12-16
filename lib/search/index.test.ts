@@ -49,6 +49,8 @@ function makeCandidate(
     synonymPrefixMatch: false,
     trigramSimilarity: 0,
     tsRank: 0,
+    familyMatch: null,
+    citedOdorMatch: null,
     updatedAt: '2026-01-15T00:00:00.000Z',
     ...overrides,
   }
@@ -90,6 +92,7 @@ describe('searchMaterials — CAS short-circuit (rule 0)', () => {
           casNumber: goldCase.query,
           matchTier: 0,
           matchedSynonym: null,
+          matchedOn: null,
         },
       ])
 
@@ -113,6 +116,15 @@ describe('searchMaterials — CAS short-circuit (rule 0)', () => {
     await searchMaterials('  00-00-0  ')
 
     expect(mockFindByCasNumber).toHaveBeenCalledExactlyOnceWith('00-00-0')
+  })
+
+  it('reads a pasted CAS number, and falls through with its registry form', async () => {
+    // A natural's second CAS number is a synonym row, so the fall-through
+    // has to look for the number as the row stores it.
+    await searchMaterials('CAS No. 0012-34–5')
+
+    expect(mockFindByCasNumber).toHaveBeenCalledExactlyOnceWith('12-34-5')
+    expect(mockFetchCandidates).toHaveBeenCalledExactlyOnceWith('12-34-5')
   })
 
   it('falls through to fetch + rank on a CAS-form miss', async () => {

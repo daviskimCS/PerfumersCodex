@@ -86,6 +86,8 @@ export interface LabelInput {
   /** Dot radius, so a label never sits on its own mark. */
   r: number
   text: string
+  /** A short stand-in (a key number), placed when `text` fits nowhere. */
+  shortText?: string
 }
 
 export interface PlacedLabel {
@@ -95,6 +97,8 @@ export interface PlacedLabel {
   anchor: 'start' | 'middle' | 'end'
   /** False when every position collided: the label shows on hover only. */
   visible: boolean
+  /** Where `shortText` went, when the full text did not fit and it did. */
+  short?: { x: number; y: number; anchor: 'start' | 'middle' | 'end' }
 }
 
 /**
@@ -105,6 +109,10 @@ export interface PlacedLabel {
  * already placed. One that fits nowhere keeps the right-hand position but is
  * marked not visible: the chart shows it only on hover, and the table under
  * the chart names every point anyway.
+ *
+ * A point with a `shortText` then gets a second try with that, after every
+ * full label has its place: touch has no hover, so on a phone a dot without
+ * any label would have no name at all.
  */
 export function placeLabels(
   points: readonly LabelInput[],
@@ -125,9 +133,12 @@ export function placeLabels(
   }))
   const taken: Box[] = []
 
-  return points.map((point, index) => {
-    const width = point.text.length * charWidth
-    const candidates: Array<PlacedLabel & { box: Box }> = [
+  const candidatesFor = (
+    point: LabelInput,
+    text: string
+  ): Array<PlacedLabel & { box: Box }> => {
+    const width = text.length * charWidth
+    return [
       {
         x: point.x + point.r + gap,
         y: point.y + ascent / 2,
@@ -213,8 +224,43 @@ export function placeLabels(
         ]
       }),
     ]
+  }
 
-    const fits = candidates.find(
+  // A digit or two is small enough to sit at any angle around its dot, which
+  // is what a tight cluster needs: one free side is rarely a compass point.
+  const ringFor = (
+    point: LabelInput,
+    text: string
+  ): Array<PlacedLabel & { box: Box }> => {
+    const width = text.length * charWidth
+    return [1, 4].flatMap((space) =>
+      Array.from({ length: 16 }, (_, step) => {
+        const angle = (step * Math.PI) / 8
+        const x = point.x + Math.cos(angle) * (point.r + space + width / 2)
+        const middle =
+          point.y + Math.sin(angle) * (point.r + space + ascent / 2)
+        return {
+          x,
+          y: middle + ascent / 2,
+          anchor: 'middle' as const,
+          visible: true,
+          // Digits have no descender.
+          box: {
+            x0: x - width / 2,
+            y0: middle - ascent / 2,
+            x1: x + width / 2,
+            y1: middle + ascent / 2,
+          },
+        }
+      })
+    )
+  }
+
+  const firstFit = (
+    candidates: Array<PlacedLabel & { box: Box }>,
+    index: number
+  ) =>
+    candidates.find(
       (candidate) =>
         candidate.box.x0 >= bounds.x0 &&
         candidate.box.x1 <= bounds.x1 &&
@@ -225,6 +271,10 @@ export function placeLabels(
           (dot, other) => other !== index && overlaps(dot, candidate.box)
         )
     )
+
+  const placed = points.map((point, index): PlacedLabel => {
+    const candidates = candidatesFor(point, point.text)
+    const fits = firstFit(candidates, index)
     if (fits !== undefined) {
       taken.push(fits.box)
       return { x: fits.x, y: fits.y, anchor: fits.anchor, visible: true }
@@ -241,4 +291,36 @@ export function placeLabels(
       visible: false,
     }
   })
+
+  return placed.map((label, index) => {
+    const point = points[index]!
+    if (label.visible || point.shortText === undefined) return label
+    const fits = firstFit(ringFor(point, point.shortText), index)
+    if (fits === undefined) return label
+    taken.push(fits.box)
+    return { ...label, short: { x: fits.x, y: fits.y, anchor: fits.anchor } }
+  })
+}
+
+/**
+ * How far from its centre each point answers a press: up to `max`, but never
+ * past half way to its nearest neighbour. Circles that overlap would let the
+ * one drawn last take a press on the other's centre and open the wrong page.
+ */
+export function hitRadii(
+  points: readonly { x: number; y: number }[],
+  max: number
+): number[] {
+  return points.map((point, index) =>
+    points.reduce(
+      (radius, other, at) =>
+        at === index
+          ? radius
+          : Math.min(
+              radius,
+              Math.hypot(point.x - other.x, point.y - other.y) / 2
+            ),
+      max
+    )
+  )
 }

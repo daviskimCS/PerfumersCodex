@@ -36,6 +36,7 @@ export function Structure3d({
   const containerRef = useRef<HTMLDivElement>(null)
   const viewerRef = useRef<MoleculeViewer | null>(null)
   const helpId = useId()
+  const finger = useRef<{ x: number; y: number } | null>(null)
   const showing3d = mode !== '2d'
 
   // Mount the viewer the first time the model is asked for; keep it after.
@@ -91,12 +92,41 @@ export function Structure3d({
       <div hidden={!showing3d}>
         <StructurePlate panel>
           <div
-            className="relative size-full"
+            className="relative size-full touch-pan-y"
             // The page scrolls under a mouse wheel as it does everywhere else;
             // 3Dmol.js would otherwise take the wheel for zoom. Captured here,
             // before it reaches the canvas, and not prevented, so the scroll
             // itself goes ahead. Pinch and the + and − keys still zoom.
             onWheelCapture={(event) => event.stopPropagation()}
+            // The same for a finger: 3Dmol.js cancels every touch, so a swipe
+            // that began on the model could not scroll a phone's page. One
+            // finger is handled here instead. `touch-pan-y` gives the browser
+            // the vertical swipe, and sideways drags turn the model. Two
+            // fingers go through to 3Dmol.js, for pinch.
+            onTouchStartCapture={(event) => {
+              if (event.touches.length > 1) {
+                finger.current = null
+                return
+              }
+              event.stopPropagation()
+              const { clientX: x, clientY: y } = event.touches[0]
+              finger.current = { x, y }
+            }}
+            onTouchMoveCapture={(event) => {
+              if (event.touches.length > 1) return
+              event.stopPropagation()
+              const { clientX: x, clientY: y } = event.touches[0]
+              if (finger.current !== null) {
+                viewerRef.current?.drag(
+                  x - finger.current.x,
+                  y - finger.current.y
+                )
+              }
+              finger.current = { x, y }
+            }}
+            onTouchCancelCapture={() => {
+              finger.current = null
+            }}
           >
             <div
               ref={containerRef}
@@ -104,7 +134,7 @@ export function Structure3d({
               tabIndex={mode === '3d' ? 0 : -1}
               aria-label={`Three-dimensional ball-and-stick model of ${name}, including hydrogens`}
               aria-describedby={helpId}
-              className="absolute inset-0 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring"
+              className="absolute inset-0 touch-pan-y rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring"
               onKeyDown={(event) => {
                 if (viewerRef.current?.handleKey(event.key)) {
                   event.preventDefault()
@@ -158,10 +188,10 @@ export function Structure3d({
           className="text-xs leading-relaxed text-muted-foreground"
         >
           One computed low-energy shape, not the only one. Where the drawing
-          leaves a stereocentre open, the model has to pick one arrangement, so
-          it shows one stereoisomer of what may be a mixture. Drag to rotate;
-          arrow keys and + or − also work. Computed with OpenChemLib{' '}
-          {conformer.openchemlibVersion}.
+          leaves a stereocentre or a double bond open, the model has to pick one
+          arrangement, so it shows one isomer of what may be a mixture, and it
+          may not be the one drawn. Drag to rotate; arrow keys and + or − also
+          work. Computed with OpenChemLib {conformer.openchemlibVersion}.
         </p>
       ) : null}
     </div>

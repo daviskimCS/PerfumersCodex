@@ -65,17 +65,22 @@ interface CandidateRow extends Record<string, unknown> {
   synonym_prefix_match: boolean
   trigram_similarity: number
   ts_rank: number
+  family_match: string | null
+  cited_odor_match: string | null
   updated_at: Date | string
 }
 
 /**
  * D2 step 3: ONE round-trip returning evidence rows, capped at ~50, with no
- * ordering promise to the caller. Candidate generation is a union of three
+ * ordering promise to the caller. Candidate generation is a union of five
  * legs:
  *
  * - `materials.canonical_name` (base table): a prefix match, or trigram `%`
  * - `material_synonyms.name` (base table): a prefix match, or trigram `%`
  * - full-text `@@` on `material_search_view.weighted_vector`
+ * - `families.name`: the query is the name, or (from three characters) starts it
+ * - `material_cited_odors.descriptors`: the query is a whole word of a term a
+ *   source prints, or (from three characters) starts the term
  *
  * The prefix half exists because trigrams cannot see it: "eth" shares three
  * of the sixteen trigrams it and "Ethyl vanillin" have between them, a
@@ -85,9 +90,9 @@ interface CandidateRow extends Record<string, unknown> {
  * from three characters up; one or two characters scan the published rows,
  * which stays cheap at the corpus sizes this project plans for.
  *
- * The trigram legs filter to published materials themselves. The view leg
- * does not (the view predates the review gate and knows only `deleted_at`),
- * so the final `WHERE` applies `materialIsPublished` to every candidate.
+ * The trigram legs filter to published materials themselves. The view,
+ * family and cited-odor legs do not (the view predates the review gate and
+ * knows only `deleted_at`), so the final `WHERE` applies `materialIsPublished` to every candidate.
  *
  * The `%` operator is what lets the GIN index answer, and it reads the
  * session's `pg_trgm.similarity_threshold`. The explicit `similarity() >=`
@@ -112,6 +117,9 @@ export async function fetchCandidates(
         ${normalizedQuery}::text AS q,
         ${likePrefixPattern(normalizedQuery)}::text AS prefix,
         ${TRIGRAM_THRESHOLD}::float4 AS min_similarity,
+        -- Below three characters a prefix says nothing about a smell: "wo"
+        -- is not yet a word. Matches nothing then, rather than everything.
+        char_length(${normalizedQuery}::text) >= 3 AS word_like,
         (
           plainto_tsquery('simple', ${normalizedQuery}) ||
           plainto_tsquery('english', ${normalizedQuery})
@@ -139,6 +147,22 @@ export async function fetchCandidates(
       SELECT v.id
       FROM material_search_view v, params p
       WHERE v.weighted_vector @@ p.tsq
+      UNION
+      SELECT mf.material_id
+      FROM families f
+      JOIN material_families mf ON mf.family_id = f.id
+      CROSS JOIN params p
+      WHERE p.word_like AND lower(f.name) LIKE p.prefix
+      UNION
+      SELECT o.material_id
+      FROM material_cited_odors o
+      CROSS JOIN params p
+      CROSS JOIN LATERAL unnest(o.descriptors) AS d(term)
+      WHERE p.word_like
+        AND (
+          lower(d.term) LIKE p.prefix
+          OR to_tsvector('simple', d.term) @@ phraseto_tsquery('simple', p.q)
+        )
     )
     SELECT
       m.id,
@@ -153,6 +177,8 @@ export async function fetchCandidates(
         coalesce(syn.best_similarity, 0)
       )::float8 AS trigram_similarity,
       coalesce(fts.rank, 0)::float8 AS ts_rank,
+      fam.name AS family_match,
+      odor.term AS cited_odor_match,
       m.updated_at
     FROM candidate_ids c
     JOIN materials m ON m.id = c.id
@@ -186,6 +212,31 @@ export async function fetchCandidates(
       FROM material_search_view v
       WHERE v.id = m.id
     ) fts ON true
+    LEFT JOIN LATERAL (
+      SELECT f.name
+      FROM families f
+      JOIN material_families mf ON mf.family_id = f.id
+      WHERE mf.material_id = m.id
+        AND p.word_like
+        AND lower(f.name) LIKE p.prefix
+      ORDER BY (lower(f.name) = p.q) DESC, f.name
+      LIMIT 1
+    ) fam ON true
+    LEFT JOIN LATERAL (
+      -- The term closest to what was typed explains the row best: the word
+      -- itself, then the shortest term that carries it.
+      SELECT d.term
+      FROM material_cited_odors o
+      CROSS JOIN LATERAL unnest(o.descriptors) AS d(term)
+      WHERE o.material_id = m.id
+        AND p.word_like
+        AND (
+          lower(d.term) LIKE p.prefix
+          OR to_tsvector('simple', d.term) @@ phraseto_tsquery('simple', p.q)
+        )
+      ORDER BY (lower(d.term) = p.q) DESC, char_length(d.term), d.term
+      LIMIT 1
+    ) odor ON true
     WHERE ${materialIsPublishedAs('m')}
     -- Cap-eviction policy only, NOT an ordering promise (D2): when more than
     -- 50 rows qualify, keep the strongest evidence. rankCandidates re-sorts.
@@ -209,6 +260,8 @@ function toCandidate(row: CandidateRow): SearchCandidate {
     synonymPrefixMatch: row.synonym_prefix_match,
     trigramSimilarity: Number(row.trigram_similarity),
     tsRank: Number(row.ts_rank),
+    familyMatch: row.family_match,
+    citedOdorMatch: row.cited_odor_match,
     updatedAt:
       row.updated_at instanceof Date
         ? row.updated_at.toISOString()

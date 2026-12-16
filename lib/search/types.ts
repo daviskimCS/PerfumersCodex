@@ -1,3 +1,5 @@
+import type { SearchResult } from '@/lib/types'
+
 /**
  * Pipeline-internal search types.
  *
@@ -57,6 +59,31 @@ export interface SearchCandidate {
    */
   tsRank: number
 
+  /**
+   * The olfactive family this material belongs to whose name the query is, or
+   * starts ("wood" for Woody). Null when none does. Families are the maker's
+   * own grouping, so this is tier-4 evidence: never above a name.
+   */
+  familyMatch: string | null
+
+  /**
+   * A term a cited source uses for this material's odor that contains the
+   * query as a whole word or starts with it, exactly as the source prints it.
+   * Null when none does. The weakest evidence there is, and the reason is
+   * shown as the sources' word, never as the maker's description (AGENTS.md).
+   */
+  citedOdorMatch: string | null
+
   /** `materials.updated_at` as an ISO string — ranking rule 5's tie-break. */
   updatedAt: string
+}
+
+/**
+ * What the pipeline returns: the app-facing `SearchResult`, plus the reason a
+ * tier-4 row is in the list when it is not a name. Without it "woody" lists
+ * materials with nothing on the row that says woody. Kept here rather than in
+ * the contract file because it only adds to `SearchResult`.
+ */
+export interface ExplainedSearchResult extends SearchResult {
+  matchedOn: { kind: 'family' | 'cited-odor'; text: string } | null
 }

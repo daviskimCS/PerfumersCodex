@@ -16,13 +16,15 @@ import { citationNumber } from './citations'
 export function Cite({
   sources,
   sourceId,
+  of,
 }: {
   sources: Citation[]
   sourceId: string | null
+  of?: string
 }) {
   const number = citationNumber(sources, sourceId)
   if (number === null) return null
-  return <CitationLink number={number} />
+  return <CitationLink number={number} of={of} />
 }
 
 /**
@@ -34,9 +36,11 @@ export function Cite({
 export function CiteAll({
   sources,
   sourceIds,
+  of,
 }: {
   sources: Citation[]
   sourceIds: string[]
+  of?: string
 }) {
   const numbers = [
     ...new Set(
@@ -48,11 +52,14 @@ export function CiteAll({
   return numbers.map((number, index) => (
     <Fragment key={number}>
       {index > 0 ? (
-        <sup aria-hidden="true" className="text-2xs text-muted-foreground">
+        <sup
+          aria-hidden="true"
+          className="text-2xs text-muted-foreground select-none"
+        >
           ,
         </sup>
       ) : null}
-      <CitationLink number={number} />
+      <CitationLink number={number} of={of} />
     </Fragment>
   ))
 }

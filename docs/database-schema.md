@@ -447,7 +447,7 @@ Refresh: editorial data only changes via the seed script in v1, so refresh is on
 1. Exact match on `canonical_name` → top
 2. Exact match on a synonym → second
 3. Prefix match on `canonical_name` or a synonym, or trigram similarity ≥ 0.3 on the name or a synonym → third (a canonical-name prefix scores above a synonym prefix, and both above a trigram-only hit)
-4. Full-text match weighted by `setweight` (A > B > C) → remainder
+4. No name matched: the olfactive family's name, then a word a cited source uses for the smell (both from three characters), then a full-text match weighted by `setweight` (A > B > C) → remainder. The row says which family or source word it was; a source's word is never shown as the maker's
 5. Tie-break: most recently updated material first, then id. A candidate matching no rule is dropped.
 
 Rule 0 lives in `lib/search/index.ts`; rules 1–5 in `lib/search/rank.ts`, with Vitest cases for each. Log every query + result count to `search_queries` — zero-result queries are the to-do list for the synonym table.

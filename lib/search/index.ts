@@ -5,9 +5,9 @@ import {
   findByCasNumber,
   logSearchQuery,
 } from '@/lib/db/search'
-import { isCasNumber, normalizeQuery } from '@/lib/search/normalize'
+import { normalizeQuery, parseCasNumber } from '@/lib/search/normalize'
 import { rankCandidates } from '@/lib/search/rank'
-import type { SearchResult } from '@/lib/types'
+import type { ExplainedSearchResult } from '@/lib/search/types'
 
 /**
  * The search pipeline (docs/architecture.md D2) — the public entry point.
@@ -15,25 +15,31 @@ import type { SearchResult } from '@/lib/types'
  * rank → log. One DB round-trip per search on the normal path keeps the
  * <150ms p95 budget honest.
  */
-export async function searchMaterials(query: string): Promise<SearchResult[]> {
+export async function searchMaterials(
+  query: string
+): Promise<ExplainedSearchResult[]> {
   // Step 1 — normalize (pure).
-  const normalized = normalizeQuery(query)
+  const typed = normalizeQuery(query)
 
   // An empty query has nothing to search and nothing to teach: it never
   // touches the database — not even the log, which exists to surface
   // synonym-table gaps ('' is not a gap).
-  if (normalized === '') return []
+  if (typed === '') return []
 
   // Step 2 — rule 0's CAS short-circuit. A hit is the single tier-0 result;
   // a mistyped CAS number simply misses and falls through to the normal
-  // pipeline (lib/search/normalize.ts does no check-digit arithmetic).
-  if (isCasNumber(normalized)) {
-    const match = await findByCasNumber(normalized)
+  // pipeline (lib/search/normalize.ts does no check-digit arithmetic). It
+  // falls through in registry form, because a natural's second CAS number is
+  // stored as a synonym and "CAS: 8015-62-1" has to find it too.
+  const cas = parseCasNumber(typed)
+  const normalized = cas ?? typed
+  if (cas !== null) {
+    const match = await findByCasNumber(cas)
     if (match !== null) {
       // CAS queries are logged too — they are exactly the synonym-gap /
       // usage signal search_queries exists for.
       scheduleLog(normalized, 1)
-      return [{ ...match, matchTier: 0, matchedSynonym: null }]
+      return [{ ...match, matchTier: 0, matchedSynonym: null, matchedOn: null }]
     }
   }
 

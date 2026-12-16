@@ -37,3 +37,24 @@ const CAS_PATTERN = /^\d{2,7}-\d{2}-\d$/
 export function isCasNumber(q: string): boolean {
   return CAS_PATTERN.test(q)
 }
+
+/** Every dash a PDF or a supplier page prints where a CAS number has "-". */
+const DASHES = /\s*[-\u2010-\u2015\u2212\ufe58\ufe63\uff0d]\s*/g
+
+/**
+ * The CAS number a query is, in registry form, or null when it is not one.
+ *
+ * Accepts what people paste rather than only what they should type: a "CAS"
+ * or "CAS No." label, a typographic dash, and the zero-padded form some
+ * catalogues print ("0024851-98-7"). Anything else in the query means it is
+ * not a CAS query, for the reason `isCasNumber` is anchored.
+ *
+ * Expects an already-normalized query.
+ */
+export function parseCasNumber(q: string): string | null {
+  const bare = q
+    .replace(/^cas(?:rn)?\b[\s.:#]*(?:(?:no|nr|number)\b[\s.:#]*)?/, '')
+    .replace(DASHES, '-')
+  const unpadded = /^0*(\d{2,7}-\d{2}-\d)$/.exec(bare)?.[1]
+  return unpadded !== undefined && isCasNumber(unpadded) ? unpadded : null
+}

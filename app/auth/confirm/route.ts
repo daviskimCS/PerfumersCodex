@@ -14,7 +14,8 @@ import { safeInternalPath } from '@/lib/validation/auth'
  * exact values the maker pastes in; Supabase templates have no `{{ .Type }}`
  * variable, so each template spells its own type out):
  *
- *   Confirm signup        /auth/confirm?token_hash={{ .TokenHash }}&type=email
+ *   Confirm signup        {{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email
+ *                         (`signUp` always sends /auth/confirm?next=…)
  *   Change email address  /auth/confirm?token_hash={{ .TokenHash }}&type=email_change
  *   Reset password        /auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password
  *

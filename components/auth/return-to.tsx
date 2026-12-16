@@ -13,7 +13,7 @@ import { withReturnPath } from '@/lib/validation/auth'
  * without a return address.
  */
 
-/** The hidden field the sign-in form submits. The server re-validates it. */
+/** The hidden field the sign-in and sign-up forms submit. The server re-validates it. */
 export function ReturnToField() {
   return (
     <Suspense fallback={null}>
@@ -28,10 +28,10 @@ function FieldFromUrl() {
 }
 
 type AuthPageLinkProps = Omit<ComponentProps<typeof Link>, 'href'> & {
-  href: '/login' | '/signup'
+  href: '/login' | '/signup' | '/forgot-password'
 }
 
-/** A link between the sign-in and sign-up pages that keeps the return address. */
+/** A link between the sign-in, sign-up and reset pages that keeps the return address. */
 export function AuthPageLink(props: AuthPageLinkProps) {
   return (
     <Suspense fallback={<Link {...props} />}>

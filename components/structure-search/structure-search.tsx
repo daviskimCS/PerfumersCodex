@@ -4,6 +4,7 @@ import {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react'
@@ -25,7 +26,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { ChemicalClass, MaterialSummary } from '@/lib/types'
 
-import { matchPattern } from './match'
+import { marksStereochemistry, matchPattern } from './match'
 import type { MatchOutcome } from './match'
 import { PresetList } from './preset-list'
 
@@ -139,6 +140,16 @@ export function StructureSearch({
     }
   }, [])
 
+  // A preset or Back changes the URL, and the box has to follow. Written to
+  // the field rather than remounting it with a `key`, which dropped keyboard
+  // focus to the top of the page after every Match, the failed ones included.
+  const field = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (field.current !== null && field.current.value !== pattern) {
+      field.current.value = pattern
+    }
+  }, [pattern])
+
   const query = pattern.trim()
 
   /**
@@ -194,7 +205,10 @@ export function StructureSearch({
           router.push(
             next === ''
               ? '/structure'
-              : `/structure?smarts=${encodeURIComponent(next)}`
+              : `/structure?smarts=${encodeURIComponent(next)}`,
+            // The answer appears below the box; jumping to the top of the
+            // page would hide it on a phone.
+            { scroll: false }
           )
         }}
       >
@@ -202,9 +216,7 @@ export function StructureSearch({
 
         <div className="mt-2 flex items-center gap-2">
           <Input
-            // Remounts when the URL changes so a preset's pattern actually
-            // appears in the box: `defaultValue` alone is read once.
-            key={pattern}
+            ref={field}
             id={fieldId}
             name="smarts"
             defaultValue={pattern}
@@ -229,7 +241,9 @@ export function StructureSearch({
         className="mt-2 max-w-measure text-sm text-muted-foreground"
       >
         SMARTS is the pattern language RDKit reads — roughly SMILES with
-        wildcards. Nothing is sent anywhere: the matching runs in this browser.
+        wildcards. A pasted SMILES works too. Stereochemistry marks (@, / and \)
+        are ignored. Nothing is sent anywhere: the matching runs in this
+        browser.
       </p>
 
       {/*
@@ -324,6 +338,10 @@ export function StructureSearch({
           {statusLine(engine, outcome, matches.length)}
         </p>
 
+        {outcome?.status === 'matched' ? (
+          <MatchNotes outcome={outcome} query={query} />
+        ) : null}
+
         <ResultsBody
           engine={engine}
           query={query}
@@ -355,6 +373,35 @@ function statusLine(
   return count === 1
     ? '1 material contains this fragment'
     : `${count} materials contain this fragment`
+}
+
+/** What a reader has to know about how this pattern was read. */
+function MatchNotes({
+  outcome,
+  query,
+}: {
+  outcome: Extract<MatchOutcome, { status: 'matched' }>
+  query: string
+}) {
+  const stereo = marksStereochemistry(query)
+  if (!outcome.readAsSmiles && !stereo) return null
+  return (
+    <div className="mt-1 max-w-measure space-y-1 text-sm text-muted-foreground">
+      {outcome.readAsSmiles ? (
+        <p>
+          Read as a SMILES, with its alternating double bonds as an aromatic
+          ring. In SMARTS itself, aromatic atoms are written in lower case, as
+          in <span className="font-mono">c1ccccc1</span>.
+        </p>
+      ) : null}
+      {stereo ? (
+        <p>
+          The stereochemistry in this pattern was ignored, so a match may be a
+          different isomer.
+        </p>
+      ) : null}
+    </div>
+  )
 }
 
 /** `null` while there is nothing to match — no matcher yet, or no pattern. */
@@ -421,6 +468,7 @@ function ResultsBody({
     return (
       <EmptyState
         className="mt-6"
+        headingLevel={3}
         icon={Hexagon}
         title={
           hasCandidates ? 'Nothing matched yet' : 'No structures to search yet'

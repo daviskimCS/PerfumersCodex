@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Suspense, useActionState, useState, type FormEvent } from 'react'
 import { z } from 'zod'
@@ -81,12 +80,12 @@ function ConfirmLinkNotice() {
       {code === 'reset' ? (
         <>
           That password-reset link is invalid or has expired.{' '}
-          <Link
+          <AuthPageLink
             href="/forgot-password"
             className="underline underline-offset-4"
           >
             Ask for a new one
-          </Link>
+          </AuthPageLink>
           .
         </>
       ) : (
@@ -222,12 +221,12 @@ export function LoginForm() {
           <div className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between gap-4">
               <Label htmlFor="login-password">Password</Label>
-              <Link
+              <AuthPageLink
                 href="/forgot-password"
                 className="text-sm text-muted-foreground underline decoration-brand-muted underline-offset-4 hover:decoration-brand"
               >
                 Forgot your password?
-              </Link>
+              </AuthPageLink>
             </div>
             <PasswordInput
               id="login-password"

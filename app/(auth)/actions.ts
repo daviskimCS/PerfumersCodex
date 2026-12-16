@@ -80,6 +80,13 @@ export async function signUp(
     return { formError: TURNSTILE_FAILED_MESSAGE }
   }
 
+  // Where the confirmation link lands them: the page that asked for an
+  // account, if one did. Always set, so the email template can append its
+  // token with `&` (docs/legal/account-data.md, section 3).
+  const returnTo = returnToSchema.safeParse({ next: formData.get('next') })
+  const confirmUrl = new URL('/auth/confirm', env.NEXT_PUBLIC_SITE_URL)
+  confirmUrl.searchParams.set('next', returnTo.data?.next ?? '/account')
+
   const supabase = await createAuthClient()
   const { error } = await supabase.auth.signUp({
     email: parsed.data.email,
@@ -87,11 +94,8 @@ export async function signUp(
     options: {
       // Where the confirmation email may send the user afterwards. Must be
       // registered in the Supabase dashboard's redirect allow-list (maker's
-      // email-template step). The route itself defaults onward to /account.
-      emailRedirectTo: new URL(
-        '/auth/confirm',
-        env.NEXT_PUBLIC_SITE_URL
-      ).toString(),
+      // email-template step).
+      emailRedirectTo: confirmUrl.toString(),
     },
   })
 

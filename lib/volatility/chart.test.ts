@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { niceTicks, placeLabels, scale } from '@/lib/volatility/chart'
+import { hitRadii, niceTicks, placeLabels, scale } from '@/lib/volatility/chart'
 
 describe('niceTicks', () => {
   it('frames the data in whole steps of 1, 2 or 5 × 10^k', () => {
@@ -81,5 +81,85 @@ describe('placeLabels', () => {
     const placed = placeLabels(cluster, 12, bounds)
     expect(placed[0]!.visible).toBe(true)
     expect(placed.some((label) => !label.visible)).toBe(true)
+  })
+
+  it('gives a crowded-out point its short text instead, clear of every dot', () => {
+    const points = [
+      {
+        x: 250,
+        y: 150,
+        r: 5,
+        text: 'A very long material name',
+        shortText: '1',
+      },
+      {
+        x: 262,
+        y: 150,
+        r: 5,
+        text: 'Another very long name here',
+        shortText: '2',
+      },
+      {
+        x: 256,
+        y: 160,
+        r: 5,
+        text: 'A third very long name here',
+        shortText: '3',
+      },
+      {
+        x: 256,
+        y: 140,
+        r: 5,
+        text: 'A fourth very long name here',
+        shortText: '4',
+      },
+      {
+        x: 270,
+        y: 142,
+        r: 5,
+        text: 'A fifth very long name here',
+        shortText: '5',
+      },
+    ]
+    const placed = placeLabels(points, 12, {
+      x0: 150,
+      y0: 100,
+      x1: 400,
+      y1: 200,
+    })
+    const hidden = placed.filter((label) => !label.visible)
+    expect(hidden.length).toBeGreaterThan(0)
+    expect(hidden.some((label) => label.short !== undefined)).toBe(true)
+    // A label that fits keeps its name and needs no number.
+    const [lone] = placeLabels(
+      [{ x: 100, y: 100, r: 5, text: 'Coumarin', shortText: '1' }],
+      12,
+      bounds
+    )
+    expect(lone!.short).toBeUndefined()
+  })
+})
+
+describe('hitRadii', () => {
+  it('uses the full radius for a point with room around it', () => {
+    expect(
+      hitRadii(
+        [
+          { x: 0, y: 0 },
+          { x: 100, y: 0 },
+        ],
+        14
+      )
+    ).toEqual([14, 14])
+  })
+
+  it('stops half way to the nearest neighbour, so no two targets overlap', () => {
+    const points = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 30, y: 0 },
+    ]
+    const radii = hitRadii(points, 14)
+    expect(radii).toEqual([5, 5, 10])
   })
 })

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { isCasNumber, normalizeQuery } from '@/lib/search/normalize'
+import {
+  isCasNumber,
+  normalizeQuery,
+  parseCasNumber,
+} from '@/lib/search/normalize'
 import { GOLD_SET } from '@/lib/search/gold-set'
 
 describe('normalizeQuery', () => {
@@ -87,5 +91,35 @@ describe('isCasNumber', () => {
   it('expects a normalized query — normalize first, then test', () => {
     expect(isCasNumber('  00-00-0  ')).toBe(false)
     expect(isCasNumber(normalizeQuery('  00-00-0  '))).toBe(true)
+  })
+})
+
+describe('parseCasNumber', () => {
+  it.each([
+    ['54464-57-2', 'as typed'],
+    ['CAS 54464-57-2', 'labelled'],
+    ['CAS No. 54464-57-2', 'labelled as on a data sheet'],
+    ['CAS#: 54464-57-2', 'labelled with punctuation'],
+    ['CASRN 54464-57-2', 'the registry’s own label'],
+    ['0054464-57-2', 'zero-padded, as some catalogues print it'],
+    ['54464–57–2', 'en dashes, as a PDF prints it'],
+    ['54464 - 57 - 2', 'spaced dashes'],
+  ])('reads %j (%s)', (query) => {
+    expect(parseCasNumber(normalizeQuery(query))).toBe('54464-57-2')
+  })
+
+  it('does not strip a zero the number needs', () => {
+    expect(parseCasNumber('00-00-0')).toBe('00-00-0')
+  })
+
+  it.each([
+    'cashmeran',
+    'cas',
+    'cas 00-00',
+    '00-00-0 substitute',
+    'iso e super 54464-57-2',
+    '54464572',
+  ])('leaves %j to the normal search', (query) => {
+    expect(parseCasNumber(query)).toBeNull()
   })
 })
