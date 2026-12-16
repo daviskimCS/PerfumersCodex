@@ -17,7 +17,7 @@ fact about the system or a step with an owner.
 | Notes (user id, material id, text, times)                                    | `public.user_notes`                                              | App, through RLS | Yes (verified)                                                                                                 |
 | Search log (query text, result count, time)                                  | `public.search_queries`                                          | App              | Not personal data: no user id, IP or session column                                                            |
 | Request logs (IP, URL, user agent)                                           | Vercel and Supabase platform logs                                | The platforms    | Platform retention (short on free plans)                                                                       |
-| Page-view counts                                                             | Vercel Web Analytics                                             | Vercel           | Cookieless, no IP stored                                                                                       |
+| Page-view counts                                                             | Vercel Web Analytics (`components/analytics.tsx`)                | Vercel           | Cookieless, no IP stored, sent without the query string                                                        |
 | Theme, recent searches                                                       | Browser `localStorage`                                           | Browser          | Never leaves the device                                                                                        |
 
 Not held anywhere: payment data, phone numbers, addresses, Google tokens
@@ -113,9 +113,13 @@ asserts the default).
 
    | Template             | Link                                                                                         |
    | -------------------- | -------------------------------------------------------------------------------------------- |
-   | Confirm signup       | `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`                         |
+   | Confirm signup       | `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email`                                   |
    | Change email address | `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change`                  |
    | Reset password       | `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password` |
+
+   Confirm signup starts from `{{ .RedirectTo }}`, unlike the others: the app
+   sends `/auth/confirm?next=<page>` there, so a reader who signed up to save a
+   material lands back on it.
 
    Type the `type=` value out as shown. Supabase templates have **no**
    `{{ .Type }}` variable: it renders as nothing, the link arrives as
@@ -139,7 +143,11 @@ asserts the default).
    - The local `supabase/config.toml` mirrors these and is what the tests run
      against; it is never pushed to production.
 
-5. **Done 2026-12-14: the maker read `/privacy` and `/terms` and the draft
+5. **To re-read:** `/privacy` and `/terms` were corrected on 2026-12-15 (searches
+   logged as you type, what analytics receives, the host's own request logs,
+   the sign-in verifier cookie, what deletion leaves for 30 days). Wording
+   fixes to match the code, not policy changes.
+   **Done 2026-12-14: the maker read `/privacy` and `/terms` and the draft
    notice was removed** (`components/legal/legal-page.tsx`). Every
    placeholder was filled on
    2026-12-14: the region (AWS us-east-1, checked against the database

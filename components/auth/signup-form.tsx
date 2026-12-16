@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { signUp } from '@/app/(auth)/actions'
 import { AccountTermsNotice } from '@/components/auth/account-terms-notice'
 import { GoogleAuth } from '@/components/auth/google-button'
-import { AuthPageLink } from '@/components/auth/return-to'
+import { AuthPageLink, ReturnToField } from '@/components/auth/return-to'
 import { TurnstileField } from '@/components/auth/turnstile'
 import { EmptyState } from '@/components/empty-state'
 import { Button } from '@/components/ui/button'
@@ -146,6 +146,8 @@ export function SignupForm() {
               aria-busy={pending}
               className="mt-8 flex flex-col gap-6"
             >
+              <ReturnToField />
+
               {/* Form-level failure, distinct from per-field errors. */}
               {state.formError ? (
                 <div

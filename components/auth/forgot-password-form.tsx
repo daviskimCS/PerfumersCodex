@@ -1,9 +1,9 @@
 'use client'
 
-import Link from 'next/link'
 import { useActionState } from 'react'
 
 import { requestPasswordReset } from '@/app/(auth)/actions'
+import { AuthPageLink } from '@/components/auth/return-to'
 import { TurnstileField } from '@/components/auth/turnstile'
 import { Field, FormNotice } from '@/components/account/form-parts'
 import { useAccountForm } from '@/components/account/use-account-form'
@@ -52,9 +52,9 @@ export function ForgotPasswordForm() {
             </FormNotice>
             <p className="text-sm text-muted-foreground">
               Nothing arrived? Check spam, or{' '}
-              <Link href="/forgot-password" className={LINK_CLASSNAME}>
+              <AuthPageLink href="/forgot-password" className={LINK_CLASSNAME}>
                 try again
-              </Link>
+              </AuthPageLink>
               .
             </p>
           </div>
@@ -98,9 +98,9 @@ export function ForgotPasswordForm() {
 
         <p className="mt-6 text-sm text-muted-foreground">
           Remembered it?{' '}
-          <Link href="/login" className={LINK_CLASSNAME}>
+          <AuthPageLink href="/login" className={LINK_CLASSNAME}>
             Sign in
-          </Link>
+          </AuthPageLink>
         </p>
       </div>
     </div>

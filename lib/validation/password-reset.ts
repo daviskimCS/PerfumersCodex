@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { fitsPasswordLimit, PASSWORD_TOO_LONG } from '@/lib/validation/auth'
+
 /**
  * Password-reset schemas (docs/architecture.md D6): one per form, imported by
  * the client form and re-parsed by the server action.
@@ -44,7 +46,8 @@ export const resetPasswordSchema = z
     // The signup policy. No trim: surrounding spaces are legal characters.
     newPassword: z
       .string({ error: 'Enter a new password.' })
-      .min(8, { error: 'Use at least 8 characters.' }),
+      .min(8, { error: 'Use at least 8 characters.' })
+      .refine(fitsPasswordLimit, { error: PASSWORD_TOO_LONG }),
     confirmPassword: z
       .string({ error: 'Repeat the new password.' })
       .min(1, { error: 'Repeat the new password.' }),
