@@ -71,7 +71,7 @@ export function ScentBands({
                 {term}
               </span>
               <span className="whitespace-nowrap">
-                <CiteAll sources={sources} sourceIds={sourceIds} />
+                <CiteAll sources={sources} sourceIds={sourceIds} of={term} />
               </span>
             </li>
           ))}
@@ -79,8 +79,8 @@ export function ScentBands({
       </ScentBandsFold>
 
       <p className="mx-auto w-full max-w-page px-gutter pt-3 text-xs text-muted-foreground md:px-gutter-lg">
-        What published sources say it smells like, in their words, not the
-        maker&apos;s.{' '}
+        What published sources say it smells like, in their words, not this
+        site&apos;s.{' '}
         <span className="md:hidden">
           Taller bands: more sources use the word.
         </span>
