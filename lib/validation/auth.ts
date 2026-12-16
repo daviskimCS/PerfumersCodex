@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { SIGN_IN_PAGES } from '@/lib/navigation'
+
 /**
  * Auth form schemas (docs/architecture.md D6): one schema per form, imported
  * by BOTH the client form (inline errors on blur) and the server action
@@ -99,20 +101,49 @@ export function safeInternalPath(path: string | null): string | null {
 }
 
 /**
- * The one field the "Continue with Google" form submits (D6: the schema is
- * shared — the client puts `next` in a hidden input, the server re-parses it
- * here before it is allowed anywhere near a redirect).
+ * Where a reader goes after signing in, or null when `path` is not somewhere
+ * to send them and the caller should use its default, /account.
+ *
+ * `safeInternalPath` plus one rule: never a sign-in page or an `/auth/` route.
+ * Both are on this site, but someone who has just signed in would be shown a
+ * sign-in form again, or handed to a route that expects a one-time code.
+ * `/auth/confirm` does not use this: its reset links go to /reset-password.
+ */
+export function returnPath(path: string | null): string | null {
+  const safe = safeInternalPath(path)
+  if (safe === null) return null
+  // Compared as the browser will resolve it, so `/x/../login` is /login.
+  const pathname =
+    new URL(safe, PROBE_ORIGIN).pathname.replace(/\/+$/, '') || '/'
+  return SIGN_IN_PAGES.has(pathname) || pathname.startsWith('/auth/')
+    ? null
+    : safe
+}
+
+/** A sign-in page's address, carrying where to go afterwards when there is one. */
+export function withReturnPath(
+  page: '/login' | '/signup' | `/login?${string}`,
+  path: string | null
+): string {
+  const next = returnPath(path)
+  if (next === null) return page
+  return `${page}${page.includes('?') ? '&' : '?'}next=${encodeURIComponent(next)}`
+}
+
+/**
+ * The `next` field both sign-in forms submit, password and Google (D6: the
+ * schema is shared — the client puts `next` in a hidden input, the server
+ * re-parses it here before it is allowed anywhere near a redirect).
  *
  * Sanitizing rather than rejecting is the point. `next` is a URL parameter,
  * not something the reader typed, so an unsafe or absent value collapses to
- * `undefined` and the caller falls back to its own default — the same posture
- * `safeInternalPath` takes in the confirm route. There is no field error a
- * reader could act on here, so this never produces one.
+ * `undefined` and the caller falls back to its own default. There is no field
+ * error a reader could act on here, so this never produces one.
  */
-export const googleSignInSchema = z.object({
+export const returnToSchema = z.object({
   next: z
     .string()
-    .refine((path) => safeInternalPath(path) !== null)
+    .refine((path) => returnPath(path) !== null)
     .optional()
     .catch(undefined),
 })

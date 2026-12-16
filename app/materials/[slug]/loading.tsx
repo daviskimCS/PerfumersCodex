@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
  * Skeleton for the material detail page (docs/architecture.md D4).
  *
  * Shaped block by block against `page.tsx` so the swap does not jump: the
- * breadcrumb, the hero's field (type and family line, name, CAS, formula,
+ * hero's field (type and family line, name, CAS, formula,
  * save button, and the molecule's `aspect-4/3` box beside them), the band
  * strip at its foot, the folded names-and-identifiers row, the "On this page"
  * list and the first section's rows.
@@ -24,9 +24,7 @@ export default function MaterialLoading() {
       {/* Hero: the field */}
       <div className="bg-muted">
         <div className="mx-auto w-full max-w-page px-gutter pt-8 pb-8 md:px-gutter-lg md:pt-10 md:pb-10">
-          {/* Breadcrumb (text-sm) */}
-          <Skeleton className="h-5 w-24" />
-          <div className="mt-6 grid gap-8 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-12">
+          <div className="grid gap-8 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-12">
             <div className="flex min-w-0 flex-col justify-between gap-8">
               <div>
                 {/* Type and families (text-sm / md:text-base) */}

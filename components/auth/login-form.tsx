@@ -9,6 +9,7 @@ import { signIn } from '@/app/(auth)/actions'
 import { FormNotice } from '@/components/account/form-parts'
 import { AccountTermsNotice } from '@/components/auth/account-terms-notice'
 import { GoogleAuth } from '@/components/auth/google-button'
+import { AuthPageLink, ReturnToField } from '@/components/auth/return-to'
 import { TurnstileField } from '@/components/auth/turnstile'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -173,6 +174,8 @@ export function LoginForm() {
           aria-busy={pending}
           className="mt-8 flex flex-col gap-6"
         >
+          <ReturnToField />
+
           {/* Form-level notices, distinct from per-field errors. */}
           <Suspense fallback={null}>
             <ConfirmLinkNotice />
@@ -260,12 +263,12 @@ export function LoginForm() {
 
         <p className="mt-6 text-sm text-muted-foreground">
           No account yet?{' '}
-          <Link
+          <AuthPageLink
             href="/signup"
             className="font-medium text-brand underline decoration-brand-muted underline-offset-4 hover:decoration-brand"
           >
             Create one
-          </Link>
+          </AuthPageLink>
         </p>
       </div>
     </div>

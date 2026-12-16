@@ -10,7 +10,7 @@ import { createAuthClient } from '@/lib/supabase/auth-server'
 import { createClient } from '@/lib/supabase/server'
 import { passesTurnstile, TURNSTILE_FAILED_MESSAGE } from '@/lib/turnstile'
 import {
-  googleSignInSchema,
+  returnToSchema,
   signInSchema,
   signUpSchema,
   type AuthFormState,
@@ -131,7 +131,11 @@ export async function signIn(
 
   // The session cookie changed, so anything cached per-visitor is stale.
   revalidatePath('/', 'layout')
-  redirect('/account')
+
+  // Back to the page that asked for the sign-in, if one did. An unsafe or
+  // missing `next` parses to `undefined`.
+  const returnTo = returnToSchema.safeParse({ next: formData.get('next') })
+  redirect(returnTo.data?.next ?? '/account')
 }
 
 /**
@@ -292,7 +296,7 @@ export async function signInWithGoogle(
   // Sanitizing parse: an unsafe or missing `next` becomes `undefined` and the
   // callback falls back to /account. There is no field error to render here,
   // so a parse failure degrades to the same default rather than a 500 (D6).
-  const parsed = googleSignInSchema.safeParse({ next: formData.get('next') })
+  const parsed = returnToSchema.safeParse({ next: formData.get('next') })
   const next = parsed.success ? parsed.data.next : undefined
 
   const callbackUrl = new URL('/auth/callback', env.NEXT_PUBLIC_SITE_URL)

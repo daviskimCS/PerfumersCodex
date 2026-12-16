@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import { Bookmark, UserRound } from 'lucide-react'
 
+import { SectionMenu, SectionNav } from '@/components/navigation/section-nav'
 import { SearchCommand } from '@/components/search-command'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
@@ -46,13 +47,15 @@ export function SiteHeader() {
         Skip to content
       </a>
 
-      <div className="mx-auto flex h-14 w-full max-w-page items-center gap-3 px-gutter md:h-16 md:gap-6 md:px-gutter-lg">
+      <div className="mx-auto flex h-14 w-full max-w-page items-center gap-2 px-gutter sm:gap-3 md:h-16 md:gap-6 md:px-gutter-lg">
         <Link
           href="/"
-          className="font-display text-base font-semibold tracking-tight text-foreground md:text-lg"
+          className="font-display text-base font-semibold tracking-tight whitespace-nowrap text-foreground md:text-lg"
         >
           Perfumers Codex
         </Link>
+
+        <SectionNav />
 
         {/*
           Search slot — the position and size P2-C reserved, now holding the
@@ -108,6 +111,8 @@ export function SiteHeader() {
           <div className="max-sm:hidden">
             <ThemeToggle />
           </div>
+
+          <SectionMenu />
         </div>
       </div>
     </header>

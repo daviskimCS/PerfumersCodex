@@ -8,7 +8,7 @@ import {
 
 import type { GoogleAuthNoticeCode } from '@/components/auth/google-button'
 import { createClient } from '@/lib/supabase/server'
-import { safeInternalPath } from '@/lib/validation/auth'
+import { returnPath, withReturnPath } from '@/lib/validation/auth'
 
 /**
  * OAuth landing (W7-A) — the `redirectTo` that `signInWithGoogle` hands to
@@ -88,13 +88,14 @@ function noticeForExchangeError(error: unknown): GoogleAuthNoticeCode {
   }
 }
 
-function loginWith(notice: GoogleAuthNoticeCode): never {
-  redirect(`/login?error=${notice}`)
+/** Back to /login with the notice, keeping `next` so a second try still returns. */
+function loginWith(notice: GoogleAuthNoticeCode, next: string | null): never {
+  redirect(withReturnPath(`/login?error=${notice}`, next))
 }
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl
-  const next = safeInternalPath(searchParams.get('next')) ?? '/account'
+  const next = returnPath(searchParams.get('next'))
 
   // Provider-side failure. Checked before `code` because Supabase sends one
   // or the other, and a request carrying both is not one we should trust.
@@ -106,7 +107,8 @@ export async function GET(request: NextRequest) {
       errorDescription: searchParams.get('error_description'),
     })
     loginWith(
-      noticeForProviderError(providerError, searchParams.get('error_code'))
+      noticeForProviderError(providerError, searchParams.get('error_code')),
+      next
     )
   }
 
@@ -116,7 +118,7 @@ export async function GET(request: NextRequest) {
     // followed twice. Nothing went wrong that we can name, so say the general
     // thing rather than inventing a cause.
     console.error('[auth] OAuth callback reached with neither code nor error.')
-    loginWith('google_failed')
+    loginWith('google_failed', next)
   }
 
   const supabase = await createClient()
@@ -124,11 +126,11 @@ export async function GET(request: NextRequest) {
 
   if (error) {
     console.error('[auth] OAuth code exchange failed:', error)
-    loginWith(noticeForExchangeError(error))
+    loginWith(noticeForExchangeError(error), next)
   }
 
   // The session cookie changed, so anything cached per-visitor is stale —
   // the same reasoning `signIn` applies after a password login.
   revalidatePath('/', 'layout')
-  redirect(next)
+  redirect(next ?? '/account')
 }

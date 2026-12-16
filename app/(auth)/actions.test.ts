@@ -149,6 +149,32 @@ describe('signIn', () => {
       await redirectOf(signIn({}, form({ email: 'a@b.co', password: 'x' })))
     ).toBe('/account')
   })
+
+  it.each([
+    ['/materials/iso-e-super', '/materials/iso-e-super'],
+    ['//evil.example', '/account'],
+    ['https://evil.example', '/account'],
+    ['/\\evil.example', '/account'],
+    ['/login', '/account'],
+  ])('with next %j goes to %s', async (next, target) => {
+    auth.signInWithPassword.mockResolvedValue({ error: null })
+    expect(
+      await redirectOf(
+        signIn({}, form({ email: 'a@b.co', password: 'x', next }))
+      )
+    ).toBe(target)
+  })
+
+  it('a failed sign-in goes nowhere, whatever next says', async () => {
+    auth.signInWithPassword.mockResolvedValue({
+      error: new AuthError('x', 400, 'invalid_credentials'),
+    })
+    const state = await signIn(
+      {},
+      form({ email: 'a@b.co', password: 'x', next: '/saved' })
+    )
+    expect(state.formError).toBe('Incorrect email or password.')
+  })
 })
 
 describe('requestPasswordReset', () => {

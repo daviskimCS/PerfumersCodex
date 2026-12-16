@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { OnThisPage } from '@/components/on-this-page'
+import type { PageSection } from '@/components/on-this-page'
 
 /**
  * The body of a material page: every section on one page, in reading order,
@@ -30,11 +31,17 @@ export type MaterialSectionId = (typeof MATERIAL_SECTIONS)[number]['id']
 
 export function MaterialSections({
   sections,
+  after = [],
 }: {
   sections: Record<MaterialSectionId, ReactNode>
+  /**
+   * Blocks the page renders below these sections and the list should still
+   * link to: structure-derived context, so kept apart from the cited facts.
+   */
+  after?: readonly PageSection[]
 }) {
   return (
-    <OnThisPage sections={MATERIAL_SECTIONS}>
+    <OnThisPage sections={[...MATERIAL_SECTIONS, ...after]}>
       <div className="flex flex-col gap-14">
         {MATERIAL_SECTIONS.map(({ id, label }) => (
           <section

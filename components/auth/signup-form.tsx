@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useActionState, useState, type FormEvent } from 'react'
 import { MailCheck } from 'lucide-react'
 import { z } from 'zod'
@@ -8,6 +7,7 @@ import { z } from 'zod'
 import { signUp } from '@/app/(auth)/actions'
 import { AccountTermsNotice } from '@/components/auth/account-terms-notice'
 import { GoogleAuth } from '@/components/auth/google-button'
+import { AuthPageLink } from '@/components/auth/return-to'
 import { TurnstileField } from '@/components/auth/turnstile'
 import { EmptyState } from '@/components/empty-state'
 import { Button } from '@/components/ui/button'
@@ -247,12 +247,12 @@ export function SignupForm() {
 
             <p className="mt-6 text-sm text-muted-foreground">
               Already have an account?{' '}
-              <Link
+              <AuthPageLink
                 href="/login"
                 className="font-medium text-brand underline decoration-brand-muted underline-offset-4 hover:decoration-brand"
               >
                 Sign in
-              </Link>
+              </AuthPageLink>
             </p>
           </>
         )}

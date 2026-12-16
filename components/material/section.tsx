@@ -34,6 +34,7 @@ export function SectionIcon({ icon: Icon }: { icon: LucideIcon }) {
  * label on model output) do not go here: they stay in the body, visible.
  */
 export function PanelSection({
+  id,
   title,
   icon,
   aside,
@@ -42,6 +43,8 @@ export function PanelSection({
   children,
   className,
 }: {
+  /** Only for a block the "On this page" list links to. */
+  id?: string
   /** Usually a string; a node when the title itself carries a citation. */
   title: ReactNode
   icon?: LucideIcon
@@ -56,7 +59,7 @@ export function PanelSection({
 }) {
   const iconNode = icon ? <SectionIcon icon={icon} /> : null
   return (
-    <section className={cn('mt-10 first:mt-0', className)}>
+    <section id={id} className={cn('mt-10 first:mt-0', className)}>
       {info ? (
         <SectionHeading
           title={title}

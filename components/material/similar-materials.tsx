@@ -31,6 +31,17 @@ import { PanelSection } from './section'
  */
 const MIN_TANIMOTO = 0.3
 
+/** Whether the module below renders, so the page's list can match it. */
+export function hasSimilarMaterials({
+  similar,
+  smiles,
+}: {
+  similar: SimilarMaterial[]
+  smiles: string | null
+}): boolean {
+  return smiles !== null && similar.some((n) => n.tanimoto >= MIN_TANIMOTO)
+}
+
 export function SimilarMaterialsModule({
   similar,
   smiles,
@@ -39,12 +50,13 @@ export function SimilarMaterialsModule({
   smiles: string | null
 }) {
   const shown = similar.filter((n) => n.tanimoto >= MIN_TANIMOTO)
-  if (smiles === null || shown.length === 0) return null
+  if (!hasSimilarMaterials({ similar, smiles })) return null
 
   const rdkitVersions = [...new Set(shown.map((n) => n.rdkitVersion))]
 
   return (
     <PanelSection
+      id="similar"
       title="Structurally similar"
       icon={Network}
       aside={

@@ -57,12 +57,13 @@ export default async function VolatilityPage({
   return (
     <div className="mx-auto w-full max-w-page px-gutter py-section md:px-gutter-lg">
       {highlighted === undefined ? null : (
-        <p className="mb-4 text-sm">
+        <p className="mb-4 text-sm text-muted-foreground">
+          Marked on the map:{' '}
           <Link
             href={`/materials/${highlighted.slug}`}
             className={LINK_CLASSNAME}
           >
-            ← Back to {highlighted.canonicalName}
+            {highlighted.canonicalName}
           </Link>
         </p>
       )}
