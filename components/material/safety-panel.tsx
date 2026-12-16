@@ -118,6 +118,13 @@ function IfraAbsenceStatement({
           </div>
         ))}
       </div>
+      {/* The heading alone was read as "safe at any dose". Visible, not behind
+          an info button: PanelSection's rule for a caveat nobody may miss. */}
+      <p className="mt-4 text-sm text-muted-foreground">
+        This says only that IFRA&apos;s index for that amendment does not list
+        the material. It does not mean the material is safe at any dose, and a
+        later amendment can add it.
+      </p>
     </div>
   )
 }
@@ -283,7 +290,11 @@ export function SafetyPanel({
                       >
                         {limitPhrase(limit)}
                       </span>
-                      <Cite sources={sources} sourceId={limit.sourceId} />
+                      <Cite
+                        sources={sources}
+                        sourceId={limit.sourceId}
+                        of={`category ${limit.categoryId}`}
+                      />
                       {limit.notes ? (
                         <span className="mt-1 block text-sm text-muted-foreground">
                           {limit.notes}
@@ -318,7 +329,20 @@ export function SafetyPanel({
         )}
       </PanelSection>
 
-      <PanelSection title="GHS hazards" icon={TriangleAlert}>
+      <PanelSection
+        title="GHS hazards"
+        icon={TriangleAlert}
+        info={
+          hazards.length > 0 ? (
+            <p>
+              GHS codes classify the undiluted material, not a perfume or a
+              dilution made with it. Companies sometimes classify one material
+              differently; this list is not every code any of them has used.
+              Each code links to the source that states it.
+            </p>
+          ) : undefined
+        }
+      >
         {hazards.length === 0 ? (
           <EmptyState
             compact
@@ -337,7 +361,11 @@ export function SafetyPanel({
                   </span>
                   <span className="min-w-0">
                     {hazard.description}
-                    <Cite sources={sources} sourceId={hazard.sourceId} />
+                    <Cite
+                      sources={sources}
+                      sourceId={hazard.sourceId}
+                      of={hazard.code}
+                    />
                   </span>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
