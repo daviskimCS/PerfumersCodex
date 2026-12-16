@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import localFont from 'next/font/local'
+import { HashHistory } from '@/components/navigation/hash-history'
 import { LocationBar } from '@/components/navigation/location-bar'
 import { PageMain } from '@/components/navigation/page-main'
 import { SiteFooter } from '@/components/site-footer'
@@ -128,6 +129,7 @@ export default async function RootLayout({
         <LocationBar />
         <PageMain>{children}</PageMain>
         <SiteFooter />
+        <HashHistory />
         {/*
           Vercel Web Analytics — cookieless, stores no IP addresses, and needs
           no consent banner, which is why it can sit in the root layout
