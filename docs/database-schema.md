@@ -227,16 +227,16 @@ Constraints: `UNIQUE (material_id, position)`, which also serves the per-page re
 
 Practical usage guidance — backs the Usage section beyond IFRA limits. A recommended maximum that is not an IFRA limit goes in `threshold_note`, never in `typical_pct_max` (data repo DATA-DECISIONS D15a).
 
-| Column                  | Type                                | Notes                                             |
-| ----------------------- | ----------------------------------- | ------------------------------------------------- |
-| id                      | uuid PK                             |                                                   |
-| material_id             | uuid FK → materials NOT NULL UNIQUE | One guidance row per material                     |
-| typical_pct_min         | numeric NULLABLE                    | Typical use range in EDP concentrate; CHECK 0–100 |
-| typical_pct_max         | numeric NULLABLE                    | CHECK 0–100, ≥ typical_pct_min                    |
-| threshold_note          | text NULLABLE                       | Threshold-of-perception note                      |
-| dilution_note           | text NULLABLE                       | Common working dilution recommendation            |
-| source_id               | uuid FK → sources NULLABLE          | NULL when from the maker's own bench practice     |
-| created_at / updated_at | timestamptz NOT NULL                |                                                   |
+| Column                  | Type                                | Notes                                                                                                    |
+| ----------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| id                      | uuid PK                             |                                                                                                          |
+| material_id             | uuid FK → materials NOT NULL UNIQUE | One guidance row per material                                                                            |
+| typical_pct_min         | numeric NULLABLE                    | Typical use range as the cited source states it; what it is a share of is not recorded here. CHECK 0–100 |
+| typical_pct_max         | numeric NULLABLE                    | CHECK 0–100, ≥ typical_pct_min                                                                           |
+| threshold_note          | text NULLABLE                       | Threshold-of-perception note                                                                             |
+| dilution_note           | text NULLABLE                       | Common working dilution recommendation                                                                   |
+| source_id               | uuid FK → sources NULLABLE          | NULL when from the maker's own bench practice                                                            |
+| created_at / updated_at | timestamptz NOT NULL                |                                                                                                          |
 
 ### `landmark_uses`
 

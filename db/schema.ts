@@ -623,7 +623,10 @@ export const materialUsageGuidance = pgTable(
       .notNull()
       .unique()
       .references(() => materials.id),
-    /** Typical use range in EDP concentrate. */
+    /**
+     * Typical use range as the cited source states it; what it is a share of
+     * is not recorded here.
+     */
     typicalPctMin: numeric('typical_pct_min'),
     typicalPctMax: numeric('typical_pct_max'),
     thresholdNote: text('threshold_note'),
