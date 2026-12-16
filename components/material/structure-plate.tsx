@@ -1,15 +1,32 @@
 import type { ReactNode } from 'react'
 
+import { cn } from '@/lib/utils'
+
 /**
- * The frame the 2D structure sits in — one fixed box shared by the drawn and
- * unavailable states, at the same size `loading.tsx` reserves, so the hero
- * never reflows.
+ * The box the molecule sits in: one fixed shape shared by the drawing, its
+ * unavailable state and the 3D model, at the same size `loading.tsx`
+ * reserves, so the hero never reflows.
+ *
+ * The drawing sits straight on the family's field (`.material-field`). The 3D
+ * model keeps a panel of the page's own surface behind it, because its atoms
+ * have fixed element colours and a red oxygen would vanish on a red field.
  *
  * Deliberately not `'use client'`: it follows whichever graph pulls it in.
  */
-export function StructurePlate({ children }: { children: ReactNode }) {
+export function StructurePlate({
+  panel = false,
+  children,
+}: {
+  panel?: boolean
+  children: ReactNode
+}) {
   return (
-    <div className="flex aspect-4/3 w-full items-center justify-center overflow-hidden rounded-xl border border-border bg-surface p-3 sm:w-80 md:w-72 lg:w-80">
+    <div
+      className={cn(
+        'flex aspect-4/3 w-full items-center justify-center overflow-hidden',
+        panel && 'field-panel rounded-xl bg-surface p-3'
+      )}
+    >
       {children}
     </div>
   )

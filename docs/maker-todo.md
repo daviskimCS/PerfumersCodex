@@ -21,6 +21,10 @@ checklist; this file holds what the code depends on.
   and `publish` refuses any material that does.
 - **Write the remaining olfactive descriptions.** Only Iso E Super and
   Javanol have one. A description is optional for publishing.
+- **Check the colors.** `lib/odor-colors.ts` gives each of the 15 families
+  and each of the 220 words sources use a color. The first pass was picked by
+  an agent; change any line you disagree with. Contrast adjusts itself, and a
+  word the list does not know shows as grey, so add new ones after a seed.
 - **Choose landmark uses.** None is recorded yet. The steps are in
   [data-strategy.md](./data-strategy.md#adding-a-landmark-use). Adding one to a
   public page hides it until you publish it again, so add them in the same

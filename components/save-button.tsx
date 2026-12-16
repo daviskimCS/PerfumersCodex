@@ -54,7 +54,7 @@ export function SaveButton({
 
 function SignInToSave({ href }: { href: string }) {
   return (
-    <Button asChild variant="outline" size="lg">
+    <Button asChild size="lg">
       <Link href={href}>
         <Bookmark aria-hidden="true" />
         Sign in to save
@@ -107,7 +107,7 @@ function SaveToggle({
       <Button
         type="button"
         onClick={toggle}
-        variant={saved ? 'secondary' : 'outline'}
+        variant={saved ? 'secondary' : 'default'}
         size="lg"
         // The pressed state is the accessible truth of a toggle; the label
         // change beside it is the visible one. Not `disabled` while pending —

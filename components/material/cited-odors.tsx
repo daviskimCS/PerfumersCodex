@@ -1,10 +1,11 @@
 import { TextQuote } from 'lucide-react'
 
 import { EmptyState } from '@/components/empty-state'
-import { combineCitedOdors } from '@/lib/cited-odors'
+import { markDescriptors } from '@/lib/cited-odors'
 import type { Citation, CitedOdor } from '@/lib/types'
 
-import { Cite, CiteAll } from './cite'
+import { Cite } from './cite'
+import { termStyle } from './odor-styles'
 import { Field, FieldList, PanelSection } from './section'
 
 /**
@@ -13,15 +14,13 @@ import { Field, FieldList, PanelSection } from './section'
  * kept apart from it on purpose (AGENTS.md): the maker's description is the
  * only olfactive text written for this site, and nothing here is.
  *
- * Two views of the same lines. First every term once, with the superscripts
- * of every source that uses it (`lib/cited-odors.ts`, the terms most sources
- * share first). Then each line as its source printed it, in quotation marks,
- * with who wrote it and, when the source says, how it was smelled. Nothing
- * here is reworded: validation refuses a descriptor that its quote does not
- * print, and the terms merge only when they are spelled the same.
- *
- * The maker's key facets render as outline badges; these terms stay plain
- * text so the two lists cannot be mistaken for each other.
+ * Each line as its source printed it, in quotation marks, with who wrote it
+ * and, when the source says, how it was smelled. The same words combined are
+ * the bands under the material's name (`./scent-bands`), and each word is
+ * marked here in its band's colour, so a reader can trace a band back to the
+ * lines it came from. Marking changes no character of a quote
+ * (`markDescriptors`), and validation refuses a descriptor that its quote
+ * does not print.
  */
 export function CitedOdorsPanel({
   citedOdors,
@@ -30,8 +29,6 @@ export function CitedOdorsPanel({
   citedOdors: CitedOdor[]
   sources: Citation[]
 }) {
-  const terms = combineCitedOdors(citedOdors)
-
   return (
     <PanelSection
       title="What sources say"
@@ -46,10 +43,14 @@ export function CitedOdorsPanel({
             houses&apos; descriptions are left out.
           </p>
           <p>
-            The row of terms combines them: each term once, with every source
-            that uses it, the terms most sources share first. Terms merge only
+            The bands at the top of the page combine them: each word once, with
+            every source that uses it, the most shared first. Words merge only
             when they are spelled the same, so &ldquo;musk&rdquo; and
             &ldquo;musky&rdquo; stay apart. Nothing is reworded or summarized.
+          </p>
+          <p>
+            The colors are this site&apos;s choice, to match a word here to its
+            band. No source gives a smell a color.
           </p>
         </div>
       }
@@ -65,23 +66,10 @@ export function CitedOdorsPanel({
       ) : (
         <>
           <p className="max-w-measure text-sm text-muted-foreground">
-            In the sources&apos; own words, combined. Not the maker&apos;s
-            description.
+            In the sources&apos; own words. Not the maker&apos;s description.
           </p>
 
-          <ul
-            aria-label="Terms the sources use, the most shared first"
-            className="mt-5 flex max-w-measure flex-wrap gap-x-5 gap-y-2 text-lg"
-          >
-            {terms.map(({ term, sourceIds }) => (
-              <li key={term}>
-                {term}
-                <CiteAll sources={sources} sourceIds={sourceIds} />
-              </li>
-            ))}
-          </ul>
-
-          <div className="mt-6">
+          <div className="mt-4">
             <FieldList>
               {citedOdors.map((line, index) => (
                 <Field
@@ -89,7 +77,21 @@ export function CitedOdorsPanel({
                   term={line.attribution}
                   value={
                     <>
-                      <q>{line.quote}</q>
+                      <q>
+                        {markDescriptors(line).map((segment, at) =>
+                          segment.isTerm ? (
+                            <span
+                              key={at}
+                              className="swatch rounded-sm box-decoration-clone px-1 py-0.5"
+                              style={termStyle(segment.text)}
+                            >
+                              {segment.text}
+                            </span>
+                          ) : (
+                            segment.text
+                          )
+                        )}
+                      </q>
                       <Cite sources={sources} sourceId={line.sourceId} />
                       {line.context !== null ? (
                         <span className="block text-sm text-muted-foreground">

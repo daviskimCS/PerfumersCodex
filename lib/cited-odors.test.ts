@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { combineCitedOdors, foldOdorTerm } from '@/lib/cited-odors'
+import {
+  combineCitedOdors,
+  foldOdorTerm,
+  markDescriptors,
+} from '@/lib/cited-odors'
 import type { CitedOdor } from '@/lib/types'
 
 /** Loudly synthetic lines: no real source, no real material. */
@@ -90,5 +94,44 @@ describe('foldOdorTerm', () => {
     ['Crème Brûlée', 'crème brûlée'],
   ])('folds %j to %j', (input, output) => {
     expect(foldOdorTerm(input)).toBe(output)
+  })
+})
+
+describe('markDescriptors', () => {
+  const marked = (quote: string, descriptors: string[]) =>
+    markDescriptors({ quote, descriptors })
+      .filter((segment) => segment.isTerm)
+      .map((segment) => segment.text)
+
+  it('cuts the quote without changing a character of it', () => {
+    const quote = 'Zesty  Alpha, beta-note; reminiscent of (gamma) peel.'
+    const segments = markDescriptors({
+      quote,
+      descriptors: ['Zesty Alpha', 'beta-note', 'gamma'],
+    })
+    expect(segments.map((segment) => segment.text).join('')).toBe(quote)
+    expect(
+      segments.filter((segment) => segment.isTerm).map(({ text }) => text)
+    ).toEqual(['Zesty  Alpha', 'beta-note', 'gamma'])
+  })
+
+  it('marks whole words only, in order', () => {
+    expect(marked('musky, musk', ['musk'])).toEqual(['musk'])
+    expect(marked('woody dry wood', ['woody', 'wood'])).toEqual([
+      'woody',
+      'wood',
+    ])
+  })
+
+  it('leaves a descriptor the quote does not print unmarked', () => {
+    expect(markDescriptors({ quote: 'alpha', descriptors: ['beta'] })).toEqual([
+      { text: 'alpha', isTerm: false },
+    ])
+  })
+
+  it('treats pattern characters in a descriptor as text', () => {
+    expect(marked('amber/vanillic (c++)', ['amber/vanillic'])).toEqual([
+      'amber/vanillic',
+    ])
   })
 })

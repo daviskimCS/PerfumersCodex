@@ -53,3 +53,50 @@ export function combineCitedOdors(lines: CitedOdor[]): CombinedOdorTerm[] {
     )
     .map(([term, { sourceIds }]) => ({ term, sourceIds }))
 }
+
+/** A stretch of a quote: plain text, or one of the line's descriptors. */
+export interface QuoteSegment {
+  text: string
+  isTerm: boolean
+}
+
+/**
+ * Cuts a quote at its descriptors so the page can mark them. The segments
+ * joined are the quote, character for character: marking never rewords.
+ *
+ * Descriptors are looked for in order and whole, as validation requires
+ * (`findTerm` in `lib/validation/material-data.ts`), but in the quote as
+ * printed rather than in a folded copy, so the cuts land on real characters.
+ * One that cannot be found is left unmarked.
+ */
+export function markDescriptors({
+  quote,
+  descriptors,
+}: Pick<CitedOdor, 'quote' | 'descriptors'>): QuoteSegment[] {
+  const segments: QuoteSegment[] = []
+  let from = 0
+  for (const descriptor of descriptors) {
+    const words = descriptor
+      .trim()
+      .split(/\s+/)
+      .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('\\s+')
+    if (words === '') continue
+    const pattern = new RegExp(
+      `(?<![\\p{L}\\p{N}])${words}(?![\\p{L}\\p{N}])`,
+      'giu'
+    )
+    pattern.lastIndex = from
+    const hit = pattern.exec(quote)
+    if (hit === null) continue
+    if (hit.index > from) {
+      segments.push({ text: quote.slice(from, hit.index), isTerm: false })
+    }
+    segments.push({ text: hit[0], isTerm: true })
+    from = hit.index + hit[0].length
+  }
+  if (from < quote.length) {
+    segments.push({ text: quote.slice(from), isTerm: false })
+  }
+  return segments
+}

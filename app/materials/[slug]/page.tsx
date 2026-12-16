@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { cache, Suspense } from 'react'
+import { cache, Fragment, Suspense } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
@@ -11,9 +11,11 @@ import {
 } from '@/components/material/computed-properties'
 import { humanize } from '@/components/material/format'
 import { MaterialIdentity } from '@/components/material/identity'
+import { fieldStyle } from '@/components/material/odor-styles'
 import { OdorPredictionsModule } from '@/components/material/odor-predictions'
 import { OlfactivePanel } from '@/components/material/olfactive-panel'
 import { SafetyPanel } from '@/components/material/safety-panel'
+import { ScentBands } from '@/components/material/scent-bands'
 import {
   SimilarMaterialsModule,
   hasSimilarMaterials,
@@ -21,6 +23,7 @@ import {
 import { SourcesPanel } from '@/components/material/sources-panel'
 import { MaterialStructureFigure } from '@/components/material/structure-figure'
 import { MaterialSections } from '@/components/material/sections'
+import { titleSizeClass } from '@/components/material/title-size'
 import { UsagePanel } from '@/components/material/usage-panel'
 import { PageLocation } from '@/components/navigation/page-location'
 import {
@@ -29,11 +32,11 @@ import {
   NoteEditorUnavailable,
 } from '@/components/note-editor'
 import { SaveButton, SaveButtonSkeleton } from '@/components/save-button'
-import { Badge } from '@/components/ui/badge'
 import { getCurrentUserId, isMaterialSaved } from '@/lib/db/bookmarks'
 import { getMaterialBySlug } from '@/lib/db/materials'
 import { getNote } from '@/lib/db/notes'
 import type { MaterialDetail } from '@/lib/types'
+import { cn } from '@/lib/utils'
 import { withReturnPath } from '@/lib/validation/auth'
 
 // Without this, `next build` statically prerenders the route and the DB query
@@ -110,163 +113,200 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
   if (!material) notFound()
 
   return (
-    <article className="mx-auto w-full max-w-page px-gutter py-section md:px-gutter-lg">
+    <article>
       <PageLocation name={material.canonicalName} />
 
       {/* ────────────────────────────────────────────────────────────────
           HERO — deliberately inline rather than a component. Wave 5 mounts
           the save button here, and factoring this out would turn that into
           an edit outside its file list (wave-4.md, W4-C).
+
+          The name and the molecule on a field of the family's colour, edge to
+          edge, with the words sources use as bands along its foot
+          (MATERIAL COLOURS in globals.css; lib/odor-colors.ts). A material
+          in several families takes the first one's colour.
           ──────────────────────────────────────────────────────────────── */}
       <header>
-        <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between md:gap-12">
-          <div className="min-w-0 flex-1">
-            <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
-              {humanize(material.materialType)}
-            </p>
+        <div
+          className="swatch material-field"
+          style={fieldStyle(material.families[0]?.slug)}
+        >
+          <div className="mx-auto w-full max-w-page px-gutter pt-8 pb-8 md:px-gutter-lg md:pt-10 md:pb-10">
+            <div
+              className={cn(
+                'grid gap-8 md:gap-12',
+                material.smiles !== null &&
+                  'md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]'
+              )}
+            >
+              <div className="flex min-w-0 flex-col justify-between gap-8">
+                <div>
+                  <p className="text-sm md:text-base">
+                    <span className="inline-block first-letter:uppercase">
+                      {humanize(material.materialType)}
+                    </span>
+                    {material.families.map((family, index) => (
+                      <Fragment key={family.slug}>
+                        {index === 0 ? ' · ' : ', '}
+                        <Link
+                          href={`/families/${family.slug}`}
+                          className="underline-offset-4 hover:underline"
+                        >
+                          {family.name}
+                        </Link>
+                      </Fragment>
+                    ))}
+                  </p>
 
-            <h1 className="mt-3 font-display text-3xl md:text-4xl">
-              {material.canonicalName}
-            </h1>
+                  <h1
+                    className={cn(
+                      'mt-2 font-display break-words',
+                      titleSizeClass(material.canonicalName)
+                    )}
+                  >
+                    {material.canonicalName}
+                  </h1>
+                </div>
 
-            {material.casNumber ? (
-              <p className="mt-4 font-mono text-sm">
-                <span className="text-muted-foreground">CAS </span>
-                {material.casNumber}
-                <Cite
-                  sources={material.sources}
-                  sourceId={material.identitySourceId}
-                />
-              </p>
-            ) : null}
+                <div>
+                  {material.casNumber ? (
+                    <p className="font-mono text-sm">
+                      CAS {material.casNumber}
+                      <Cite
+                        sources={material.sources}
+                        sourceId={material.identitySourceId}
+                      />
+                    </p>
+                  ) : null}
 
-            {/* Formula and weight sit with the CAS number because they are
-                what a reader checks at a glance; the rest of the identity
-                block folds away below (components/material/identity.tsx). */}
-            {material.molecularFormula !== null ||
-            material.molecularWeight !== null ? (
-              <p className="mt-1 font-mono text-sm">
-                {[
-                  material.molecularFormula,
-                  material.molecularWeight === null
-                    ? null
-                    : `${material.molecularWeight} g/mol`,
-                ]
-                  .filter((part) => part !== null)
-                  .join(' · ')}
-              </p>
-            ) : null}
+                  {/* Formula and weight sit with the CAS number because they
+                      are what a reader checks at a glance; the rest of the
+                      identity block folds away below
+                      (components/material/identity.tsx). */}
+                  {material.molecularFormula !== null ||
+                  material.molecularWeight !== null ? (
+                    <p className="mt-1 font-mono text-sm">
+                      {[
+                        material.molecularFormula,
+                        material.molecularWeight === null
+                          ? null
+                          : `${material.molecularWeight} g/mol`,
+                      ]
+                        .filter((part) => part !== null)
+                        .join(' · ')}
+                    </p>
+                  ) : null}
 
-            {material.families.length > 0 ? (
-              <ul className="mt-6 flex flex-wrap gap-2">
-                {material.families.map((family) => (
-                  <li key={family.slug}>
-                    <Badge asChild variant="outline">
-                      <Link href={`/families/${family.slug}`}>
-                        {family.name}
-                      </Link>
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+                  {/* W5-B mounts here — the reason this hero stayed inline.
+                      Its own Suspense boundary keeps the session round-trip
+                      off the critical path: the material renders as soon as
+                      the database answers, and the button arrives in a box
+                      the skeleton already reserved. */}
+                  <div className="mt-5">
+                    <Suspense fallback={<SaveButtonSkeleton />}>
+                      <SaveControl
+                        materialId={material.id}
+                        slug={material.slug}
+                      />
+                    </Suspense>
+                  </div>
+                </div>
+              </div>
 
-            {/* W5-B mounts here — the reason this hero stayed inline. Its own
-                Suspense boundary keeps the session round-trip off the critical
-                path: the material renders as soon as the database answers, and
-                the button arrives in a box the skeleton already reserved. */}
-            <div className="mt-8">
-              <Suspense fallback={<SaveButtonSkeleton />}>
-                <SaveControl materialId={material.id} slug={material.slug} />
-              </Suspense>
+              {/* Drawn at seed time and inlined here, with the chemical
+                  classes under it as highlight toggles and a "View in 3D"
+                  button when the seed stored a conformer; nothing renders at
+                  all when the material has no SMILES. */}
+              <MaterialStructureFigure material={material} />
             </div>
           </div>
-
-          {/* Drawn at seed time and inlined here, with the chemical classes
-              under it as highlight toggles and a "View in 3D" button when the
-              seed stored a conformer; nothing renders at all when the
-              material has no SMILES. */}
-          <MaterialStructureFigure material={material} />
         </div>
+
+        <ScentBands
+          citedOdors={material.citedOdors}
+          sources={material.sources}
+        />
       </header>
 
-      <MaterialIdentity material={material} />
+      <div className="mx-auto w-full max-w-page px-gutter pb-section md:px-gutter-lg">
+        <MaterialIdentity material={material} />
 
-      <div className="mt-14">
-        <MaterialSections
-          after={[
-            ...(hasComputedProperties(material)
-              ? [{ id: 'computed', label: 'Computed' }]
-              : []),
-            ...(hasSimilarMaterials(material)
-              ? [{ id: 'similar', label: 'Similar' }]
-              : []),
-          ]}
-          sections={{
-            // The maker's description, then what sources say, quoted: one
-            // section, two visibly separate blocks (AGENTS.md).
-            olfactive: (
-              <>
-                <OlfactivePanel
-                  olfactive={material.olfactive}
+        <div className="mt-14">
+          <MaterialSections
+            after={[
+              ...(hasComputedProperties(material)
+                ? [{ id: 'computed', label: 'Computed' }]
+                : []),
+              ...(hasSimilarMaterials(material)
+                ? [{ id: 'similar', label: 'Similar' }]
+                : []),
+            ]}
+            sections={{
+              // The maker's description, then what sources say, quoted: one
+              // section, two visibly separate blocks (AGENTS.md).
+              olfactive: (
+                <>
+                  <OlfactivePanel
+                    olfactive={material.olfactive}
+                    sources={material.sources}
+                  />
+                  <CitedOdorsPanel
+                    citedOdors={material.citedOdors}
+                    sources={material.sources}
+                  />
+                </>
+              ),
+              safety: (
+                <SafetyPanel
+                  usageLimits={material.usageLimits}
+                  ifraAbsences={material.ifraAbsences}
+                  hazards={material.hazards}
                   sources={material.sources}
                 />
-                <CitedOdorsPanel
-                  citedOdors={material.citedOdors}
+              ),
+              usage: (
+                <UsagePanel
+                  usageGuidance={material.usageGuidance}
+                  landmarkUses={material.landmarkUses}
                   sources={material.sources}
                 />
-              </>
-            ),
-            safety: (
-              <SafetyPanel
-                usageLimits={material.usageLimits}
-                ifraAbsences={material.ifraAbsences}
-                hazards={material.hazards}
-                sources={material.sources}
-              />
-            ),
-            usage: (
-              <UsagePanel
-                usageGuidance={material.usageGuidance}
-                landmarkUses={material.landmarkUses}
-                sources={material.sources}
-              />
-            ),
-            sources: <SourcesPanel sources={material.sources} />,
-          }}
-        />
-      </div>
+              ),
+              sources: <SourcesPanel sources={material.sources} />,
+            }}
+          />
+        </div>
 
-      {/* Structure-derived context. After the sections, not among them: none
+        {/* Structure-derived context. After the sections, not among them: none
           of it is a cited fact, and none of it is editorial. */}
-      <ComputedPropertiesModule
-        computed={material.computed}
-        smiles={material.smiles}
-        mapHref={
-          material.molecularWeight !== null && material.computed?.logp != null
-            ? `/volatility?highlight=${encodeURIComponent(material.slug)}`
-            : null
-        }
-      />
-      <SimilarMaterialsModule
-        similar={material.similar}
-        smiles={material.smiles}
-      />
+        <ComputedPropertiesModule
+          computed={material.computed}
+          smiles={material.smiles}
+          mapHref={
+            material.molecularWeight !== null && material.computed?.logp != null
+              ? `/volatility?highlight=${encodeURIComponent(material.slug)}`
+              : null
+          }
+        />
+        <SimilarMaterialsModule
+          similar={material.similar}
+          smiles={material.smiles}
+        />
 
-      {/* Model output — its own separated, labelled block, never intermixed
+        {/* Model output — its own separated, labelled block, never intermixed
           with the human-written description (AGENTS.md). */}
-      <OdorPredictionsModule predictions={material.odorPredictions} />
+        <OdorPredictionsModule predictions={material.odorPredictions} />
 
-      {/* W6-A mounts here: the reader's own private note, below the sections
+        {/* W6-A mounts here: the reader's own private note, below the sections
           and outside every panel, so nothing about the layout can put a personal
           scribble next to a cited fact (AGENTS.md). Its own Suspense boundary
           keeps the session and note round trips off the critical path — the
           material renders as soon as the database answers. Mounted *last* on
           purpose: signed out, the whole region renders nothing, and there is
           no content below it for that collapse to shift. */}
-      <Suspense fallback={<NoteEditorSkeleton />}>
-        <NoteRegion materialId={material.id} />
-      </Suspense>
+        <Suspense fallback={<NoteEditorSkeleton />}>
+          <NoteRegion materialId={material.id} />
+        </Suspense>
+      </div>
     </article>
   )
 }

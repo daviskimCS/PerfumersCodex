@@ -89,7 +89,7 @@ export function Structure3d({
       <div hidden={showing3d}>{children}</div>
 
       <div hidden={!showing3d}>
-        <StructurePlate>
+        <StructurePlate panel>
           <div
             className="relative size-full"
             // The page scrolls under a mouse wheel as it does everywhere else;
