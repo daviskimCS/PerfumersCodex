@@ -115,6 +115,15 @@ describe('searchMaterials — CAS short-circuit (rule 0)', () => {
     expect(mockFindByCasNumber).toHaveBeenCalledExactlyOnceWith('00-00-0')
   })
 
+  it('reads a pasted CAS number, and falls through with its registry form', async () => {
+    // A natural's second CAS number is a synonym row, so the fall-through
+    // has to look for the number as the row stores it.
+    await searchMaterials('CAS No. 0012-34–5')
+
+    expect(mockFindByCasNumber).toHaveBeenCalledExactlyOnceWith('12-34-5')
+    expect(mockFetchCandidates).toHaveBeenCalledExactlyOnceWith('12-34-5')
+  })
+
   it('falls through to fetch + rank on a CAS-form miss', async () => {
     mockFindByCasNumber.mockResolvedValue(null)
     // Trigram evidence only — proves the result went through rankCandidates

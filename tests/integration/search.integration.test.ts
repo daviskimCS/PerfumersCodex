@@ -1,7 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { fetchCandidates } from '@/lib/db/search'
-import { normalizeQuery } from '@/lib/search/normalize'
+import { sql as drizzleSql } from 'drizzle-orm'
+
+import { db } from '@/lib/db'
+import { fetchCandidates, nameKeySql } from '@/lib/db/search'
+import { nameKey, normalizeQuery } from '@/lib/search/normalize'
 import { rankCandidates } from '@/lib/search/rank'
 import type { SearchResult } from '@/lib/types'
 
@@ -56,6 +59,7 @@ const FIXTURES: Fixture[] = [
     synonyms: [
       { name: 'OTNE', type: 'abbreviation' },
       { name: 'Timbersilk', type: 'trade_name' },
+      { name: 'FIXTUROX® SUPER', type: 'trade_name' },
     ],
   },
   { slug: `${PREFIX}javanol`, name: 'Javanol', published: true },
@@ -190,6 +194,57 @@ describe('search SQL — the other rules', () => {
     const results = await search('cedarlike')
     expect(slugs(results)).toEqual(['described'])
     expect(results[0].matchTier).toBe(4)
+  })
+})
+
+describe('search SQL — one name, written several ways', () => {
+  it.each(['iso-e-super', 'isoesuper'])(
+    'finds the canonical name from "%s" (rule 1)',
+    async (query) => {
+      const [result] = await search(query)
+      expect(result.slug).toBe(`${PREFIX}iso-e-super`)
+      expect(result.matchTier).toBe(1)
+    }
+  )
+
+  it('finds a synonym without its ® (rule 2)', async () => {
+    const [result] = await search('fixturox super')
+    expect(result.matchTier).toBe(2)
+    expect(result.matchedSynonym).toBe('FIXTUROX® SUPER')
+  })
+
+  it('finds a name from a start trigrams miss ("isoe")', async () => {
+    const [result] = await search('isoe')
+    expect(result.slug).toBe(`${PREFIX}iso-e-super`)
+    expect(result.matchTier).toBe(3)
+  })
+
+  it('says which synonym a prefix or a typo reached', async () => {
+    expect((await search('timb'))[0].matchedSynonym).toBe('Timbersilk')
+    expect((await search('timbersilc'))[0].matchedSynonym).toBe('Timbersilk')
+  })
+
+  it('reduces a name to the same key in SQL and in TypeScript', async () => {
+    const names = [
+      'Iso E Super',
+      'FIXTUROX® SUPER™',
+      'β-Testone',
+      '(±)-Testane',
+      '(+/-)-Testane',
+      '(+)-Testane',
+      '(−)-Testane',
+      '1,2-di_Testane 10%DPG',
+      "2,2'-Bitest-3,4",
+      'Café – Virginia',
+      '麝香',
+      '',
+    ]
+    for (const name of names) {
+      const [row] = await db.execute<{ key: string }>(
+        drizzleSql`select ${nameKeySql(drizzleSql`${name}::text`)} as key`
+      )
+      expect(row.key, name).toBe(nameKey(name))
+    }
   })
 })
 

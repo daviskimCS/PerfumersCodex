@@ -205,7 +205,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
  * face reserved for inherently monospaced data.
  */
 function ResultMeta({ result }: { result: SearchResult }) {
-  // The ranker's contract: matchedSynonym is non-null only on a tier-2 hit.
+  // Non-null when a synonym, not the material's own name, is why the row is here.
   if (result.matchedSynonym !== null) {
     return (
       <span className="shrink-0 text-xs text-muted-foreground">

@@ -159,6 +159,23 @@ describe('rankCandidates — result shape', () => {
     ).toBeNull()
   })
 
+  it('names the synonym behind a prefix or a fuzzy hit', () => {
+    const prefix = makeTarget({
+      synonymPrefixMatch: true,
+      matchedSynonym: 'Timbersilk',
+    })
+    const fuzzy = makeTarget({
+      trigramSimilarity: 0.6,
+      matchedSynonym: 'Timbersilk',
+    })
+    expect(rankCandidates([prefix], 'timb')[0].matchedSynonym).toBe(
+      'Timbersilk'
+    )
+    expect(rankCandidates([fuzzy], 'timbersilc')[0].matchedSynonym).toBe(
+      'Timbersilk'
+    )
+  })
+
   it('passes identity fields through unchanged', () => {
     const candidate = makeTarget({ casNumber: '00-00-0' })
     expect(rankCandidates([candidate], 'iso e super')).toEqual([
@@ -336,6 +353,29 @@ describe('rankCandidates — edge cases', () => {
         (r) => r.matchTier
       )
     ).toEqual([1])
+  })
+})
+
+describe('rankCandidates — punctuation', () => {
+  it.each(['iso-e-super', 'isoesuper', 'iso.e.super'])(
+    'reads %j as the exact name',
+    (query) => {
+      expect(
+        rankCandidates([makeTarget()], query).map((r) => r.matchTier)
+      ).toEqual([1])
+    }
+  )
+
+  it('reads an unpunctuated start as a prefix', () => {
+    expect(
+      rankCandidates([makeTarget()], 'isoe').map((r) => r.matchTier)
+    ).toEqual([3])
+  })
+
+  it('does not match on a key too short to mean anything', () => {
+    const percent = makeTarget({ canonicalName: '50% Fixture' })
+    expect(rankCandidates([percent], '5%')).toEqual([])
+    expect(rankCandidates([percent], '%')).toEqual([])
   })
 })
 

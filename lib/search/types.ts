@@ -23,20 +23,25 @@ export interface SearchCandidate {
   casNumber: string | null
 
   /**
-   * True when the normalized query equals one of this material's synonyms
-   * verbatim (ranking rule 2). SQL-side because the synonym join lives there.
+   * True when the query is one of this material's synonyms, punctuation
+   * aside (`nameKey`; ranking rule 2). SQL-side because the synonym join
+   * lives there.
    */
   exactSynonymMatch: boolean
 
   /**
-   * The synonym that matched, in its stored casing, so the UI can show
-   * "matched: OTNE". Null whenever `exactSynonymMatch` is false.
+   * The synonym behind the strongest synonym evidence, in its stored casing,
+   * so the UI can show "matched: OTNE": the exact match, else the shortest
+   * one the query starts, else the closest by trigram similarity. Null when
+   * no synonym is closer to the query than the canonical name is. The ranker
+   * decides whether it explains the result.
    */
   matchedSynonym: string | null
 
   /**
-   * True when one of this material's synonyms, normalized like the query,
-   * starts with the query (ranking rule 3, synonym side). SQL-side for the
+   * True when one of this material's synonyms, normalized like the query or
+   * reduced to its `nameKey`, starts with the query (ranking rule 3, synonym
+   * side). SQL-side for the
    * same reason as `exactSynonymMatch`: the ranker never sees the synonyms.
    * The canonical-name prefix needs no flag — the ranker checks it on
    * `canonicalName` directly.
