@@ -30,9 +30,9 @@ import { OnThisPage } from '@/components/on-this-page'
  *                         IFRA code (5A, 10B, 12): data repo DATA-DECISIONS
  *                         D19 and usage-categories.SOURCE.md
  *                         Majority GHS only: DATA-DECISIONS D14a
- *   usage                 components/material/usage-panel.tsx; "typical use"
- *                         is a share of the concentrate per
- *                         docs/database-schema.md `usage_guidance`
+ *   usage                 components/material/usage-panel.tsx; what "typical
+ *                         use" is a share of is not recorded, per
+ *                         docs/database-schema.md `material_usage_guidance`
  *   sources, research     components/material/sources-panel.tsx,
  *                         docs/data-strategy.md, lib/db/published.ts
  *   computed, similar     components/material/computed-properties.tsx,
@@ -281,7 +281,7 @@ export default function AboutPage() {
             <FieldList>
               <Field
                 term="Typical use"
-                value="The range of concentrations the material is commonly used at, as a share of the fragrance concentrate, not of the finished product."
+                value="The range the cited source gives for how much of the material is commonly used. Producers often do not say whether the figure is a share of the fragrance concentrate or of the finished product, so do not compare it with the IFRA limits, which apply to the finished product."
               />
               <Field
                 term="Note"

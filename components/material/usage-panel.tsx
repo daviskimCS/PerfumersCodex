@@ -1,6 +1,7 @@
 import { Droplet, Library, Pipette } from 'lucide-react'
 
 import { EmptyState } from '@/components/empty-state'
+import { dosageRange } from '@/lib/dosage-range'
 import type { Citation, LandmarkUse, UsageGuidance } from '@/lib/types'
 
 import { Cite } from './cite'
@@ -13,23 +14,6 @@ import { Field, FieldList, PanelSection } from './section'
  * no documented landmark use, or the reverse — so each carries its own empty
  * state rather than the section vanishing wholesale.
  */
-
-/**
- * The typical-use range as one phrase, tolerating either bound being absent.
- *
- * Says what the percentage is of: `typical_pct_*` is a share of the fragrance
- * concentrate (docs/database-schema.md), while the IFRA limits above it are a
- * share of the finished product. A bare "up to 2%" left a reader to guess
- * which, and guessing wrong is off by the whole dilution.
- */
-function dosageRange(guidance: UsageGuidance): string | null {
-  const { typicalPctMin: min, typicalPctMax: max } = guidance
-  const base = 'of the concentrate'
-  if (min !== null && max !== null) return `${min}–${max}% ${base}`
-  if (min !== null) return `from ${min}% ${base}`
-  if (max !== null) return `up to ${max}% ${base}`
-  return null
-}
 
 function GuidanceFields({
   guidance,

@@ -36,6 +36,7 @@ import {
   type ReviewStatus,
 } from '@/lib/db/review'
 import { loadMaterialForReview } from '@/lib/db/materials'
+import { dosageRange } from '@/lib/dosage-range'
 import { parseReviewArgs, ReviewUsageError } from '@/lib/review/args'
 import { materialFingerprint, shortFingerprint } from '@/lib/review/fingerprint'
 import { NEXT_STEP } from '@/lib/review/state'
@@ -154,19 +155,22 @@ function printDetail(detail: MaterialDetail, unpublished: Set<string>): void {
           ),
         ]
   )
+  // The page's labels, and its one citation on the first field that prints.
+  const usage = detail.usageGuidance
   section(
     'Usage guidance',
-    detail.usageGuidance === null
+    usage === null
       ? []
       : [
-          `typical ${detail.usageGuidance.typicalPctMin ?? '—'}–${detail.usageGuidance.typicalPctMax ?? '—'}%${cite(detail.usageGuidance.sourceId)}`,
-          ...(detail.usageGuidance.thresholdNote
-            ? [`threshold: ${detail.usageGuidance.thresholdNote}`]
-            : []),
-          ...(detail.usageGuidance.dilutionNote
-            ? [`dilution: ${detail.usageGuidance.dilutionNote}`]
-            : []),
+          ['Typical use', dosageRange(usage)],
+          ['Note', usage.thresholdNote],
+          ['Dilution', usage.dilutionNote],
         ]
+          .filter(([, value]) => value)
+          .map(
+            ([term, value], index) =>
+              `${term}: ${value}${index === 0 ? cite(usage.sourceId) : ''}`
+          )
   )
   section(
     'Landmark uses',
