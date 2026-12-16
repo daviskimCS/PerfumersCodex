@@ -2,7 +2,11 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
 
-import { SimilarityBands, WorkedExample } from '@/components/about/reading-aids'
+import {
+  LogPScale,
+  SimilarityBands,
+  WorkedExample,
+} from '@/components/about/reading-aids'
 import {
   AboutStructure,
   AboutStructureFallback,
@@ -46,9 +50,12 @@ import { OnThisPage } from '@/components/on-this-page'
  * fallback. Everything else is static text. Because of that read the segment
  * ships `loading.tsx` and `error.tsx` (docs/architecture.md D4).
  *
- * Three more reading aids break up the prose without imagery: the worked
- * example under "The limit" and the similarity bands
+ * Four more reading aids break up the prose without imagery: the worked
+ * example under "The limit", the logP steps and the similarity bands
  * (`components/about/reading-aids.tsx`), and the rule beside the safety line.
+ *
+ * `#logp` is linked from a material page's Computed properties and from the
+ * volatility map, so keep the id if the passage moves.
  *
  * The prose primitives come from the legal pages' shell so the three text
  * pages share one heading and list treatment; the glossaries reuse the
@@ -346,7 +353,7 @@ export default function AboutPage() {
             <FieldList>
               <Field
                 term="logP"
-                value="How strongly the molecule prefers oil to water, on a log scale. Higher is more oil-soluble; each step of 1 is ten times more."
+                value="How strongly the molecule prefers oil to water, on a log scale. Explained in full below."
               />
               <Field
                 term="TPSA"
@@ -357,6 +364,43 @@ export default function AboutPage() {
                 value="Every atom except hydrogen, a rough measure of the molecule's size."
               />
             </FieldList>
+            <div id="logp" className="space-y-4">
+              <p>
+                <strong>What logP means.</strong> Shake a material with equal
+                parts water and octanol, an oily alcohol chemists use to stand
+                in for fats and oils, and let the two layers separate. The P in
+                logP is how concentrated the material is in the octanol divided
+                by how concentrated it is in the water. Those ratios run from
+                fractions to millions, so they are written as powers of ten:
+                each step of 1 is ten times more.
+              </p>
+              <LogPScale />
+              <p>
+                <strong>What it is useful for.</strong> A high logP suggests a
+                material that mixes easily into oils and poorly into water, so a
+                water-based product will probably need a solubilizer to hold it.
+                Oil-loving molecules also tend to hold on to skin and fabric
+                rather than rinse away.
+              </p>
+              <p>
+                <strong>What it does not tell you.</strong> logP is not a
+                measure of evaporation, strength or smell. The{' '}
+                <Link href="/volatility" className={LEGAL_LINK_CLASSNAME}>
+                  volatility map
+                </Link>{' '}
+                plots it beside molecular weight for context, and how long a
+                material lasts still has to be found out on a blotter.
+              </p>
+              <p>
+                <strong>Where the number comes from.</strong> RDKit estimates it
+                with the Crippen method, which gives each atom a value according
+                to its neighbours and adds them up. A laboratory measurement can
+                differ by half a unit or more, and half a unit is already a
+                factor of three. Read 4.5 as “strongly oil-loving”, not as an
+                exact figure, and do not read much into a small gap between two
+                materials.
+              </p>
+            </div>
             <p>
               <strong>Structurally similar</strong> compares the molecule with
               the other published materials and scores how many structural

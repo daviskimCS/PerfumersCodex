@@ -53,9 +53,20 @@ export function ComputedPropertiesModule({
             facts: they carry a library version rather than a source.
           </p>
           <p>
-            <span className="text-foreground">logP</span> (Crippen): how
-            strongly the molecule prefers oil to water, on a log scale. Higher
-            is more oil-soluble; each step of 1 is ten times more.
+            <span className="text-foreground">logP</span>: how strongly the
+            molecule prefers oil to water. Picture it shaken with octanol, an
+            oily alcohol, and water: at 0 it splits evenly between them, and
+            each step of 1 above that means ten times more in the octanol, so 3
+            is a thousand to one. Below 0 it prefers the water. A high value
+            suggests a material that mixes poorly into water-based products.
+            This one is the Crippen estimate, added up from the molecule&rsquo;s
+            atoms, and a laboratory value can differ by half a unit or more.{' '}
+            <Link
+              href="/about#logp"
+              className="text-brand underline underline-offset-4 hover:no-underline"
+            >
+              More about logP
+            </Link>
           </p>
           <p>
             <span className="text-foreground">TPSA</span>: topological polar
