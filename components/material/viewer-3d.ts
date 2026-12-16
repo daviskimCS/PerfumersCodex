@@ -48,12 +48,15 @@ export interface MoleculeViewer {
   setTheme(theme: Theme): void
   /** Call after the container changes size or becomes visible again. */
   resize(): void
+  /** Turn the model by a one-finger drag, in screen pixels. */
+  drag(dx: number, dy: number): void
   /** Arrow keys rotate, + and − zoom. Returns true when the key was used. */
   handleKey(key: string): boolean
   destroy(): void
 }
 
 const KEY_ROTATION_DEGREES = 15
+const DRAG_DEGREES_PER_PIXEL = 0.6
 
 export function mountViewer(
   container: HTMLElement,
@@ -84,6 +87,11 @@ export function mountViewer(
     },
     resize() {
       viewer.resize()
+      viewer.render()
+    },
+    drag(dx, dy) {
+      viewer.rotate(dx * DRAG_DEGREES_PER_PIXEL, 'y')
+      viewer.rotate(dy * DRAG_DEGREES_PER_PIXEL, 'x')
       viewer.render()
     },
     handleKey(key) {
