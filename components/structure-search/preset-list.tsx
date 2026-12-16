@@ -57,6 +57,9 @@ export function PresetList({
                     ? `/structure?smarts=${encodeURIComponent(chemicalClass.smarts)}`
                     : `/materials?class=${encodeURIComponent(chemicalClass.slug)}`
                 }
+                // Loading a pattern changes the results right below; only the
+                // class links leave for another page.
+                scroll={mode === 'class'}
                 aria-current={active ? 'true' : undefined}
                 // No `title`: a tooltip is unreachable by keyboard and touch,
                 // and an accessibility tree read back from the running page
