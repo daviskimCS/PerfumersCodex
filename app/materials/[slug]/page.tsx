@@ -80,7 +80,8 @@ export async function generateMetadata({
 }: MaterialRouteProps): Promise<Metadata> {
   const { slug } = await params
   const material = await getMaterial(slug)
-  if (!material) notFound()
+  // The page owns the 404; this names the tab (see app/families/[slug]).
+  if (!material) return { title: 'Page not found' }
 
   const description = metaDescription(material)
 
