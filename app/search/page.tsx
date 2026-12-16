@@ -3,11 +3,11 @@ import Link from 'next/link'
 import { Search, SearchX } from 'lucide-react'
 
 import { EmptyState } from '@/components/empty-state'
+import { SearchResultReason } from '@/components/search-result-reason'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { listMaterials } from '@/lib/db/materials'
 import { searchMaterials } from '@/lib/search'
-import type { SearchResult } from '@/lib/types'
 
 /**
  * The server-rendered results page (W4-B / P2-F).
@@ -106,7 +106,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         <EmptyState
           icon={Search}
           title="Search the reference"
-          description="Look a material up by canonical name, trade name, IUPAC name, supplier name, or CAS number."
+          description="Look a material up by canonical name, trade name, IUPAC name, supplier name, CAS number, olfactive family, or a word its sources use for the smell."
           action={
             <div className="flex flex-col items-center gap-6">
               {examples.length === 0 ? null : (
@@ -148,8 +148,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             <>
               Trade names are written several different ways, so the spelling is
               worth a second look — or try the chemical name instead. A CAS
-              number has to match exactly, hyphens included. The reference is
-              also still growing, so the entry may simply not be published yet.
+              number has to match digit for digit. For a smell, one word works
+              best, such as “woody”. The reference is also still growing, so the
+              entry may simply not be published yet.
             </>
           }
           action={
@@ -183,7 +184,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   <span className="min-w-0 flex-1 underline underline-offset-4 hover:no-underline">
                     {result.canonicalName}
                   </span>
-                  <ResultMeta result={result} />
+                  <SearchResultReason result={result} />
                 </Link>
               </li>
             ))}
@@ -192,37 +193,6 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       )}
     </div>
   )
-}
-
-/**
- * The rank-aware half of a result row — deliberately the same rules as the
- * palette's copy in `components/search-command.tsx`. It is duplicated rather
- * than shared because a shared component would be a third file, and this file
- * set is fixed for the item; if a third caller appears, factor it out then.
- *
- * Tier numbers are never shown. What the tier earns is the *reason* the row is
- * here: which synonym matched, or the CAS number that matched, set in the mono
- * face reserved for inherently monospaced data.
- */
-function ResultMeta({ result }: { result: SearchResult }) {
-  // The ranker's contract: matchedSynonym is non-null only on a tier-2 hit.
-  if (result.matchedSynonym !== null) {
-    return (
-      <span className="shrink-0 text-xs text-muted-foreground">
-        matched: {result.matchedSynonym}
-      </span>
-    )
-  }
-
-  if (result.matchTier === 0 && result.casNumber !== null) {
-    return (
-      <span className="shrink-0 font-mono text-xs text-muted-foreground">
-        {result.casNumber}
-      </span>
-    )
-  }
-
-  return null
 }
 
 /**

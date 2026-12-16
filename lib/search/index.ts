@@ -5,9 +5,9 @@ import {
   findByCasNumber,
   logSearchQuery,
 } from '@/lib/db/search'
-import { isCasNumber, normalizeQuery } from '@/lib/search/normalize'
+import { normalizeQuery, parseCasNumber } from '@/lib/search/normalize'
 import { rankCandidates } from '@/lib/search/rank'
-import type { SearchResult } from '@/lib/types'
+import type { ExplainedSearchResult } from '@/lib/search/types'
 
 /**
  * The search pipeline (docs/architecture.md D2) — the public entry point.
@@ -15,7 +15,9 @@ import type { SearchResult } from '@/lib/types'
  * rank → log. One DB round-trip per search on the normal path keeps the
  * <150ms p95 budget honest.
  */
-export async function searchMaterials(query: string): Promise<SearchResult[]> {
+export async function searchMaterials(
+  query: string
+): Promise<ExplainedSearchResult[]> {
   // Step 1 — normalize (pure).
   const normalized = normalizeQuery(query)
 
@@ -26,14 +28,16 @@ export async function searchMaterials(query: string): Promise<SearchResult[]> {
 
   // Step 2 — rule 0's CAS short-circuit. A hit is the single tier-0 result;
   // a mistyped CAS number simply misses and falls through to the normal
-  // pipeline (lib/search/normalize.ts does no check-digit arithmetic).
-  if (isCasNumber(normalized)) {
-    const match = await findByCasNumber(normalized)
+  // pipeline (lib/search/normalize.ts does no check-digit arithmetic). The
+  // number is read however it was pasted ("CAS 54464-57-2", "54464 57 2").
+  const cas = parseCasNumber(normalized)
+  if (cas !== null) {
+    const match = await findByCasNumber(cas)
     if (match !== null) {
       // CAS queries are logged too — they are exactly the synonym-gap /
       // usage signal search_queries exists for.
       scheduleLog(normalized, 1)
-      return [{ ...match, matchTier: 0, matchedSynonym: null }]
+      return [{ ...match, matchTier: 0, matchedSynonym: null, matchedOn: null }]
     }
   }
 

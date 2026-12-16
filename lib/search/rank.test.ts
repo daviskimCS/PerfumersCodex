@@ -26,6 +26,8 @@ function makeCandidate(
     synonymPrefixMatch: false,
     trigramSimilarity: 0,
     tsRank: 0,
+    familyMatch: null,
+    citedOdorMatch: null,
     updatedAt: UPDATED_AT,
     ...overrides,
   }
@@ -169,6 +171,7 @@ describe('rankCandidates — result shape', () => {
         casNumber: '00-00-0',
         matchTier: 1,
         matchedSynonym: null,
+        matchedOn: null,
       },
     ])
   })
@@ -419,4 +422,59 @@ describe('gold set', () => {
       expect(rank).toBeLessThanOrEqual(goldCase.maxRank)
     }
   )
+})
+
+describe('rankCandidates — family and cited-odor evidence (rule 4)', () => {
+  it('lists a material by its family and says so', () => {
+    const [result] = rankCandidates(
+      [makeBeta({ familyMatch: 'Woody' })],
+      'woody'
+    )
+    expect(result).toMatchObject({
+      matchTier: 4,
+      matchedOn: { kind: 'family', text: 'Woody' },
+    })
+  })
+
+  it('lists a material by a word a source uses and says so', () => {
+    const [result] = rankCandidates(
+      [makeBeta({ citedOdorMatch: 'marine' })],
+      'marine'
+    )
+    expect(result).toMatchObject({
+      matchTier: 4,
+      matchedOn: { kind: 'cited-odor', text: 'marine' },
+    })
+  })
+
+  it('keeps every name match above both, with no reason attached', () => {
+    const results = rankCandidates(
+      [
+        makeCandidate({ familyMatch: 'Musk', citedOdorMatch: 'musk' }),
+        makeBeta({ synonymPrefixMatch: true, familyMatch: 'Musk' }),
+      ],
+      'musk'
+    )
+    expect(results.map((r) => [r.slug, r.matchTier])).toEqual([
+      ['test-material-beta', 3],
+      ['test-material-alpha', 4],
+    ])
+    expect(results[0].matchedOn).toBeNull()
+  })
+
+  it('puts the family above a source word, and a source word above full text', () => {
+    const results = rankCandidates(
+      [
+        makeCandidate({ tsRank: 0.9 }),
+        makeBeta({ citedOdorMatch: 'woody' }),
+        makeTarget({ familyMatch: 'Woody' }),
+      ],
+      'woody'
+    )
+    expect(results.map((r) => r.slug)).toEqual([
+      'iso-e-super',
+      'test-material-beta',
+      'test-material-alpha',
+    ])
+  })
 })

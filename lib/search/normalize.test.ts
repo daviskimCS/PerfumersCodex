@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { isCasNumber, normalizeQuery } from '@/lib/search/normalize'
+import {
+  isCasNumber,
+  normalizeQuery,
+  parseCasNumber,
+} from '@/lib/search/normalize'
 import { GOLD_SET } from '@/lib/search/gold-set'
 
 describe('normalizeQuery', () => {
@@ -87,5 +91,34 @@ describe('isCasNumber', () => {
   it('expects a normalized query — normalize first, then test', () => {
     expect(isCasNumber('  00-00-0  ')).toBe(false)
     expect(isCasNumber(normalizeQuery('  00-00-0  '))).toBe(true)
+  })
+})
+
+describe('parseCasNumber', () => {
+  it.each([
+    ['54464-57-2'],
+    ['CAS 54464-57-2'],
+    ['cas: 54464-57-2'],
+    ['CAS No. 54464-57-2'],
+    ['CASRN 54464-57-2'],
+    ['54464 57 2'],
+    ['54464 - 57 - 2'],
+    ['54464–57–2'],
+    ['54464\u201157\u20112'],
+  ])('reads %j as the registry form', (query) => {
+    expect(parseCasNumber(normalizeQuery(query))).toBe('54464-57-2')
+  })
+
+  it.each([
+    [''],
+    ['cas'],
+    ['iso e super'],
+    ['54464572'],
+    ['54464-57-2 substitute'],
+    ['is 54464-57-2 allowed'],
+    ['54464-57-21'],
+    ['50% fixture'],
+  ])('does not read %j as a CAS number', (query) => {
+    expect(parseCasNumber(normalizeQuery(query))).toBeNull()
   })
 })

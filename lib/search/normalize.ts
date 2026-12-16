@@ -37,3 +37,21 @@ const CAS_PATTERN = /^\d{2,7}-\d{2}-\d$/
 export function isCasNumber(q: string): boolean {
   return CAS_PATTERN.test(q)
 }
+
+/**
+ * The same number as people paste it: behind a "CAS" label, the way this
+ * site's own pages print it, or with spaces or a typographic dash where the
+ * hyphens belong. Still anchored, so a sentence that contains a CAS number is
+ * not a CAS query.
+ */
+const CAS_AS_WRITTEN =
+  /^(?:cas(?: ?(?:rn|no\.?|number|#))? ?:? ?)?(\d{2,7})(?: | ?[-\u2010-\u2015\u2212] ?)(\d{2})(?: | ?[-\u2010-\u2015\u2212] ?)(\d)$/
+
+/**
+ * The registry form of a query that is a CAS number and nothing else, or null.
+ * Expects an already-normalized query, as `isCasNumber` does.
+ */
+export function parseCasNumber(q: string): string | null {
+  const match = CAS_AS_WRITTEN.exec(q)
+  return match === null ? null : `${match[1]}-${match[2]}-${match[3]}`
+}
