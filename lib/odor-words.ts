@@ -3,11 +3,12 @@
  * show them once (maker's decision, 2026-12-15).
  *
  * A line here holds the noun, its adjective, its plural, its "-like" form and
- * its spelling variants: "musk" and "musky", "oakmoss" and "oak moss". It
- * never holds two different smells, nor a word with a qualifier: "lemon peel"
- * is not "lemon", "ambergris" is not "amber", "slightly animalic" is not
- * "animalic". Those stay apart because joining them would be describing the
- * smell, which is the maker's alone (AGENTS.md).
+ * its spelling variants: "musk" and "musky", "oakmoss" and "oak moss"; and,
+ * rarely, a second name for exactly the same thing ("floral", "flowery"). It
+ * never holds two different smells: "lemon peel" is not "lemon", "ambergris"
+ * is not "amber", "burnt wood" is not "woody". Those stay apart because
+ * joining them would be describing the smell, which is the maker's alone
+ * (AGENTS.md).
  *
  * THE MAKER OWNS THIS LIST. Nothing is matched by rule: a word in no line
  * stands by itself, so a new one is never joined by accident. Write words in
@@ -18,6 +19,7 @@
 export const WORD_FORMS: readonly (readonly string[])[] = [
   // Citrus, flowers, fruit
   ['lemon', 'lemon-like'],
+  ['floral', 'flowery'],
   ['rose', 'rosy', 'rose-like'],
   ['jasmine', 'jasmin', 'jasmin-like'],
   ['fruity', 'fruit-like'],
@@ -36,7 +38,7 @@ export const WORD_FORMS: readonly (readonly string[])[] = [
   ['woody', 'wood'],
   ['amber', 'ambery', 'amber like'],
   ['vanilla', 'vanilla-like'],
-  ['vanilla pod', 'vanilla pods'],
+  ['vanilla pod', 'vanilla pods', 'vanilla bean'],
   ['caramel', 'caramellic'],
   ['honey', 'honeyed', 'honey-like'],
   ['almond', 'almondy'],
@@ -56,9 +58,35 @@ export const WORD_FORMS: readonly (readonly string[])[] = [
   ['animal', 'animalic'],
 ]
 
-const FIRST_FORM = new Map(
-  WORD_FORMS.flatMap((forms) => forms.map((form) => [form, forms[0]] as const))
-)
+/**
+ * Words printed with their strength, and the plain word whose band they join:
+ * how strongly a source smells it is not another smell. One of these names a
+ * band only when no source prints the plain word, so a source that says
+ * "green" is never shown as saying "intensely green". The quote keeps the
+ * strength either way. A qualifier that changes the smell ("red rose", "cut
+ * grass", "warm herbaceous") does not belong here.
+ */
+export const STRENGTH_FORMS: Readonly<Record<string, string>> = {
+  'mild citrusy': 'citrus',
+  'intensely green': 'green',
+  'delicately aromatic': 'aromatic',
+  'soft woody': 'woody',
+  'soft mossy': 'moss',
+  'slightly musk': 'musk',
+  'slightly animalic': 'animal',
+}
+
+const FIRST_FORM = new Map<string, string>([
+  ...WORD_FORMS.flatMap((forms) =>
+    forms.map((form) => [form, forms[0]] as const)
+  ),
+  ...Object.entries(STRENGTH_FORMS),
+])
+
+/** Whether a folded term is a word with its strength, not the plain word. */
+export function statesStrength(term: string): boolean {
+  return Object.hasOwn(STRENGTH_FORMS, term)
+}
 
 /** The word a folded term is a form of; itself when it is in no line. */
 export function wordOf(term: string): string {

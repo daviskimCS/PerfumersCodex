@@ -47,8 +47,10 @@ export function CitedOdorsPanel({
             The bands at the top of the page combine them: each word once, with
             every source that uses it, the most shared first. Forms of one word,
             such as &ldquo;musk&rdquo; and &ldquo;musky&rdquo;, share a band,
-            named by the form most of these sources use. Different words stay
-            apart, and each line below keeps its source&apos;s own.
+            named by the form most of these sources use. So does a word given
+            with its strength: &ldquo;intensely green&rdquo; joins
+            &ldquo;green&rdquo;. Different words stay apart, and each line below
+            keeps its source&apos;s own.
           </p>
           <p>
             The colors are this site&apos;s choice, to match a word here to its

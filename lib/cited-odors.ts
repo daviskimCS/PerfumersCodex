@@ -1,4 +1,4 @@
-import { wordOf } from '@/lib/odor-words'
+import { statesStrength, wordOf } from '@/lib/odor-words'
 import type { CitedOdor } from '@/lib/types'
 
 /**
@@ -11,7 +11,7 @@ import type { CitedOdor } from '@/lib/types'
  * Combining is de-duplication, never rewording. Two descriptors are one term
  * when they differ only in case, Unicode width or spacing, or when the maker
  * has listed them as forms of one word ("musk" and "musky", "animal" and
- * "animalic"; `lib/odor-words.ts`). Anything else stays apart: deciding that
+ * "animalic", "green" and "intensely green"; `lib/odor-words.ts`). Anything else stays apart: deciding that
  * two different words mean the same smell would be writing an olfactive
  * description, which is the maker's alone (AGENTS.md).
  */
@@ -36,7 +36,8 @@ export function foldOdorTerm(text: string): string {
  * sources share come first; ties keep the order in which the lines first
  * name them, so the list is stable for the review fingerprint's sake and
  * reads in the sources' own order. A word's forms compete the same way: the
- * one most sources print names it, the first printed on a tie.
+ * one most sources print names it, the first printed on a tie. A form that
+ * states a strength ("intensely green") names it only when no plain one does.
  */
 export function combineCitedOdors(lines: CitedOdor[]): CombinedOdorTerm[] {
   // Maps keep insertion order and the sort is stable, so ties need no help.
@@ -55,7 +56,11 @@ export function combineCitedOdors(lines: CitedOdor[]): CombinedOdorTerm[] {
   const lineOrder = new Set(lines.map((line) => line.sourceId))
   return [...words.values()]
     .map((forms) => {
-      const [[term]] = [...forms].sort(([, a], [, b]) => b.size - a.size)
+      const [[term]] = [...forms].sort(
+        ([a, aIds], [b, bIds]) =>
+          Number(statesStrength(a)) - Number(statesStrength(b)) ||
+          bIds.size - aIds.size
+      )
       const printedBy = new Set([...forms.values()].flatMap((ids) => [...ids]))
       return {
         term,

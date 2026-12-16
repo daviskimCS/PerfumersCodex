@@ -78,10 +78,7 @@ const NEUTRAL: Oklch = [0.84, 0.02, 70]
  */
 const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Citrus
-  [
-    [0.88, 0.17, 96],
-    ['citrus', 'mild citrusy'],
-  ],
+  [[0.88, 0.17, 96], ['citrus']],
   [
     [0.92, 0.16, 104],
     ['lemon', 'lemon peel'],
@@ -100,7 +97,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Floral
   [
     [0.81, 0.1, 2],
-    ['floral', 'flowery', 'fresh floral', 'narcotic-floral', 'erogenic-floral'],
+    ['floral', 'fresh floral', 'narcotic-floral', 'erogenic-floral'],
   ],
   [
     [0.72, 0.14, 8],
@@ -156,7 +153,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Green
   [
     [0.76, 0.14, 138],
-    ['green', 'intensely green', 'grassy-green'],
+    ['green', 'grassy-green'],
   ],
   [
     [0.68, 0.14, 135],
@@ -169,15 +166,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   [[0.8, 0.1, 145], ['cucumber']],
   [
     [0.66, 0.08, 130],
-    [
-      'herbal',
-      'weedy',
-      'warm herbaceous',
-      'arnica',
-      'bay',
-      'aromatic',
-      'delicately aromatic',
-    ],
+    ['herbal', 'weedy', 'warm herbaceous', 'arnica', 'bay', 'aromatic'],
   ],
   [
     [0.68, 0.09, 155],
@@ -185,7 +174,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   ],
   [
     [0.5, 0.07, 130],
-    ['moss', 'oakmoss', 'soft mossy'],
+    ['moss', 'oakmoss'],
   ],
   [
     [0.72, 0.085, 112],
@@ -204,7 +193,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Wood and earth
   [
     [0.66, 0.09, 52],
-    ['woody', 'soft woody', 'powdery-woody', 'dry woods'],
+    ['woody', 'powdery-woody', 'dry woods'],
   ],
   [
     [0.6, 0.11, 42],
@@ -246,7 +235,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Sweet things
   [
     [0.91, 0.07, 92],
-    ['vanilla', 'vanilla bean', 'vanilla pod', 'creamy', 'lactonic'],
+    ['vanilla', 'vanilla pod', 'creamy', 'lactonic'],
   ],
   [
     [0.66, 0.12, 62],
@@ -297,11 +286,11 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Musk, animal and powder
   [
     [0.83, 0.05, 325],
-    ['musk', 'slightly musk', 'ambrette'],
+    ['musk', 'ambrette'],
   ],
   [
     [0.5, 0.07, 15],
-    ['animal', 'slightly animalic', 'fecal', 'castoreum'],
+    ['animal', 'fecal', 'castoreum'],
   ],
   [
     [0.89, 0.035, 10],

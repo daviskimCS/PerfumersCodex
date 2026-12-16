@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { foldOdorTerm } from '@/lib/cited-odors'
-import { WORD_FORMS, wordOf } from '@/lib/odor-words'
+import { STRENGTH_FORMS, WORD_FORMS, wordOf } from '@/lib/odor-words'
 import {
   COLORED_FAMILIES,
   COLORED_TERMS,
@@ -45,6 +45,11 @@ describe('termSwatch', () => {
         expect(termSwatch(form), form).toEqual(termSwatch(first))
       }
     }
+    for (const [form, word] of Object.entries(STRENGTH_FORMS)) {
+      expect(COLORED_TERMS).toContain(word)
+      expect(COLORED_TERMS).not.toContain(form)
+      expect(termSwatch(form), form).toEqual(termSwatch(word))
+    }
   })
 
   it('tells different words apart, since the page never merges them', () => {
@@ -62,7 +67,7 @@ describe('termSwatch', () => {
 
 describe('WORD_FORMS', () => {
   it('lists each form once, folded, so no word belongs to two bands', () => {
-    const forms = WORD_FORMS.flat()
+    const forms = [...WORD_FORMS.flat(), ...Object.keys(STRENGTH_FORMS)]
     expect(new Set(forms).size).toBe(forms.length)
     for (const form of forms) expect(foldOdorTerm(form)).toBe(form)
     expect(wordOf('a word in no line')).toBe('a word in no line')

@@ -74,10 +74,24 @@ describe('combineCitedOdors', () => {
     ])
   })
 
+  it('names a band by the plain word, not by a strength', () => {
+    expect(
+      combineCitedOdors([
+        line('s1', ['intensely green']),
+        line('s2', ['Intensely Green']),
+        line('s3', ['green', 'slightly animalic']),
+      ])
+    ).toEqual([
+      { term: 'green', sourceIds: ['s1', 's2', 's3'] },
+      // No source here prints the plain word, so the band cannot either.
+      { term: 'slightly animalic', sourceIds: ['s3'] },
+    ])
+  })
+
   // Merging different words would be writing a description, not combining.
   it('never merges different words, however close', () => {
     const words = ['lemon', 'lemon peel', 'amber', 'ambergris', 'woody']
-    const close = ['old wood', 'animalic', 'slightly animalic', 'unlisted']
+    const close = ['old wood', 'rose', 'red rose', 'unlisted']
     const descriptors = [...words, ...close, 'unlisted-like']
     expect(
       combineCitedOdors([line('s1', descriptors)]).map((entry) => entry.term)

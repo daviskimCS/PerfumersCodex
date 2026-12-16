@@ -22,7 +22,7 @@ checklist; this file holds what the code depends on.
 - **Write the remaining olfactive descriptions.** Only Iso E Super and
   Javanol have one. A description is optional for publishing.
 - **Check the colors.** `lib/odor-colors.ts` gives each of the 15 families
-  and each of the 184 words sources use a color. The first pass was picked by
+  and each of the 175 words sources use a color. The first pass was picked by
   an agent; change any line you disagree with. Contrast adjusts itself, and a
   word the list does not know shows as grey, so add new ones after a seed.
 - **Check which words share a band.** `lib/odor-words.ts` lists the forms of
