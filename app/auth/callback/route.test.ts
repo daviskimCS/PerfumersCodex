@@ -93,6 +93,25 @@ describe('/auth/callback', () => {
     expect(await land('?code=abc')).toBe(`/login?error=${notice}`)
   })
 
+  it('a failed trip keeps where the reader was going', async () => {
+    const next = encodeURIComponent('/materials/iso-e-super')
+    expect(await land(`?error=access_denied&next=${next}`)).toBe(
+      `/login?error=google_cancelled&next=${next}`
+    )
+    exchangeCodeForSession.mockResolvedValue({
+      error: codeError('unexpected_failure'),
+    })
+    expect(await land(`?code=abc&next=${next}`)).toBe(
+      `/login?error=google_failed&next=${next}`
+    )
+  })
+
+  it('a failed trip drops an off-site next', async () => {
+    expect(await land('?error=access_denied&next=%2F%2Fevil.example')).toBe(
+      '/login?error=google_cancelled'
+    )
+  })
+
   it('a bare visit is google_failed', async () => {
     expect(await land('')).toBe('/login?error=google_failed')
   })

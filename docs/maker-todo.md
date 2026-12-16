@@ -43,6 +43,10 @@ available right now".
    `/privacy` public. Consent-screen values: `docs/legal/account-data.md`.
 3. Supabase → Authentication → Providers → Google: enable, paste the client
    ID and secret.
+4. Supabase → Authentication → URL Configuration → Redirect URLs: the entry
+   must be `https://perfumerscodex.com/auth/callback**`. Without the `**`, a
+   reader who came from a material is refused on the way back to it, because
+   the page to return to travels in the query string.
 
 Supabase links accounts by verified email, so Google sign-in with an address
 that already has a password account joins that account. Test it once.

@@ -26,6 +26,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 
 export interface SaveButtonProps {
   materialId: string
+  /**
+   * The sign-in page, with this one to come back to. Built on the server, so
+   * the validation library stays out of this page's bundle.
+   */
+  signInHref: string
   /** Server-derived: `getUser()` found a session. Never a client guess. */
   signedIn: boolean
   /** Server-derived starting state; the toggle owns it from mount onward. */
@@ -34,6 +39,7 @@ export interface SaveButtonProps {
 
 export function SaveButton({
   materialId,
+  signInHref,
   signedIn,
   initialSaved,
 }: SaveButtonProps) {
@@ -42,14 +48,14 @@ export function SaveButton({
   return signedIn ? (
     <SaveToggle materialId={materialId} initialSaved={initialSaved} />
   ) : (
-    <SignInToSave />
+    <SignInToSave href={signInHref} />
   )
 }
 
-function SignInToSave() {
+function SignInToSave({ href }: { href: string }) {
   return (
     <Button asChild variant="outline" size="lg">
-      <Link href="/login">
+      <Link href={href}>
         <Bookmark aria-hidden="true" />
         Sign in to save
       </Link>

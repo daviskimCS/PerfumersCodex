@@ -5,17 +5,24 @@ import { notFound } from 'next/navigation'
 
 import { Cite } from '@/components/material/cite'
 import { CitedOdorsPanel } from '@/components/material/cited-odors'
-import { ComputedPropertiesModule } from '@/components/material/computed-properties'
+import {
+  ComputedPropertiesModule,
+  hasComputedProperties,
+} from '@/components/material/computed-properties'
 import { humanize } from '@/components/material/format'
 import { MaterialIdentity } from '@/components/material/identity'
 import { OdorPredictionsModule } from '@/components/material/odor-predictions'
 import { OlfactivePanel } from '@/components/material/olfactive-panel'
 import { SafetyPanel } from '@/components/material/safety-panel'
-import { SimilarMaterialsModule } from '@/components/material/similar-materials'
+import {
+  SimilarMaterialsModule,
+  hasSimilarMaterials,
+} from '@/components/material/similar-materials'
 import { SourcesPanel } from '@/components/material/sources-panel'
 import { MaterialStructureFigure } from '@/components/material/structure-figure'
 import { MaterialSections } from '@/components/material/sections'
 import { UsagePanel } from '@/components/material/usage-panel'
+import { PageLocation } from '@/components/navigation/page-location'
 import {
   NoteEditor,
   NoteEditorSkeleton,
@@ -27,6 +34,7 @@ import { getCurrentUserId, isMaterialSaved } from '@/lib/db/bookmarks'
 import { getMaterialBySlug } from '@/lib/db/materials'
 import { getNote } from '@/lib/db/notes'
 import type { MaterialDetail } from '@/lib/types'
+import { withReturnPath } from '@/lib/validation/auth'
 
 // Without this, `next build` statically prerenders the route and the DB query
 // runs at build time — so the build starts depending on a live database,
@@ -103,20 +111,15 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
 
   return (
     <article className="mx-auto w-full max-w-page px-gutter py-section md:px-gutter-lg">
+      <PageLocation name={material.canonicalName} />
+
       {/* ────────────────────────────────────────────────────────────────
           HERO — deliberately inline rather than a component. Wave 5 mounts
           the save button here, and factoring this out would turn that into
           an edit outside its file list (wave-4.md, W4-C).
           ──────────────────────────────────────────────────────────────── */}
       <header>
-        <Link
-          href="/materials"
-          className="font-mono text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-        >
-          Materials
-        </Link>
-
-        <div className="mt-6 flex flex-col gap-10 md:flex-row md:items-start md:justify-between md:gap-12">
+        <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between md:gap-12">
           <div className="min-w-0 flex-1">
             <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
               {humanize(material.materialType)}
@@ -158,7 +161,11 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
               <ul className="mt-6 flex flex-wrap gap-2">
                 {material.families.map((family) => (
                   <li key={family.slug}>
-                    <Badge variant="outline">{family.name}</Badge>
+                    <Badge asChild variant="outline">
+                      <Link href={`/families/${family.slug}`}>
+                        {family.name}
+                      </Link>
+                    </Badge>
                   </li>
                 ))}
               </ul>
@@ -170,7 +177,7 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
                 the button arrives in a box the skeleton already reserved. */}
             <div className="mt-8">
               <Suspense fallback={<SaveButtonSkeleton />}>
-                <SaveControl materialId={material.id} />
+                <SaveControl materialId={material.id} slug={material.slug} />
               </Suspense>
             </div>
           </div>
@@ -187,6 +194,14 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
 
       <div className="mt-14">
         <MaterialSections
+          after={[
+            ...(hasComputedProperties(material)
+              ? [{ id: 'computed', label: 'Computed' }]
+              : []),
+            ...(hasSimilarMaterials(material)
+              ? [{ id: 'similar', label: 'Similar' }]
+              : []),
+          ]}
           sections={{
             // The maker's description, then what sources say, quoted: one
             // section, two visibly separate blocks (AGENTS.md).
@@ -265,7 +280,13 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
  * (read through the Supabase client, so RLS decides what is visible). The
  * client component is handed the answers; it never asks Supabase anything.
  */
-async function SaveControl({ materialId }: { materialId: string }) {
+async function SaveControl({
+  materialId,
+  slug,
+}: {
+  materialId: string
+  slug: string
+}) {
   let signedIn = false
   let saved = false
 
@@ -284,6 +305,7 @@ async function SaveControl({ materialId }: { materialId: string }) {
   return (
     <SaveButton
       materialId={materialId}
+      signInHref={withReturnPath('/login', `/materials/${slug}`)}
       signedIn={signedIn}
       initialSaved={saved}
     />

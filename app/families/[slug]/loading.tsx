@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton'
  * Skeleton for a family page (docs/architecture.md D4).
  *
  * Shaped block by block against `page.tsx` so the swap does not jump: the
- * breadcrumb, the "Olfactive family" label, the family name, the count line,
+ * "Olfactive family" label, the family name, the count line,
  * a first row of cards, and the family nav under its rule.
  *
  * Heights are line-heights off the type scale in globals.css — text-xs is
@@ -18,11 +18,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 export default function FamilyLoading() {
   return (
     <div className="mx-auto w-full max-w-page px-gutter py-section md:px-gutter-lg">
-      {/* Breadcrumb (text-sm) */}
-      <Skeleton className="h-5 w-24" />
-
       {/* "Olfactive family" label (text-xs) */}
-      <Skeleton className="mt-6 h-4 w-32" />
+      <Skeleton className="h-4 w-32" />
       {/* Family name (text-3xl / md:text-4xl) */}
       <Skeleton className="mt-3 h-9 w-64 max-w-full md:h-10" />
 

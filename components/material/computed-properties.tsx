@@ -5,6 +5,23 @@ import type { ComputedProperties } from '@/lib/types'
 
 import { Field, FieldList, PanelSection } from './section'
 
+/** Whether the module below renders, so the page's list can match it. */
+export function hasComputedProperties({
+  computed,
+  smiles,
+}: {
+  computed: ComputedProperties | null
+  smiles: string | null
+}): boolean {
+  return (
+    smiles !== null &&
+    computed !== null &&
+    (computed.logp !== null ||
+      computed.tpsa !== null ||
+      computed.heavyAtomCount !== null)
+  )
+}
+
 /**
  * Computed properties — logP, TPSA, heavy-atom count.
  *
@@ -32,17 +49,13 @@ export function ComputedPropertiesModule({
   /** Null when the material is not plotted (no molecular weight or logP). */
   mapHref: string | null
 }) {
-  if (smiles === null || computed === null) return null
-  if (
-    computed.logp === null &&
-    computed.tpsa === null &&
-    computed.heavyAtomCount === null
-  ) {
+  if (computed === null || !hasComputedProperties({ computed, smiles })) {
     return null
   }
 
   return (
     <PanelSection
+      id="computed"
       title="Computed properties"
       icon={Calculator}
       info={
