@@ -44,9 +44,10 @@ export function CitedOdorsPanel({
           </p>
           <p>
             The bands at the top of the page combine them: each word once, with
-            every source that uses it, the most shared first. Words merge only
-            when they are spelled the same, so &ldquo;musk&rdquo; and
-            &ldquo;musky&rdquo; stay apart. Nothing is reworded or summarized.
+            every source that uses it, the most shared first. Forms of one word,
+            such as &ldquo;musk&rdquo; and &ldquo;musky&rdquo;, share a band,
+            named by the form most of these sources use. Different words stay
+            apart, and each line below keeps its source&apos;s own.
           </p>
           <p>
             The colors are this site&apos;s choice, to match a word here to its
