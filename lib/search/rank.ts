@@ -1,6 +1,10 @@
 import type { MatchTier } from '@/lib/types'
 import type { ExplainedSearchResult, SearchCandidate } from '@/lib/search/types'
-import { normalizeQuery } from '@/lib/search/normalize'
+import {
+  MIN_PREFIX_KEY_LENGTH,
+  nameKey,
+  normalizeQuery,
+} from '@/lib/search/normalize'
 
 /**
  * Ranking rules 1–5 (docs/database-schema.md, "Search ranking rules") as a
@@ -67,7 +71,7 @@ export function rankCandidates(
   for (const entry of scored) {
     if (seen.has(entry.candidate.id)) continue
     seen.add(entry.candidate.id)
-    results.push(toResult(entry))
+    results.push(toResult(entry, normalizedQuery))
   }
   return results
 }
@@ -76,10 +80,17 @@ function assignTier(
   candidate: SearchCandidate,
   normalizedQuery: string
 ): RankedTier | null {
-  // Rule 1 — exact canonical name.
-  if (normalizeQuery(candidate.canonicalName) === normalizedQuery) return 1
+  // Rule 1 — exact canonical name, however it is punctuated (`nameKey`).
+  const key = nameKey(normalizedQuery)
+  if (
+    normalizeQuery(candidate.canonicalName) === normalizedQuery ||
+    (key !== '' && nameKey(candidate.canonicalName) === key)
+  ) {
+    return 1
+  }
 
-  // Rule 2 — exact synonym. The join that proves it is SQL's job (D2).
+  // Rule 2 — exact synonym, on the same terms. The join that proves it is
+  // SQL's job (D2).
   if (candidate.exactSynonymMatch) return 2
 
   // Rule 3 — prefix or trigram. The canonical-name prefix is checked here
@@ -139,10 +150,20 @@ function prefixStrength(
   candidate: SearchCandidate,
   normalizedQuery: string
 ): number {
-  if (normalizeQuery(candidate.canonicalName).startsWith(normalizedQuery)) {
-    return 3
-  }
+  if (isCanonicalPrefix(candidate, normalizedQuery)) return 3
   return candidate.synonymPrefixMatch ? 2 : 0
+}
+
+function isCanonicalPrefix(
+  candidate: SearchCandidate,
+  normalizedQuery: string
+): boolean {
+  const key = nameKey(normalizedQuery)
+  return (
+    normalizeQuery(candidate.canonicalName).startsWith(normalizedQuery) ||
+    (key.length >= MIN_PREFIX_KEY_LENGTH &&
+      nameKey(candidate.canonicalName).startsWith(key))
+  )
 }
 
 /** Sort order: tier asc, score desc, `updatedAt` desc (rule 5), then id. */
@@ -173,16 +194,34 @@ function toTimestamp(iso: string): number {
   return Number.isNaN(parsed) ? 0 : parsed
 }
 
-function toResult({ candidate, tier }: ScoredCandidate): ExplainedSearchResult {
+/**
+ * The synonym that put this material in the results, or null when its own
+ * name or its description did. Without it a reader who types "timb" sees
+ * Norlimbanol and has no idea why.
+ */
+function decidingSynonym(
+  { candidate, tier }: ScoredCandidate,
+  normalizedQuery: string
+): string | null {
+  if (tier === 2) return candidate.matchedSynonym
+  if (tier === 3 && !isCanonicalPrefix(candidate, normalizedQuery)) {
+    return candidate.matchedSynonym
+  }
+  return null
+}
+
+function toResult(
+  entry: ScoredCandidate,
+  normalizedQuery: string
+): ExplainedSearchResult {
+  const { candidate, tier } = entry
   return {
     id: candidate.id,
     slug: candidate.slug,
     canonicalName: candidate.canonicalName,
     casNumber: candidate.casNumber,
     matchTier: tier,
-    // Only a tier-2 hit is *because of* a synonym. Carrying one on any other
-    // tier would make the UI claim a match that did not decide the result.
-    matchedSynonym: tier === 2 ? candidate.matchedSynonym : null,
+    matchedSynonym: decidingSynonym(entry, normalizedQuery),
     matchedOn: tier === 4 ? reasonFor(candidate) : null,
   }
 }

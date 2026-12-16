@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   isCasNumber,
+  nameKey,
   normalizeQuery,
   parseCasNumber,
 } from '@/lib/search/normalize'
@@ -121,5 +122,36 @@ describe('parseCasNumber', () => {
     '54464572',
   ])('leaves %j to the normal search', (query) => {
     expect(parseCasNumber(query)).toBeNull()
+  })
+})
+
+describe('nameKey', () => {
+  it.each([
+    ['AMBROX® SUPER', 'ambrox super'],
+    ['Iso E Super', 'iso-e-super'],
+    ['cis-3-Hexenol', 'cis 3 hexenol'],
+    ['Aldehyde C-12 MNA', 'aldehyde c12 mna'],
+    ['β-Ionone', 'beta ionone'],
+    ['Tobacco Absolute – Virginia', 'tobacco absolute virginia'],
+    ['Café', 'cafe'],
+  ])('treats %j and %j as one name', (a, b) => {
+    expect(nameKey(a)).toBe(nameKey(b))
+    expect(nameKey(a)).not.toBe('')
+  })
+
+  it.each([
+    ['1,2-Testane', '12-Testane', 'a locant break'],
+    ['(+)-Testane', '(-)-Testane', 'an optical sign'],
+    ['(±)-Testane', '(+)-Testane', 'a racemate'],
+    ['(E)-Testane', '(Z)-Testane', 'a double-bond descriptor'],
+    ['α-Testane', 'β-Testane', 'a Greek locant'],
+    ['Musk', 'Musky', 'a different word'],
+  ])('keeps %j and %j apart (%s)', (a, b) => {
+    expect(nameKey(a)).not.toBe(nameKey(b))
+  })
+
+  it('has no key for a name with no Latin letter or digit', () => {
+    expect(nameKey('—')).toBe('')
+    expect(nameKey('麝香')).toBe('')
   })
 })

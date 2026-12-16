@@ -63,6 +63,18 @@ NULL-SMILES material rather than erroring.
   material's reviewed record, so the page adds no fingerprint field; for the
   same reason it is linked from a material page (`?highlight=<slug>`), never
   embedded in one.
+- **Odor map.** `/odor-map` lays published materials out with UMAP over their
+  cited odor words, not their fingerprints: molecules built alike often smell
+  unlike, naturals have no fingerprint at all, and structural neighbours are
+  already on the material page. Each material is a vector of its sources'
+  words (more weight for more sources, less for a word many materials carry),
+  compared by cosine distance. `lib/odor-map/umap.ts` is the algorithm written
+  out, seeded and deterministic; it runs on the server in about 70 ms for
+  fifty materials and again only when the published set or its quotes change.
+  Groups come from average-linkage clustering of the distances, never of the
+  drawing. On the fifty materials of December 2026 the flat layout kept most
+  neighbourhoods (trustworthiness about 0.9 at five neighbours), but some groups
+  are stretched, which is why the page says to read the words.
 
 ## Provenance
 
@@ -114,9 +126,7 @@ production queries feed it.
 
 ## Deferred
 
-| Item                                                         | When                                              |
-| ------------------------------------------------------------ | ------------------------------------------------- |
-| Interactive odor map (UMAP over fingerprints or descriptors) | Stretch goal; ask first                           |
-| MCP server exposing the reference to LLM clients             | v1.1                                              |
-| IFRA amendment diffing                                       | v1.1, with the 52nd Amendment re-verification     |
-| Embeddings / pgvector retrieval                              | When the corpus outgrows FTS + trigram + synonyms |
+| Item                                             | When                                              |
+| ------------------------------------------------ | ------------------------------------------------- |
+| MCP server exposing the reference to LLM clients | v1.1                                              |
+| Embeddings / pgvector retrieval                  | When the corpus outgrows FTS + trigram + synonyms |

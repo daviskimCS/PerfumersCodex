@@ -34,7 +34,7 @@ export function SearchResultReason({
 }
 
 function reasonText(result: ExplainedSearchResult): string | null {
-  // The ranker's contract: matchedSynonym is non-null only on a tier-2 hit.
+  // The ranker's contract: non-null only when a synonym decided the hit.
   if (result.matchedSynonym !== null) return `matched: ${result.matchedSynonym}`
   if (result.matchedOn === null) return null
   return result.matchedOn.kind === 'family'

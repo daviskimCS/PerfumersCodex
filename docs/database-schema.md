@@ -443,12 +443,14 @@ Refresh: editorial data only changes via the seed script in v1, so refresh is on
 
 ### Search ranking rules
 
-0. Exact match on `cas_number` (normalized) → immediate top, short-circuit
-1. Exact match on `canonical_name` → top
-2. Exact match on a synonym → second
+0. Exact match on `cas_number` → immediate top, short-circuit. A "CAS No." label, zero-padding and typographic dashes are removed first (`parseCasNumber`)
+1. Exact match on `canonical_name`, punctuation aside → top
+2. Exact match on a synonym, punctuation aside → second
 3. Prefix match on `canonical_name` or a synonym, or trigram similarity ≥ 0.3 on the name or a synonym → third (a canonical-name prefix scores above a synonym prefix, and both above a trigram-only hit)
 4. No name matched: the olfactive family's name, then a word a cited source uses for the smell (both from three characters), then a full-text match weighted by `setweight` (A > B > C) → remainder. The row says which family or source word it was; a source's word is never shown as the maker's
 5. Tie-break: most recently updated material first, then id. A candidate matching no rule is dropped.
+
+"Punctuation aside" is `nameKey` (`lib/search/normalize.ts`) and its SQL twin `nameKeySql` (`lib/db/search.ts`): case, ®/™, spaces, hyphens and accents are ignored and Greek letters are spelled out, so "ambrox super" is "AMBROX® SUPER" and "β-ionone" is "beta ionone". Locant breaks ("1,2-" against "12-") and optical signs ("(+)-" against "(-)-") are kept, because without them two compounds would share a key. Spelling variants therefore need no synonym rows. A result reached through a synonym says which one ("matched: Timbersilk"), typos and prefixes included.
 
 Rule 0 lives in `lib/search/index.ts`; rules 1–5 in `lib/search/rank.ts`, with Vitest cases for each. Log every query + result count to `search_queries` — zero-result queries are the to-do list for the synonym table.
 

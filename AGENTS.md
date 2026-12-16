@@ -51,6 +51,8 @@ A curated, public, open-source aromachemical reference web app for working perfu
 - Database constraints (NOT NULL, FK, CHECK) liberally applied. They are documentation the DB enforces.
 - All schema changes are migrations. No ad-hoc DB edits.
 - Soft-delete (deleted_at) for editorial content. Hard-delete for user data (GDPR).
+- **IFRA changes (`/ifra`, `lib/ifra/changes.ts`):** compares each published material's dated rows between amendments, and lists a signed-in reader's saved materials first. Never call a Standard "unchanged" because no newer row exists: it must have been verified on or after the amendment's notice date (the `published_at` of its cited index), otherwise it is "not checked yet". A safety section tabulates only the newest Standard and shows older ones as what changed. Never embed `/ifra` data on a material page, whose fingerprint covers only its own.
+- **Odor map (`/odor-map`, `lib/odor-map/`):** places published materials by the words their sources print, combined as a material page combines them (`lib/cited-odors.ts`, `lib/odor-words.ts`), with a UMAP written out in `umap.ts` (no package) and seeded, so one corpus always gives one map. Two different words are never treated as alike, a group is named only by a word its members' sources print, and the copy says that nearness is the only thing the map means. Brand brown only, like every page but a material's. Link to it from a material page (`?highlight=<slug>`); never embed it there.
 - **Review gate (migration 0008):** nothing reaches readers unreviewed. A material is public only when `deleted_at IS NULL AND reviewed_hash = content_hash` — use `materialIsPublished()` from `lib/db/published.ts` in every public read of `materials`, never a bare `deleted_at IS NULL`. Both hold a fingerprint of what the page renders (`lib/review/fingerprint.ts`, over `MaterialDetail`), so anything a page shows must come through `MaterialDetail` or it is not covered. The seed refreshes `content_hash`; only `npm run db:review publish` (the maker, with the fingerprint `db:review show` printed) writes `reviewed_hash`; `getMaterialBySlug` re-checks the fingerprint on every request. No agent, seed flag or data file may publish a material. Families with no published material are hidden.
 - Model output (odor predictions) lives in `odor_predictions` with a `model_version`, renders only in a clearly-labeled experimental module, and never mixes with `material_descriptions`.
 - **Cited odor descriptors (migration 0015, maker's decision 2026-12-13):** what published sources say a material smells like lives in `material_cited_odors`, one row per source line: `quote` exactly as the source prints it, `descriptors` taken whole from it (validation refuses a term the quote does not print, out of order or cut from a longer word), `attribution` (who wrote it), `context` (how it was smelled, as printed) and a mandatory `source_id`. Lines come only from the page of whoever wrote them, never from a site relaying other houses' blurbs, and never taste descriptions (data repo D21, `method/cited-odors.md`). They reach the page through `MaterialDetail.citedOdors` and render in `components/material/cited-odors.tsx` under the maker's description as "What sources say": each line in quotation marks with its citation, its descriptors marked, its capitals set in lower case (maker's decision 2026-12-15: display only; the stored `quote` keeps them). The same terms, combined by `lib/cited-odors.ts` (which merges only spellings that differ in case or spacing, and forms of one word that the maker lists in `lib/odor-words.ts`, such as musk/musky, or a word with its strength, such as green/intensely green: maker's decision 2026-12-15; the band prints the form most of the material's sources use), are the bands under the hero (`components/material/scent-bands.tsx`), captioned as the sources' words and not the maker's. Never reword, summarize or paraphrase them, never present them as the maker's description, and never mix them with `material_descriptions` or `odor_predictions`.
@@ -98,7 +100,7 @@ A curated, public, open-source aromachemical reference web app for working perfu
 - Don't skip RLS policies on new user-data tables.
 - Don't add features marked v2 (formulation logs, stock tracking, session journal, real-time collaboration).
 - Don't generate olfactive descriptions or cited safety data — those are human-written. Two schema-separated exceptions, neither ever presented as the maker's description: model odor predictions (`odor_predictions`, clearly labeled experimental), and cited odor descriptors (`material_cited_odors`): a source's own odor words, quoted exactly from a page that prints them and cited, combined on the page but never reworded. Agents may collect and check those quotes. They may not write an odor description, a summary of the sources, or a term no source printed.
-- Don't add pgvector/embeddings retrieval, the MCP server, or the UMAP odor map in v1 without asking — deferred, see docs/cheminformatics.md.
+- Don't add pgvector/embeddings retrieval, or the MCP server in v1 without asking — deferred, see docs/cheminformatics.md.
 - Don't add Storybook, GraphQL, Redis, microservices, Docker, or PWA in v1.
 - Don't add E2E tests in v1 (Vitest unit tests only on core logic).
 
@@ -162,9 +164,7 @@ Skip tests for:
 - Internationalization
 - Native mobile app
 - MCP server (v1.1)
-- IFRA amendment diffing (v1.1)
 - Embeddings / pgvector hybrid retrieval
-- UMAP odor map (stretch — ask before starting)
 
 ## Useful prompts (reusable)
 

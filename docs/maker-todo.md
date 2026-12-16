@@ -112,6 +112,14 @@ Details and exact values: `docs/legal/account-data.md` section 3.
 
 - **IFRA 52nd Amendment** (expected mid-January 2027): re-check every
   limit and every verified absence; add rows stamped "52nd", never overwrite.
+  `/ifra` and each safety section then show what changed by themselves. Three
+  things they depend on:
+  - the 52nd index's source needs `published_at` set to the notification day.
+    Until a published material has an absence citing it, `/ifra` has no date
+    and lists every older Standard as "not checked yet";
+  - a Standard the 52nd leaves alone keeps its old stamp ("49th") and gets a
+    new `verified_at`, which is what moves it to "unchanged";
+  - only published materials count, so publish the changed pages again.
 - **Structure–odor training data:** review the licences before any use.
 - **Settle the data-shape backlog** (S1–S5 in the data repo's
   `DATA-DECISIONS.md`) before the corpus grows; each change to what a page

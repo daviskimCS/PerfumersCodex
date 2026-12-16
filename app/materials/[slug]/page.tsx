@@ -252,6 +252,7 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
                     sources={material.sources}
                   />
                   <CitedOdorsPanel
+                    slug={material.slug}
                     citedOdors={material.citedOdors}
                     sources={material.sources}
                   />

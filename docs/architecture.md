@@ -61,7 +61,7 @@ unit-testable without Postgres.
 `searchMaterials(query)` in `lib/search/index.ts` runs, in this order:
 
 1. **Normalize** (`lib/search/normalize.ts`, pure): trim, lowercase, collapse
-   whitespace; detect a CAS-shaped query (`\d{2,7}-\d{2}-\d`).
+   whitespace; read a CAS number (`\d{2,7}-\d{2}-\d`) however it was pasted.
 2. **CAS short-circuit:** a CAS-shaped query is an exact lookup on the indexed
    `cas_number` column. A hit is the single tier-0 result; a miss falls
    through.

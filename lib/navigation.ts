@@ -27,6 +27,8 @@ export const SECTIONS: readonly (Crumb & { short?: string })[] = [
   { label: 'Materials', href: '/materials' },
   { label: 'Structure search', short: 'Structure', href: '/structure' },
   { label: 'Volatility map', short: 'Volatility', href: '/volatility' },
+  { label: 'Odor map', href: '/odor-map' },
+  { label: 'IFRA amendments', short: 'IFRA', href: '/ifra' },
   { label: 'About', href: '/about' },
 ]
 

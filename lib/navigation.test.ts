@@ -21,6 +21,7 @@ describe('sectionFor', () => {
     ['/materials/iso-e-super', '/materials'],
     ['/families/woody', '/materials'],
     ['/volatility', '/volatility'],
+    ['/odor-map', '/odor-map'],
     ['/', null],
     ['/materialsish', null],
     ['/account', null],

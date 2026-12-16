@@ -1,8 +1,13 @@
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, sql, type SQL } from 'drizzle-orm'
 
 import { materials, searchQueries } from '@/db/schema'
 import { db } from '@/lib/db'
 import { materialIsPublished, materialIsPublishedAs } from '@/lib/db/published'
+import {
+  GREEK_LETTERS,
+  MIN_PREFIX_KEY_LENGTH,
+  nameKey,
+} from '@/lib/search/normalize'
 import { TRIGRAM_THRESHOLD } from '@/lib/search/rank'
 import type { SearchCandidate } from '@/lib/search/types'
 
@@ -54,6 +59,25 @@ export async function findByCasNumber(cas: string): Promise<CasMatch | null> {
   return rows[0] ?? null
 }
 
+/**
+ * `nameKey` (lib/search/normalize.ts, which says what it keeps and why) as
+ * SQL, for comparing a stored name with a query's key. Every piece is a
+ * constant from this repository; `name` is a column reference, never input.
+ */
+export function nameKeySql(name: SQL): SQL {
+  let key = sql`regexp_replace(lower(${name}), '[®™©℠_]', ' ', 'g')`
+  key = sql`regexp_replace(${key}, '[(](±|[+]/[-−])[)]', 'plusminus', 'g')`
+  key = sql`replace(${key}, '(+)', 'plus')`
+  key = sql`regexp_replace(${key}, '[(][-−][)]', 'minus', 'g')`
+  for (const [letter, spelled] of GREEK_LETTERS) {
+    key = sql`replace(${key}, ${sql.raw(`'${letter}'`)}, ${sql.raw(`'${spelled}'`)})`
+  }
+  key = sql`normalize(${key}, NFKD)`
+  // The doubled backslash is one backslash in the SQL: the first group.
+  key = sql`regexp_replace(${key}, '([0-9])[^a-z0-9]+(?=[0-9])', '\\1_', 'g')`
+  return sql`regexp_replace(${key}, '[^a-z0-9_]+', '', 'g')`
+}
+
 /** Row shape the candidate SQL emits, keyed exactly by its column aliases. */
 interface CandidateRow extends Record<string, unknown> {
   id: string
@@ -72,11 +96,14 @@ interface CandidateRow extends Record<string, unknown> {
 
 /**
  * D2 step 3: ONE round-trip returning evidence rows, capped at ~50, with no
- * ordering promise to the caller. Candidate generation is a union of five
+ * ordering promise to the caller. Candidate generation is a union of six
  * legs:
  *
  * - `materials.canonical_name` (base table): a prefix match, or trigram `%`
  * - `material_synonyms.name` (base table): a prefix match, or trigram `%`
+ * - either name by its `nameKey`: equal, or a prefix of three characters up.
+ *   A leg of its own, because no index serves it and an OR would cost the
+ *   two above theirs. It reads every published name: about 4 ms at 700.
  * - full-text `@@` on `material_search_view.weighted_vector`
  * - `families.name`: the query is the name, or (from three characters) starts it
  * - `material_cited_odors.descriptors`: the query is a whole word of a term a
@@ -116,6 +143,7 @@ export async function fetchCandidates(
       SELECT
         ${normalizedQuery}::text AS q,
         ${likePrefixPattern(normalizedQuery)}::text AS prefix,
+        ${nameKey(normalizedQuery)}::text AS key,
         ${TRIGRAM_THRESHOLD}::float4 AS min_similarity,
         -- Below three characters a prefix says nothing about a smell: "wo"
         -- is not yet a word. Matches nothing then, rather than everything.
@@ -144,6 +172,19 @@ export async function fetchCandidates(
       WHERE s.name ILIKE p.prefix
         OR (s.name % p.q AND similarity(s.name, p.q) >= p.min_similarity)
       UNION
+      SELECT n.material_id
+      FROM (
+        SELECT m.id AS material_id, ${nameKeySql(sql`m.canonical_name`)} AS key
+        FROM materials m
+        WHERE ${materialIsPublishedAs('m')}
+        UNION ALL
+        SELECT s.material_id, ${nameKeySql(sql`s.name`)}
+        FROM material_synonyms s
+        JOIN materials m
+          ON m.id = s.material_id AND ${materialIsPublishedAs('m')}
+      ) n, params p
+      WHERE p.key <> '' AND ${keyMatches(sql`n.key`)}
+      UNION
       SELECT v.id
       FROM material_search_view v, params p
       WHERE v.weighted_vector @@ p.tsq
@@ -170,7 +211,12 @@ export async function fetchCandidates(
       m.canonical_name,
       m.cas_number,
       coalesce(syn.exact_match, false) AS exact_synonym_match,
-      syn.matched_name AS matched_synonym,
+      CASE
+        WHEN syn.exact_match THEN syn.matched_name
+        WHEN syn.prefix_match THEN syn.prefix_name
+        WHEN syn.best_similarity > similarity(m.canonical_name, p.q)
+          THEN syn.closest_name
+      END AS matched_synonym,
       coalesce(syn.prefix_match, false) AS synonym_prefix_match,
       greatest(
         similarity(m.canonical_name, p.q),
@@ -184,28 +230,41 @@ export async function fetchCandidates(
     JOIN materials m ON m.id = c.id
     CROSS JOIN params p
     LEFT JOIN LATERAL (
-      -- The synonym aggregate mirrors normalizeQuery (lower, trim, collapse
-      -- whitespace) so "the same query string" means the same thing on both
-      -- sides of the SQL/TS boundary. matched_name keeps the stored casing
-      -- for the UI ("matched: OTNE"); min() makes the pick deterministic if
-      -- several synonyms normalize identically. prefix_match runs the same
-      -- normalization, so it agrees with rank.ts's canonical-name prefix
-      -- check (normalized name, then startsWith).
+      -- "The same name" means the same thing on both sides of the SQL/TS
+      -- boundary: names are compared as normalizeQuery leaves them (lower,
+      -- trim, collapse whitespace) and by nameKey. The picked names keep the
+      -- stored casing for the UI ("matched: OTNE"); every ORDER BY ends in
+      -- the name itself, so the pick is the same on every run. A literal
+      -- match is preferred to one that only matches by key.
       SELECT
-        bool_or(
-          lower(regexp_replace(btrim(s.name), '[[:space:]]+', ' ', 'g')) = p.q
-        ) AS exact_match,
-        min(s.name) FILTER (
-          WHERE
-            lower(regexp_replace(btrim(s.name), '[[:space:]]+', ' ', 'g')) = p.q
-        ) AS matched_name,
-        bool_or(
-          lower(regexp_replace(btrim(s.name), '[[:space:]]+', ' ', 'g'))
-            LIKE p.prefix
-        ) AS prefix_match,
-        max(similarity(s.name, p.q)) AS best_similarity
-      FROM material_synonyms s
-      WHERE s.material_id = m.id
+        bool_or(n.is_exact) AS exact_match,
+        (array_agg(n.name ORDER BY n.plain = p.q DESC, n.name)
+          FILTER (WHERE n.is_exact))[1] AS matched_name,
+        bool_or(n.is_prefix) AS prefix_match,
+        (array_agg(n.name ORDER BY length(n.name), n.name)
+          FILTER (WHERE n.is_prefix))[1] AS prefix_name,
+        max(n.similarity) AS best_similarity,
+        (array_agg(n.name ORDER BY n.similarity DESC, n.name))[1]
+          AS closest_name
+      FROM (
+        SELECT
+          k.name,
+          k.plain,
+          k.similarity,
+          k.plain = p.q OR (p.key <> '' AND k.key = p.key) AS is_exact,
+          k.plain LIKE p.prefix OR (p.key <> '' AND ${keyMatches(sql`k.key`)})
+            AS is_prefix
+        FROM (
+          SELECT
+            s.name,
+            lower(regexp_replace(btrim(s.name), '[[:space:]]+', ' ', 'g'))
+              AS plain,
+            ${nameKeySql(sql`s.name`)} AS key,
+            similarity(s.name, p.q) AS similarity
+          FROM material_synonyms s
+          WHERE s.material_id = m.id
+        ) k
+      ) n
     ) syn ON true
     LEFT JOIN LATERAL (
       SELECT ts_rank(v.weighted_vector, p.tsq) AS rank
@@ -254,9 +313,7 @@ function toCandidate(row: CandidateRow): SearchCandidate {
     canonicalName: row.canonical_name,
     casNumber: row.cas_number,
     exactSynonymMatch: row.exact_synonym_match,
-    // The contract: null whenever exactSynonymMatch is false. The FILTER
-    // clause already guarantees it; the guard keeps the invariant local.
-    matchedSynonym: row.exact_synonym_match ? row.matched_synonym : null,
+    matchedSynonym: row.matched_synonym,
     synonymPrefixMatch: row.synonym_prefix_match,
     trigramSimilarity: Number(row.trigram_similarity),
     tsRank: Number(row.ts_rank),
@@ -267,6 +324,14 @@ function toCandidate(row: CandidateRow): SearchCandidate {
         ? row.updated_at.toISOString()
         : String(row.updated_at),
   }
+}
+
+/**
+ * A stored key equal to the query's, or starting with it. `starts_with`, not
+ * LIKE: a key may hold `_`, which LIKE reads as a wildcard.
+ */
+function keyMatches(key: SQL): SQL {
+  return sql`(${key} = p.key OR (length(p.key) >= ${sql.raw(String(MIN_PREFIX_KEY_LENGTH))} AND starts_with(${key}, p.key)))`
 }
 
 /**
