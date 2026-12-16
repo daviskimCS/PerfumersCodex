@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import localFont from 'next/font/local'
+import { Analytics } from '@/components/analytics'
 import { HashHistory } from '@/components/navigation/hash-history'
 import { LocationBar } from '@/components/navigation/location-bar'
 import { PageMain } from '@/components/navigation/page-main'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
-import { Analytics } from '@vercel/analytics/next'
 
 import './globals.css'
 
@@ -18,16 +18,25 @@ import { env } from '@/lib/env'
 // names here, and Geist Mono has none of those letters. Self-hosted so the share cards (app/opengraph-image.tsx) can set
 // the same family from the same release, with no request-time font fetch.
 //
+// No brackets in the filename (the release calls it `JetBrainsMono[wght]`):
+// the preload percent-encoded them and the CSS did not, so browsers took them
+// for two files and downloaded the font twice.
+//
 // One variable file covers 100–800, so the 400 / 500 / 600 the UI uses are
 // real instances. The declared range is load-bearing, not documentation:
 // app/globals.css sets `font-synthesis-weight: none` on <body>, so a face the
 // browser believed to be 400-only could not be faked bolder and every
 // `font-medium` and heading would render at 400.
 const jetbrainsMono = localFont({
-  src: '../assets/fonts/jetbrains-mono/JetBrainsMono[wght].ttf',
+  src: '../assets/fonts/jetbrains-mono/JetBrainsMono-Variable.ttf',
   weight: '100 800',
   variable: '--font-jetbrains-mono',
   display: 'swap',
+  // Next's stand-in while the font loads is Arial resized, whose letters are
+  // not all one width, so lines re-wrapped and the page jumped when the real
+  // face arrived. The monospaced system fonts next in the stack (globals.css)
+  // have this one's character width, and wrap the same.
+  adjustFontFallback: false,
 })
 
 const SITE_NAME = 'Perfumers Codex'
@@ -52,8 +61,8 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     siteName: SITE_NAME,
-    title: SITE_NAME,
-    description: SITE_DESCRIPTION,
+    // No `title` or `description` here or under `twitter`: Next fills them in
+    // from each page's own, and set here they gave every page the homepage's.
     // No `url`: pages that set no openGraph of their own inherit this object,
     // and a fixed '/' would advertise every one of them as the homepage.
     locale: 'en_US',
@@ -70,8 +79,6 @@ export const metadata: Metadata = {
     // mirrors the openGraph image into twitter:image automatically, so there
     // is nothing further to declare (W7-A).
     card: 'summary_large_image',
-    title: SITE_NAME,
-    description: SITE_DESCRIPTION,
   },
 }
 

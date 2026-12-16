@@ -791,6 +791,23 @@
      they still hold the page's values here.
      ========================================================================== */
 
+  /* On a dark page RDKit's pure blue and red are 2.1:1 and 4.5:1. Same hues,
+     lightened. Before the field's rules below, which ink atoms their own way. */
+  .dark :is(.card-structure, .structure-draw) {
+    path[style*='stroke:#0000FF'] {
+      stroke: #8fa8ff !important;
+    }
+    path[style*='stroke:#FF0000'] {
+      stroke: #ff8a80 !important;
+    }
+    path[fill='#0000FF'] {
+      fill: #8fa8ff !important;
+    }
+    path[fill='#FF0000'] {
+      fill: #ff8a80 !important;
+    }
+  }
+
   .swatch {
     --swatch: var(--swatch-light);
     --swatch-ink: var(--swatch-ink-light);
@@ -1167,5 +1184,27 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
     border-radius: var(--radius-sm);
+  }
+
+  /* Forced colours (Windows High Contrast) drops shadows and backgrounds,
+     which is what the controls' focus rings, the scent bands' edges and the
+     pressed and current marks are made of. Important, to beat the
+     `outline-none` utilities the rings come with. */
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline: 2px solid Highlight !important;
+      outline-offset: 2px;
+    }
+
+    .swatch {
+      border: 1px solid CanvasText;
+    }
+
+    [aria-pressed='true'],
+    [aria-current='true'] {
+      border-color: Highlight !important;
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+    }
   }
 }

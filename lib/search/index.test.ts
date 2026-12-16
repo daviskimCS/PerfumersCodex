@@ -49,6 +49,8 @@ function makeCandidate(
     synonymPrefixMatch: false,
     trigramSimilarity: 0,
     tsRank: 0,
+    familyMatch: null,
+    citedOdorMatch: null,
     updatedAt: '2026-01-15T00:00:00.000Z',
     ...overrides,
   }
@@ -90,6 +92,7 @@ describe('searchMaterials — CAS short-circuit (rule 0)', () => {
           casNumber: goldCase.query,
           matchTier: 0,
           matchedSynonym: null,
+          matchedOn: null,
         },
       ])
 

@@ -21,13 +21,28 @@ const emailSchema = z
   .min(1, { error: 'Enter your email address.' })
   .pipe(z.email({ error: 'Enter a valid email address.' }))
 
+/**
+ * The most Supabase Auth accepts (bcrypt reads no further), counted in bytes as
+ * it counts them: an accented letter is two. Without this, a longer password
+ * passed the form and came back as a complaint about the email address.
+ */
+const MAX_PASSWORD_BYTES = 72
+
+/** The check every new password gets: sign-up, change and reset. */
+export function fitsPasswordLimit(password: string): boolean {
+  return new TextEncoder().encode(password).length <= MAX_PASSWORD_BYTES
+}
+
+export const PASSWORD_TOO_LONG = 'Use at most 72 characters.'
+
 export const signUpSchema = z.object({
   email: emailSchema,
   // Mirrors the Supabase password policy (minimum length 8). No trim —
   // leading/trailing spaces are legal password characters.
   password: z
     .string({ error: 'Enter a password.' })
-    .min(8, { error: 'Use at least 8 characters.' }),
+    .min(8, { error: 'Use at least 8 characters.' })
+    .refine(fitsPasswordLimit, { error: PASSWORD_TOO_LONG }),
 })
 
 export const signInSchema = z.object({
@@ -122,7 +137,7 @@ export function returnPath(path: string | null): string | null {
 
 /** A sign-in page's address, carrying where to go afterwards when there is one. */
 export function withReturnPath(
-  page: '/login' | '/signup' | `/login?${string}`,
+  page: '/login' | '/signup' | '/forgot-password' | `/login?${string}`,
   path: string | null
 ): string {
   const next = returnPath(path)
@@ -131,7 +146,7 @@ export function withReturnPath(
 }
 
 /**
- * The `next` field both sign-in forms submit, password and Google (D6: the
+ * The `next` field the sign-in and sign-up forms submit, Google's too (D6: the
  * schema is shared — the client puts `next` in a hidden input, the server
  * re-parses it here before it is allowed anywhere near a redirect).
  *

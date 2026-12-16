@@ -37,7 +37,11 @@ function NameList({
       {names.map((synonym) => (
         <li key={synonym.name} className="min-w-0 break-words">
           {synonym.name}
-          <Cite sources={sources} sourceId={synonym.sourceId} />
+          <Cite
+            sources={sources}
+            sourceId={synonym.sourceId}
+            of={synonym.name}
+          />
         </li>
       ))}
     </ul>

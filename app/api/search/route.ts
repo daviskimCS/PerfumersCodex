@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server'
 
 import { searchMaterials } from '@/lib/search'
-import type { SearchResult } from '@/lib/types'
+import type { ExplainedSearchResult } from '@/lib/search/types'
 
 /**
  * The search endpoint the command palette talks to (W4-B / P2-F).
@@ -29,7 +29,7 @@ export const dynamic = 'force-dynamic'
 export interface SearchResponse {
   /** Echoed back so a client can tell which query a response belongs to. */
   query: string
-  results: SearchResult[]
+  results: ExplainedSearchResult[]
 }
 
 /**

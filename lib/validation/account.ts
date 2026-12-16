@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { fitsPasswordLimit, PASSWORD_TOO_LONG } from '@/lib/validation/auth'
+
 /**
  * Account-management schemas (W6-B / P3-C, docs/architecture.md D6).
  *
@@ -30,6 +32,7 @@ const emailSchema = z
 const newPasswordSchema = z
   .string({ error: 'Enter a new password.' })
   .min(8, { error: 'Use at least 8 characters.' })
+  .refine(fitsPasswordLimit, { error: PASSWORD_TOO_LONG })
 
 // ---------------------------------------------------------------------------
 // Change email

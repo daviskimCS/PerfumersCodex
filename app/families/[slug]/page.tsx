@@ -44,9 +44,9 @@ export async function generateMetadata({
 }: FamilyRouteProps): Promise<Metadata> {
   const { slug } = await params
   const family = await getFamily(slug)
-  // No notFound() here — the page below owns that decision, and metadata for
-  // a page that is about to 404 is never read.
-  if (!family) return {}
+  // No notFound() here — the page below owns that decision. The title is for
+  // the tab: streaming has begun by then, so the 404 screen cannot set one.
+  if (!family) return { title: 'Page not found' }
 
   const description = `Materials in the ${family.name} olfactive family — every entry in the Perfumers Codex carrying it, each one cited.`
 
@@ -55,13 +55,8 @@ export async function generateMetadata({
     title: family.name,
     description,
     alternates: { canonical: `/families/${family.slug}` },
-    openGraph: {
-      type: 'website',
-      title: family.name,
-      description,
-      url: `/families/${family.slug}`,
-    },
-    twitter: { card: 'summary', title: family.name, description },
+    // No `openGraph` of its own: setting one would drop the site's share
+    // image, and the title and description above fill it in (app/layout.tsx).
   }
 }
 

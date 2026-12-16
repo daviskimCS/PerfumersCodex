@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom'
 import { Clock, CornerDownLeft, Search, X } from 'lucide-react'
 
 import type { SearchResponse } from '@/app/api/search/route'
+import { SearchResultReason } from '@/components/search-result-reason'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -14,7 +15,7 @@ import {
   readRecentSearches,
   rememberSearch,
 } from '@/lib/search/recent'
-import type { SearchResult } from '@/lib/types'
+import type { ExplainedSearchResult } from '@/lib/search/types'
 import { cn } from '@/lib/utils'
 
 /**
@@ -57,16 +58,16 @@ const DEBOUNCE_MS = 150
 const OPEN_SEARCH_EVENT = 'open-search'
 
 /** Stable identity, so "no results" never looks like a new array to React. */
-const NO_RESULTS: SearchResult[] = []
+const NO_RESULTS: ExplainedSearchResult[] = []
 
 /** What one completed request produced, tagged with the query that produced it. */
 interface SearchAnswer {
   query: string
-  results: SearchResult[]
+  results: ExplainedSearchResult[]
 }
 
 /** Every answer this palette session has received, by query. */
-type AnswerCache = ReadonlyMap<string, SearchResult[]>
+type AnswerCache = ReadonlyMap<string, ExplainedSearchResult[]>
 
 const NO_ANSWERS: AnswerCache = new Map()
 
@@ -161,7 +162,11 @@ export function SearchCommand() {
   const showingRecent = trimmedQuery === '' && recent.length > 0
   const optionCount = showingRecent ? recent.length : results.length
   /** Clamped at read time: the option list changes out from under the index. */
-  const activeOption = activeIndex < optionCount ? activeIndex : -1
+  // And never an option that answers an earlier query. Those rows stay on
+  // screen so the list does not blink, but highlighting one would let a fast
+  // Down, Enter open the previous query's material.
+  const activeOption =
+    !carriedOver && activeIndex < optionCount ? activeIndex : -1
 
   const openPalette = React.useCallback(() => {
     previouslyFocusedRef.current =
@@ -326,7 +331,7 @@ export function SearchCommand() {
   }, [activeOption, optionId])
 
   const goToMaterial = React.useCallback(
-    (result: SearchResult) => {
+    (result: ExplainedSearchResult) => {
       setRecent(rememberSearch(trimmedQuery))
       closePalette()
       router.push(`/materials/${result.slug}`)
@@ -354,6 +359,8 @@ export function SearchCommand() {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       if (optionCount === 0) return
       event.preventDefault()
+      // The rows answer the previous query; wait for this one's.
+      if (carriedOver) return
 
       const step = event.key === 'ArrowDown' ? 1 : -1
       // From "nothing highlighted", Down lands on the first option and Up on
@@ -630,7 +637,8 @@ export function SearchCommand() {
                     </>
                   ) : trimmedQuery === '' ? (
                     <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-                      Search by name, trade name, or CAS number.
+                      Search by name, trade name, CAS number, or a smell such as
+                      “woody”.
                     </p>
                   ) : searching && !carriedOver ? (
                     <p className="px-3 py-6 text-center text-sm text-muted-foreground">
@@ -683,7 +691,7 @@ export function SearchCommand() {
                           <span className="min-w-0 flex-1 truncate">
                             {result.canonicalName}
                           </span>
-                          <ResultMeta result={result} />
+                          <SearchResultReason result={result} />
                         </Link>
                       ))}
                     </div>
@@ -714,33 +722,4 @@ export function SearchCommand() {
         : null}
     </>
   )
-}
-
-/**
- * The rank-aware half of a result row, and the only place tiers are read.
- *
- * No tier number ever reaches the reader — a tier is an explanation, not a fact
- * about the material. What it earns is the *reason* the row is here: a synonym
- * hit says which synonym matched, and a CAS hit shows the number it matched, in
- * the mono face reserved for inherently monospaced data.
- */
-function ResultMeta({ result }: { result: SearchResult }) {
-  // Non-null when a synonym, not the material's own name, is why the row is here.
-  if (result.matchedSynonym !== null) {
-    return (
-      <span className="shrink-0 text-xs text-muted-foreground">
-        matched: {result.matchedSynonym}
-      </span>
-    )
-  }
-
-  if (result.matchTier === 0 && result.casNumber !== null) {
-    return (
-      <span className="shrink-0 font-mono text-xs text-muted-foreground">
-        {result.casNumber}
-      </span>
-    )
-  }
-
-  return null
 }

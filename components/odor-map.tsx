@@ -18,7 +18,7 @@ import {
   type View,
 } from '@/lib/odor-map/view'
 import { cn } from '@/lib/utils'
-import { placeLabels, type Box } from '@/lib/volatility/chart'
+import { hitRadii, placeLabels, type Box } from '@/lib/volatility/chart'
 
 /**
  * The odor map: one dot per material, an outline around each group, pan and
@@ -69,6 +69,8 @@ const NARROW: Layout = {
 }
 
 const DOT_R = 4.5
+/** Reach of a dot beyond its drawn size, where no neighbour is nearer. */
+const HIT_R = 14
 const HIGHLIGHT_R = 6
 const HIGHLIGHT_RING_R = 10
 /** How far a pointer may move and still be a click on a dot. */
@@ -234,6 +236,7 @@ function MapFrame({
     x: x * view.zoom + view.x,
     y: y * view.zoom + view.y,
   }))
+  const reach = hitRadii(at, HIT_R)
   const groupLabels = placeGroupLabels(
     map.groups.map(({ label, members }) => ({
       text: label,
@@ -374,8 +377,13 @@ function MapFrame({
                     isDimmed(point.group) && !isHighlight && 'opacity-40'
                   )}
                 >
-                  {/* Hit target larger than the mark. */}
-                  <circle cx={x} cy={y} r={12} className="fill-transparent" />
+                  {/* Hit target larger than the mark, never over another's. */}
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={reach[index]}
+                    className="fill-transparent"
+                  />
                   {isHighlight ? (
                     <circle
                       cx={x}

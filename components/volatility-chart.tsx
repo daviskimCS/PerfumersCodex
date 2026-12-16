@@ -1,6 +1,8 @@
+import Link from 'next/link'
+
 import type { VolatilityPoint } from '@/lib/db/volatility'
 import { cn } from '@/lib/utils'
-import { niceTicks, placeLabels, scale } from '@/lib/volatility/chart'
+import { hitRadii, niceTicks, placeLabels, scale } from '@/lib/volatility/chart'
 
 /**
  * The volatility map's scatter plot: molecular weight across, computed logP
@@ -16,6 +18,10 @@ import { niceTicks, placeLabels, scale } from '@/lib/volatility/chart'
  * same links in reading order — a keyboard user should not tab through every
  * dot to reach it. Identity never rests on colour: the highlighted material
  * also gets a ring and a bold label.
+ *
+ * Every dot has a name without hovering, because touch cannot hover: a dot
+ * whose label does not fit carries a number, and the key under the chart
+ * says whose it is.
  */
 
 interface Layout {
@@ -57,6 +63,7 @@ const NARROW: Layout = {
 const DOT_R = 4.5
 const HIGHLIGHT_R = 6
 const HIGHLIGHT_RING_R = 10
+const HIT_R = 14
 
 export function VolatilityChart({
   points,
@@ -68,14 +75,14 @@ export function VolatilityChart({
 }) {
   return (
     <>
-      <ScatterSvg
+      <Scatter
         layout={WIDE}
         idPrefix="volatility-wide"
         points={points}
         highlight={highlight}
         className="hidden sm:block"
       />
-      <ScatterSvg
+      <Scatter
         layout={NARROW}
         idPrefix="volatility-narrow"
         points={points}
@@ -92,7 +99,7 @@ function formatTick(value: number): string {
   return String(Number(value.toFixed(2)))
 }
 
-function ScatterSvg({
+function Scatter({
   layout,
   idPrefix,
   points,
@@ -133,18 +140,29 @@ function ScatterSvg({
   const ordered = [...points].sort(
     (a, b) => Number(b.slug === highlight) - Number(a.slug === highlight)
   )
-  const placed = placeLabels(
-    ordered.map((point) => ({
-      x: toX(point.molecularWeight),
-      y: toY(point.logp),
-      r: point.slug === highlight ? HIGHLIGHT_RING_R : DOT_R + 2,
-      text: point.canonicalName,
-    })),
-    layout.labelFont,
-    plot
+  const dots = ordered.map((point) => ({
+    x: toX(point.molecularWeight),
+    y: toY(point.logp),
+    r: point.slug === highlight ? HIGHLIGHT_RING_R : DOT_R + 2,
+    text: point.canonicalName,
+    shortText: '0',
+  }))
+  const placed = placeLabels(dots, layout.labelFont, plot)
+  const radii = hitRadii(dots, HIT_R)
+
+  // Numbered left to right, the order a reader scans the dots in.
+  const numbered = ordered
+    .filter((_, index) => placed[index]!.short !== undefined)
+    .sort((a, b) => a.molecularWeight - b.molecularWeight)
+  const numberOf = new Map(
+    numbered.map((point, index) => [point.slug, index + 1])
   )
   const marks = ordered
-    .map((point, index) => ({ point, label: placed[index]! }))
+    .map((point, index) => ({
+      point,
+      label: placed[index]!,
+      hitRadius: radii[index]!,
+    }))
     .reverse()
 
   const titleId = `${idPrefix}-title`
@@ -164,147 +182,193 @@ function ScatterSvg({
     .join(' ')
 
   return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      role="img"
-      aria-labelledby={`${titleId} ${descId}`}
-      className={cn('h-auto w-full overflow-visible', className)}
-      style={{ maxWidth: width }}
-    >
-      {/* Single strings: React renders an SVG <title> only from one text
+    <div className={className}>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+        className="h-auto w-full overflow-visible"
+        style={{ maxWidth: width }}
+      >
+        {/* Single strings: React renders an SVG <title> only from one text
           child, not from JSX fragments. */}
-      <title id={titleId}>{title}</title>
-      <desc id={descId}>{description}</desc>
+        <title id={titleId}>{title}</title>
+        <desc id={descId}>{description}</desc>
 
-      {/* Grid: hairline, solid, recessive. */}
-      <g className="stroke-border" strokeWidth={1} shapeRendering="crispEdges">
-        {y.values.map((value) => (
-          <line
-            key={`y${value}`}
-            x1={plot.x0}
-            x2={plot.x1}
-            y1={toY(value)}
-            y2={toY(value)}
-          />
-        ))}
-        {x.values.map((value) => (
-          <line
-            key={`x${value}`}
-            x1={toX(value)}
-            x2={toX(value)}
-            y1={plot.y0}
-            y2={plot.y1}
-          />
-        ))}
-      </g>
+        {/* Grid: hairline, solid, recessive. */}
+        <g
+          className="stroke-border"
+          strokeWidth={1}
+          shapeRendering="crispEdges"
+        >
+          {y.values.map((value) => (
+            <line
+              key={`y${value}`}
+              x1={plot.x0}
+              x2={plot.x1}
+              y1={toY(value)}
+              y2={toY(value)}
+            />
+          ))}
+          {x.values.map((value) => (
+            <line
+              key={`x${value}`}
+              x1={toX(value)}
+              x2={toX(value)}
+              y1={plot.y0}
+              y2={plot.y1}
+            />
+          ))}
+        </g>
 
-      {/* Tick labels and axis titles wear text tokens, never a data colour. */}
-      <g className="fill-muted-foreground" fontSize={layout.tickFont}>
-        {y.values.map((value) => (
+        {/* Tick labels and axis titles wear text tokens, never a data colour. */}
+        <g className="fill-muted-foreground" fontSize={layout.tickFont}>
+          {y.values.map((value) => (
+            <text
+              key={`yl${value}`}
+              x={plot.x0 - 8}
+              y={toY(value)}
+              textAnchor="end"
+              dominantBaseline="middle"
+              className="tabular-nums"
+            >
+              {formatTick(value)}
+            </text>
+          ))}
+          {x.values.map((value) => (
+            <text
+              key={`xl${value}`}
+              x={toX(value)}
+              y={plot.y1 + layout.tickFont + 6}
+              textAnchor="middle"
+              className="tabular-nums"
+            >
+              {formatTick(value)}
+            </text>
+          ))}
           <text
-            key={`yl${value}`}
-            x={plot.x0 - 8}
-            y={toY(value)}
-            textAnchor="end"
-            dominantBaseline="middle"
-            className="tabular-nums"
-          >
-            {formatTick(value)}
-          </text>
-        ))}
-        {x.values.map((value) => (
-          <text
-            key={`xl${value}`}
-            x={toX(value)}
-            y={plot.y1 + layout.tickFont + 6}
+            x={(plot.x0 + plot.x1) / 2}
+            y={plot.y1 + layout.tickFont * 2 + 16}
             textAnchor="middle"
-            className="tabular-nums"
+            className="fill-foreground"
           >
-            {formatTick(value)}
+            Molecular weight (g/mol)
           </text>
-        ))}
-        <text
-          x={(plot.x0 + plot.x1) / 2}
-          y={plot.y1 + layout.tickFont * 2 + 16}
-          textAnchor="middle"
-          className="fill-foreground"
-        >
-          Molecular weight (g/mol)
-        </text>
-        <text x={plot.x0} y={height - 4} textAnchor="start">
-          {layout.hint.left}
-        </text>
-        <text x={plot.x1} y={height - 4} textAnchor="end">
-          {layout.hint.right}
-        </text>
-        <text
-          transform={`translate(${layout.tickFont + 2} ${(plot.y0 + plot.y1) / 2}) rotate(-90)`}
-          textAnchor="middle"
-          className="fill-foreground"
-        >
-          logP (computed)
-        </text>
-      </g>
-
-      {/* Points. Each is a link for pointer users; see the note above. */}
-      {marks.map(({ point, label }) => {
-        const cx = toX(point.molecularWeight)
-        const cy = toY(point.logp)
-        const isHighlight = point.slug === highlight
-        return (
-          <a
-            key={point.slug}
-            href={`/materials/${point.slug}`}
-            tabIndex={-1}
-            aria-hidden="true"
-            className="group"
+          <text x={plot.x0} y={height - 4} textAnchor="start">
+            {layout.hint.left}
+          </text>
+          <text x={plot.x1} y={height - 4} textAnchor="end">
+            {layout.hint.right}
+          </text>
+          <text
+            transform={`translate(${layout.tickFont + 2} ${(plot.y0 + plot.y1) / 2}) rotate(-90)`}
+            textAnchor="middle"
+            className="fill-foreground"
           >
-            <title>
-              {`${point.canonicalName}: ${point.molecularWeight} g/mol, logP ${point.logp}`}
-            </title>
-            {/* Hit target larger than the mark. */}
-            <circle cx={cx} cy={cy} r={12} className="fill-transparent" />
-            {isHighlight ? (
+            logP (computed)
+          </text>
+        </g>
+
+        {/* Points. Each is a link for pointer users; see the note above. */}
+        {marks.map(({ point, label, hitRadius }) => {
+          const cx = toX(point.molecularWeight)
+          const cy = toY(point.logp)
+          const isHighlight = point.slug === highlight
+          return (
+            <a
+              key={point.slug}
+              href={`/materials/${point.slug}`}
+              tabIndex={-1}
+              aria-hidden="true"
+              className="group"
+            >
+              <title>
+                {`${point.canonicalName}: ${point.molecularWeight} g/mol, logP ${point.logp}`}
+              </title>
+              {/* Larger than the mark, but never into a neighbour's half. */}
               <circle
                 cx={cx}
                 cy={cy}
-                r={HIGHLIGHT_RING_R}
-                className="fill-none stroke-brand"
-                strokeWidth={1.5}
+                r={hitRadius}
+                className="fill-transparent"
               />
-            ) : null}
-            <circle
-              cx={cx}
-              cy={cy}
-              r={isHighlight ? HIGHLIGHT_R : DOT_R}
-              className={cn(
-                'stroke-background group-hover:stroke-foreground',
-                isHighlight ? 'fill-brand' : 'fill-muted-foreground'
+              {isHighlight ? (
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={HIGHLIGHT_RING_R}
+                  className="fill-none stroke-brand"
+                  strokeWidth={1.5}
+                />
+              ) : null}
+              <circle
+                cx={cx}
+                cy={cy}
+                r={isHighlight ? HIGHLIGHT_R : DOT_R}
+                className={cn(
+                  'stroke-background group-hover:stroke-foreground',
+                  isHighlight ? 'fill-brand' : 'fill-muted-foreground'
+                )}
+                strokeWidth={2}
+              />
+              <text
+                x={label.x}
+                y={label.y}
+                textAnchor={label.anchor}
+                fontSize={layout.labelFont}
+                fontWeight={isHighlight ? 600 : undefined}
+                // A halo in the surface colour keeps a label legible where it
+                // crosses a gridline or, on hover, another point.
+                strokeWidth={4}
+                strokeLinejoin="round"
+                className={cn(
+                  'fill-foreground stroke-background [paint-order:stroke]',
+                  label.visible
+                    ? null
+                    : // Invisible text still takes a press, and this one lies
+                      // over other dots.
+                      'pointer-events-none opacity-0 transition-opacity group-hover:opacity-100'
+                )}
+              >
+                {point.canonicalName}
+              </text>
+              {label.short === undefined ? null : (
+                <text
+                  x={label.short.x}
+                  y={label.short.y}
+                  textAnchor={label.short.anchor}
+                  fontSize={layout.labelFont}
+                  strokeWidth={4}
+                  strokeLinejoin="round"
+                  className="pointer-events-none fill-foreground stroke-background transition-opacity [paint-order:stroke] group-hover:opacity-0"
+                >
+                  {numberOf.get(point.slug)}
+                </text>
               )}
-              strokeWidth={2}
-            />
-            <text
-              x={label.x}
-              y={label.y}
-              textAnchor={label.anchor}
-              fontSize={layout.labelFont}
-              fontWeight={isHighlight ? 600 : undefined}
-              // A halo in the surface colour keeps a label legible where it
-              // crosses a gridline or, on hover, another point.
-              strokeWidth={4}
-              strokeLinejoin="round"
-              className={cn(
-                'fill-foreground stroke-background [paint-order:stroke]',
-                label.visible
-                  ? null
-                  : 'opacity-0 transition-opacity group-hover:opacity-100'
-              )}
-            >
-              {point.canonicalName}
-            </text>
-          </a>
-        )
-      })}
-    </svg>
+            </a>
+          )
+        })}
+      </svg>
+      {numbered.length === 0 ? null : (
+        <ol
+          aria-label="Numbered points"
+          className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm"
+        >
+          {numbered.map((point, index) => (
+            <li key={point.slug} className="flex gap-2">
+              <span className="text-muted-foreground tabular-nums">
+                {index + 1}
+              </span>
+              <Link
+                href={`/materials/${point.slug}`}
+                className="text-brand underline underline-offset-4 hover:no-underline"
+              >
+                {point.canonicalName}
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
   )
 }

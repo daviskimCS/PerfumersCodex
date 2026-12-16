@@ -29,7 +29,8 @@ import { OnThisPage } from '@/components/on-this-page'
  *   hero, families        app/materials/[slug]/page.tsx; families carry no
  *                         source (docs/data-strategy.md, "Olfactive" layer)
  *   names and identifiers components/material/identity.tsx
- *   olfactive             components/material/olfactive-panel.tsx
+ *   olfactive             components/material/olfactive-panel.tsx,
+ *                         components/material/cited-odors.tsx, scent-bands.tsx
  *   IFRA, GHS             components/material/safety-panel.tsx; one row per
  *                         IFRA code (5A, 10B, 12): data repo DATA-DECISIONS
  *                         D19 and usage-categories.SOURCE.md
@@ -196,6 +197,20 @@ export default function AboutPage() {
               experience. Read it as one perfumer’s impression, not a
               measurement: noses differ, and a material can smell quite
               different at different dilutions and in different company.
+            </p>
+            <p>
+              <strong>“What sources say”</strong> is separate from that
+              description. It quotes the odor words published sources use:
+              producers, sellers and The Good Scents Company. Each line keeps
+              its source’s own words, names the page it was read from and cites
+              it. A producer’s line describes its own product, which may be sold
+              under another name than the one at the top of the page.
+            </p>
+            <p>
+              The <strong>colored bands</strong> under a material’s name collect
+              those words. A wider band (a taller one on a phone) means more of
+              the sources use that word, not that the smell is stronger. The
+              colors only tell the words apart.
             </p>
           </LegalSection>
 
@@ -429,7 +444,9 @@ export default function AboutPage() {
               <li>
                 <strong>Search</strong> (the search box, or Cmd-K / Ctrl-K)
                 matches names, trade names and other synonyms, and forgives
-                small typos. A CAS number goes straight to its material.
+                small typos. A CAS number goes straight to its material. A
+                family, such as “woody”, or a word the sources use for a smell,
+                such as “marine”, lists the materials it fits.
               </li>
               <li>
                 <Link href="/materials" className={LEGAL_LINK_CLASSNAME}>

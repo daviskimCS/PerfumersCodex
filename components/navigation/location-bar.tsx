@@ -31,6 +31,12 @@ export function LocationBar() {
     () => undefined
   )
 
+  const previous = useSyncExternalStore(
+    subscribeToHistory,
+    previousPage,
+    () => null
+  )
+
   if (pathname === '/') return null
 
   const { parents, current } = trailFor(pathname, named)
@@ -58,7 +64,14 @@ export function LocationBar() {
           </ol>
         </nav>
 
-        <PreviousPageLink />
+        {previous === null ? null : (
+          <nav
+            aria-label="Previous page"
+            className="min-w-0 shrink-0 sm:max-w-[45%]"
+          >
+            <PreviousPageLink previous={previous} />
+          </nav>
+        )}
       </div>
     </div>
   )
@@ -73,14 +86,7 @@ const LINK_CLASSNAME =
  * also restores the scroll position. Below `sm` it shows only "Back"; the
  * full name stays its accessible name.
  */
-function PreviousPageLink() {
-  const previous = useSyncExternalStore(
-    subscribeToHistory,
-    previousPage,
-    () => null
-  )
-  if (previous === null) return null
-
+function PreviousPageLink({ previous }: { previous: PreviousPage }) {
   const onClick = (event: MouseEvent) => {
     if (
       event.button !== 0 ||
@@ -100,7 +106,7 @@ function PreviousPageLink() {
       href={previous.href}
       prefetch={false}
       onClick={onClick}
-      className={`flex min-w-0 shrink-0 items-center gap-1.5 text-muted-foreground sm:max-w-[45%] ${LINK_CLASSNAME}`}
+      className={`flex min-w-0 items-center gap-1.5 text-muted-foreground ${LINK_CLASSNAME}`}
     >
       <ArrowLeft aria-hidden="true" className="size-4 shrink-0" />
       <span className="truncate">

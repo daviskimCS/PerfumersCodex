@@ -54,8 +54,8 @@ export default function TermsPage() {
           formulate.
         </p>
         <p>
-          That line sits at the foot of every material’s safety panel, and it
-          is the whole of the site’s posture. Concretely:
+          That line sits at the foot of every material’s safety panel, and it is
+          the whole of the site’s posture. Concretely:
         </p>
         <LegalList>
           <li>
@@ -77,14 +77,14 @@ export default function TermsPage() {
           <li>
             Predicted odour descriptors are model output. They appear only
             inside a module labelled as experimental, they are stamped with the
-            model that produced them, and they are not editorial content. Do
-            not read them as findings.
+            model that produced them, and they are not editorial content. Do not
+            read them as findings.
           </li>
           <li>
             Computed values — logP, similarity, structural class — are
             recomputations from a structure, stamped with the software version
-            that produced them. They are not cited facts and no one has
-            measured them.
+            that produced them. They are not cited facts and no one has measured
+            them.
           </li>
         </LegalList>
         <p>
@@ -123,9 +123,8 @@ export default function TermsPage() {
           >
             CC BY-SA 4.0
           </a>
-          . You may use it, including commercially, on two conditions:
-          attribute it, and license any derivative dataset under the same
-          terms.
+          . You may use it, including commercially, on two conditions: attribute
+          it, and license any derivative dataset under the same terms.
         </p>
         <p>The attribution I ask for is:</p>
         <blockquote className="border-l-2 border-brand-muted pl-4 text-muted-foreground">
@@ -133,9 +132,9 @@ export default function TermsPage() {
           licensed CC BY-SA 4.0.
         </blockquote>
         <p>
-          If you want the dataset in bulk, ask me rather than scraping the
-          site. It is licensed for you to have; a copy is easier for both of
-          us than thousands of requests.
+          If you want the dataset in bulk, ask me rather than scraping the site.
+          It is licensed for you to have; a copy is easier for both of us than
+          thousands of requests.
         </p>
       </LegalSection>
 
@@ -158,8 +157,8 @@ export default function TermsPage() {
           relicensed. The lines quoted under “What sources say” on a material
           page are their authors’ words, quoted and cited; they are not mine to
           license. And any third-party dataset used to train the experimental
-          odour model keeps its own licence: it is not part of the material
-          data and is not released under CC BY-SA.
+          odour model keeps its own licence: it is not part of the material data
+          and is not released under CC BY-SA.
         </p>
       </LegalSection>
 
@@ -191,8 +190,8 @@ export default function TermsPage() {
             .
           </li>
           <li>
-            The “View in 3D” model on material pages is drawn by 3Dmol.js, ©
-            the University of Pittsburgh and contributors, under the{' '}
+            The “View in 3D” model on material pages is drawn by 3Dmol.js, © the
+            University of Pittsburgh and contributors, under the{' '}
             <a
               href="/licenses/3dmol-js.txt"
               rel="license"
@@ -252,26 +251,31 @@ export default function TermsPage() {
             <Link href="/account" className={LEGAL_LINK_CLASSNAME}>
               account page
             </Link>
-            . It is immediate and permanent, and it takes your saved materials
-            and notes with it. The same page lets you download everything the
-            account holds first.
+            . It cannot be undone, and it takes your saved materials and notes
+            with it at once. Encrypted backups and the sign-in log drop what is
+            left within 30 days, as the{' '}
+            <Link href="/privacy#retention" className={LEGAL_LINK_CLASSNAME}>
+              privacy page
+            </Link>{' '}
+            explains. The same page lets you download everything the account
+            holds first.
           </li>
           <li>
-            I may suspend or remove an account being used to attack the site,
-            to reach other people’s data, or to do something plainly unlawful.
+            I may suspend or remove an account being used to attack the site, to
+            reach other people’s data, or to do something plainly unlawful.
           </li>
         </LegalList>
       </LegalSection>
 
       <LegalSection id="use" heading="Using the site">
         <p>
-          Read it, cite it, build on it, teach from it. The things not to do
-          are the obvious ones:
+          Read it, cite it, build on it, teach from it. The things not to do are
+          the obvious ones:
         </p>
         <LegalList>
           <li>
-            Don’t attack the site, probe it for holes, or try to reach data
-            that is not yours — other people’s notes especially.
+            Don’t attack the site, probe it for holes, or try to reach data that
+            is not yours — other people’s notes especially.
           </li>
           <li>
             Don’t hammer it with automated traffic. Requesting it faster than a
@@ -283,9 +287,9 @@ export default function TermsPage() {
             as regulatory clearance for a product.
           </li>
           <li>
-            Notes are a scratchpad, not a records system. Don’t keep anything
-            in them that you cannot afford to lose, and don’t put other
-            people’s personal information in them.
+            Notes are a scratchpad, not a records system. Don’t keep anything in
+            them that you cannot afford to lose, and don’t put other people’s
+            personal information in them.
           </li>
         </LegalList>
       </LegalSection>
@@ -293,15 +297,15 @@ export default function TermsPage() {
       <LegalSection id="corrections" heading="Corrections">
         <p>
           Editorial control rests with me: I review every entry and I decide
-          what goes in. That is what keeps the citation standard consistent,
-          and it is the project’s whole point of difference.
+          what goes in. That is what keeps the citation standard consistent, and
+          it is the project’s whole point of difference.
         </p>
         <p>
           Corrections are genuinely welcome, and an error with a source behind
-          it will be fixed. A form for submitting them is planned but not
-          built yet, so for now the route is email. If you send a correction,
-          you are confirming it is yours to send, and you are letting me
-          publish it under the data licence above.
+          it will be fixed. A form for submitting them is planned but not built
+          yet, so for now the route is email. If you send a correction, you are
+          confirming it is yours to send, and you are letting me publish it
+          under the data licence above.
         </p>
       </LegalSection>
 
@@ -309,8 +313,8 @@ export default function TermsPage() {
         <p>
           The site is provided as it is, free, with no warranty of any kind —
           not of accuracy, completeness, currency, availability or fitness for
-          any purpose. Entries can be wrong. Sources can be superseded. The
-          site can be down, and it can lose data.
+          any purpose. Entries can be wrong. Sources can be superseded. The site
+          can be down, and it can lose data.
         </p>
         <p>
           Independent verification is not a formality here. It is the correct
@@ -325,11 +329,11 @@ export default function TermsPage() {
       >
         <p>
           To the fullest extent the law allows, I am not liable for any loss or
-          damage arising from your use of this site or your reliance on
-          anything in it — including any formulation, purchase, regulatory or
-          commercial decision you take on the strength of it. Where liability
-          cannot be excluded, it is limited to the amount you have paid to use
-          the site, which is nothing.
+          damage arising from your use of this site or your reliance on anything
+          in it — including any formulation, purchase, regulatory or commercial
+          decision you take on the strength of it. Where liability cannot be
+          excluded, it is limited to the amount you have paid to use the site,
+          which is nothing.
         </p>
         <p>
           Nothing here tries to exclude liability that cannot lawfully be
@@ -344,14 +348,14 @@ export default function TermsPage() {
         label="Changes"
       >
         <p>
-          This is a free project maintained by one person in his own time. I
-          may change, move, restrict or withdraw the site or any part of it at
-          any time, without notice, and I am not obliged to keep it running.
+          This is a free project maintained by one person in his own time. I may
+          change, move, restrict or withdraw the site or any part of it at any
+          time, without notice, and I am not obliged to keep it running.
         </p>
         <p>
           If these terms change, the date at the top of this page changes with
-          them. The data and code licences are perpetual and are not affected
-          by any of this — anything already released under them stays released.
+          them. The data and code licences are perpetual and are not affected by
+          any of this — anything already released under them stays released.
         </p>
       </LegalSection>
 

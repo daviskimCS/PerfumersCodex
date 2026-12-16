@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { FileQuestionMark } from 'lucide-react'
 
@@ -11,6 +12,8 @@ import { Button } from '@/components/ui/button'
 //
 // No <main> here on purpose: this renders inside the root layout, which owns
 // the main content region. Two <main> landmarks would be an accessibility bug.
+export const metadata: Metadata = { title: 'Page not found' }
+
 export default function NotFound() {
   return (
     <div className="flex flex-1 items-center justify-center px-gutter py-section md:px-gutter-lg">

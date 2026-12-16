@@ -118,7 +118,8 @@ export default async function VolatilityPage({
             />
             <figcaption className="mt-4 max-w-measure text-sm text-muted-foreground">
               {points.length} {points.length === 1 ? 'material' : 'materials'}{' '}
-              plotted. Select a point to open its page.
+              plotted. Select a point to open its page, or use the table below,
+              which lists them all.
               {notPlotted > 0 ? (
                 <>
                   {' '}

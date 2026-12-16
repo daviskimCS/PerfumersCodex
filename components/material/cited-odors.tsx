@@ -41,11 +41,12 @@ export function CitedOdorsPanel({
         <div className="space-y-2">
           <p>
             Each line below is one published source&apos;s own odor description,
-            quoted word for word and cited, with capitals set in lower case so
-            they all read alike: a producer&apos;s or seller&apos;s page, The
-            Good Scents Company&apos;s odor description, or a register that
-            names who wrote it. Pages that only relay other houses&apos;
-            descriptions are left out.
+            in its exact words and cited, sometimes only the part that names the
+            smell, with capitals set in lower case so they all read alike: a
+            producer&apos;s or seller&apos;s page, The Good Scents
+            Company&apos;s odor description, or a register that names who wrote
+            it. Pages that only relay other houses&apos; descriptions are left
+            out.
           </p>
           <p>
             The bands at the top of the page combine them: each word once, with
@@ -74,7 +75,7 @@ export function CitedOdorsPanel({
       ) : (
         <>
           <p className="max-w-measure text-sm text-muted-foreground">
-            In the sources&apos; own words. Not the maker&apos;s description.
+            In the sources&apos; own words, not this site&apos;s description.
           </p>
 
           <div className="mt-4">
@@ -101,6 +102,7 @@ export function CitedOdorsPanel({
                         )}
                       </q>
                       <Cite sources={sources} sourceId={line.sourceId} />
+                      <SourceTitle sources={sources} sourceId={line.sourceId} />
                       {line.context !== null ? (
                         <span className="block text-sm text-muted-foreground">
                           {line.context}
@@ -124,5 +126,25 @@ export function CitedOdorsPanel({
         </>
       )}
     </PanelSection>
+  )
+}
+
+/**
+ * The title of the page a line was read from, which names the product it
+ * describes. The same molecule is sold under several names, and a company's
+ * line is about its own: without this, dsm-firmenich's words for Dersantol
+ * read as its words for Sandalore, which is Givaudan's.
+ */
+function SourceTitle({
+  sources,
+  sourceId,
+}: {
+  sources: Citation[]
+  sourceId: string
+}) {
+  const title = sources.find((source) => source.id === sourceId)?.title
+  if (title === undefined) return null
+  return (
+    <span className="block text-sm text-muted-foreground">On: {title}</span>
   )
 }

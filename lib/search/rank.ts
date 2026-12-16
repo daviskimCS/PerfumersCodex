@@ -1,5 +1,5 @@
-import type { MatchTier, SearchResult } from '@/lib/types'
-import type { SearchCandidate } from '@/lib/search/types'
+import type { MatchTier } from '@/lib/types'
+import type { ExplainedSearchResult, SearchCandidate } from '@/lib/search/types'
 import {
   MIN_PREFIX_KEY_LENGTH,
   nameKey,
@@ -41,7 +41,7 @@ interface ScoredCandidate {
 export function rankCandidates(
   candidates: SearchCandidate[],
   normalizedQuery: string
-): SearchResult[] {
+): ExplainedSearchResult[] {
   // An empty query has no evidence to match against. The guard also closes the
   // `''.startsWith` trap: every string is prefixed by the empty string, so
   // without this an empty query would return the entire corpus as tier 3.
@@ -67,7 +67,7 @@ export function rankCandidates(
   // Dedupe to the best tier per material. The sort already put the strongest
   // evidence for each material first, so first-one-wins is the best one.
   const seen = new Set<string>()
-  const results: SearchResult[] = []
+  const results: ExplainedSearchResult[] = []
   for (const entry of scored) {
     if (seen.has(entry.candidate.id)) continue
     seen.add(entry.candidate.id)
@@ -100,8 +100,13 @@ function assignTier(
   if (prefixStrength(candidate, normalizedQuery) > 0) return 3
   if (candidate.trigramSimilarity >= TRIGRAM_THRESHOLD) return 3
 
-  // Rule 4 — the remainder: matched the weighted tsvector.
+  // Rule 4 — the remainder: the weighted tsvector, the family's name, or a
+  // word a cited source uses for the smell. No name matched, so all of these
+  // stay below every name.
   if (candidate.tsRank > 0) return 4
+  if (candidate.familyMatch !== null || candidate.citedOdorMatch !== null) {
+    return 4
+  }
 
   return null
 }
@@ -127,7 +132,13 @@ function scoreFor(
         candidate.trigramSimilarity
       )
     case 4:
-      return candidate.tsRank
+      // The maker's own grouping, then what sources say; full-text strength
+      // (below 1) orders within each.
+      return (
+        (candidate.familyMatch !== null ? 2 : 0) +
+        (candidate.citedOdorMatch !== null ? 1 : 0) +
+        candidate.tsRank
+      )
   }
 }
 
@@ -202,7 +213,7 @@ function decidingSynonym(
 function toResult(
   entry: ScoredCandidate,
   normalizedQuery: string
-): SearchResult {
+): ExplainedSearchResult {
   const { candidate, tier } = entry
   return {
     id: candidate.id,
@@ -211,5 +222,19 @@ function toResult(
     casNumber: candidate.casNumber,
     matchTier: tier,
     matchedSynonym: decidingSynonym(entry, normalizedQuery),
+    matchedOn: tier === 4 ? reasonFor(candidate) : null,
   }
+}
+
+/** Why a tier-4 row is here, when the reason is not the maker's description. */
+function reasonFor(
+  candidate: SearchCandidate
+): ExplainedSearchResult['matchedOn'] {
+  if (candidate.familyMatch !== null) {
+    return { kind: 'family', text: candidate.familyMatch }
+  }
+  if (candidate.citedOdorMatch !== null) {
+    return { kind: 'cited-odor', text: candidate.citedOdorMatch }
+  }
+  return null
 }
