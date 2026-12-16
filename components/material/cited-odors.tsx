@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { TextQuote } from 'lucide-react'
 
 import { EmptyState } from '@/components/empty-state'
@@ -23,9 +24,12 @@ import { Field, FieldList, PanelSection } from './section'
  * does not print.
  */
 export function CitedOdorsPanel({
+  slug,
   citedOdors,
   sources,
 }: {
+  /** Only for the link to the odor map, where this material is marked. */
+  slug: string
   citedOdors: CitedOdor[]
   sources: Citation[]
 }) {
@@ -108,6 +112,15 @@ export function CitedOdorsPanel({
               ))}
             </FieldList>
           </div>
+
+          <p className="mt-4 text-sm">
+            <Link
+              href={`/odor-map?highlight=${encodeURIComponent(slug)}`}
+              className="text-brand underline underline-offset-4 hover:no-underline"
+            >
+              See which materials are described alike on the odor map
+            </Link>
+          </p>
         </>
       )}
     </PanelSection>

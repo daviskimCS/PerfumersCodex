@@ -109,7 +109,9 @@ export interface PlacedLabel {
 export function placeLabels(
   points: readonly LabelInput[],
   fontSize: number,
-  bounds: Box
+  bounds: Box,
+  /** Anything else drawn there that a label must not cover. */
+  obstacles: readonly Box[] = []
 ): PlacedLabel[] {
   const charWidth = fontSize * 0.6
   const gap = 4
@@ -123,7 +125,7 @@ export function placeLabels(
     x1: point.x + point.r,
     y1: point.y + point.r,
   }))
-  const taken: Box[] = []
+  const taken: Box[] = [...obstacles]
 
   return points.map((point, index) => {
     const width = point.text.length * charWidth

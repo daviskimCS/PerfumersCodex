@@ -64,15 +64,15 @@ validation and auth-adjacent logic. No component-render or browser tests.
 
 ## Deliberately not used
 
-| Tool                                             | Reason                                                                                                                 |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| Playwright / browser E2E                         | Solo project; the integration suite covers the server side                                                             |
-| Meilisearch, Typesense, Elasticsearch            | Postgres FTS is enough at this size                                                                                    |
-| A data cache (Redis, `cacheLife`)                | The review gate hides a changed page at once, and `db:review` runs outside Next, where it could not invalidate a cache |
-| GraphQL                                          | Server components and server actions are enough                                                                        |
-| Supabase Realtime, Storage                       | Nothing real-time; structures are drawn, not stored as images                                                          |
-| Docker, microservices                            | Vercel and a monolith are right for this                                                                               |
-| NextAuth / Auth.js                               | Supabase Auth is bundled                                                                                               |
-| Storybook                                        | No design-system consumers                                                                                             |
-| PWA, native app, i18n                            | Out of v1 scope                                                                                                        |
-| pgvector / embeddings, MCP server, UMAP odor map | Deferred; ask before starting ([cheminformatics.md](./cheminformatics.md))                                             |
+| Tool                                  | Reason                                                                                                                 |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Playwright / browser E2E              | Solo project; the integration suite covers the server side                                                             |
+| Meilisearch, Typesense, Elasticsearch | Postgres FTS is enough at this size                                                                                    |
+| A data cache (Redis, `cacheLife`)     | The review gate hides a changed page at once, and `db:review` runs outside Next, where it could not invalidate a cache |
+| GraphQL                               | Server components and server actions are enough                                                                        |
+| Supabase Realtime, Storage            | Nothing real-time; structures are drawn, not stored as images                                                          |
+| Docker, microservices                 | Vercel and a monolith are right for this                                                                               |
+| NextAuth / Auth.js                    | Supabase Auth is bundled                                                                                               |
+| Storybook                             | No design-system consumers                                                                                             |
+| PWA, native app, i18n                 | Out of v1 scope                                                                                                        |
+| pgvector / embeddings, MCP server     | Deferred; ask before starting ([cheminformatics.md](./cheminformatics.md))                                             |
