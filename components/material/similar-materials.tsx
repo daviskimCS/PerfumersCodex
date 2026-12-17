@@ -87,7 +87,7 @@ export function SimilarMaterialsModule({
         {shown.map((neighbour) => (
           <li
             key={neighbour.slug}
-            className="grid grid-cols-1 gap-x-6 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] sm:items-center"
+            className="grid grid-cols-1 gap-x-6 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] sm:items-center md:grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]"
           >
             <Link
               href={`/materials/${neighbour.slug}`}

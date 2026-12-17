@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
  * The current section is the last one whose top has passed a line a third of
  * the way down the window (never above the page's scroll-padding, where a
  * followed link puts a section's top). Past the end of the last section, in
- * the computed properties below a material page's sections, none is current.
+ * the private note below a material page's sections, none is current.
  * Over the last stretch of the page the line eases down to the bottom of the
  * window, reaching it as the page ends. Short closing sections (Governing
  * law and Contact on /terms) could otherwise never climb to it, and would
