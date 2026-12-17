@@ -211,7 +211,8 @@ export default function AboutPage() {
               The <strong>colored bands</strong> under a material’s name collect
               those words. A wider band (a taller one on a phone) means more of
               the sources use that word, not that the smell is stronger. The
-              colors only tell the words apart.
+              colors only tell the words apart. Choose a word to see every
+              material whose sources use it.
             </p>
           </LegalSection>
 
