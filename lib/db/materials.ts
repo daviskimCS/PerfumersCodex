@@ -370,6 +370,21 @@ export async function listMaterialsByIds(
 }
 
 /**
+ * Every published material's slug and name, by name: the choices of /compare's
+ * pickers. Unpaginated on purpose, because a picker that stopped at one page
+ * of names would hide the rest without saying so.
+ */
+export async function listMaterialNames(): Promise<
+  Pick<MaterialSummary, 'slug' | 'canonicalName'>[]
+> {
+  return db
+    .select({ slug: materials.slug, canonicalName: materials.canonicalName })
+    .from(materials)
+    .where(materialIsPublished())
+    .orderBy(asc(materials.canonicalName), asc(materials.slug))
+}
+
+/**
  * The stored structure drawings for a known set of ids, keyed by material
  * id, for list-card thumbnails where the ids come from elsewhere (`/saved`,
  * whose ids are the reader's bookmarks). Run it beside `listMaterialsByIds`,

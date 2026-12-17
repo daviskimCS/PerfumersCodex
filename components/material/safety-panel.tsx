@@ -438,11 +438,18 @@ export function SafetyPanel({
         )}
       </PanelSection>
 
-      <p className="mt-10 max-w-measure text-sm text-muted-foreground">
-        This page is a reference, not a regulatory authority. Check the current
-        IFRA standard and the supplier&apos;s safety data sheet before you
-        formulate.
-      </p>
+      <ReferenceOnly className="mt-10" />
     </div>
+  )
+}
+
+/** How every safety section ends, and /compare's bench rows with them. */
+export function ReferenceOnly({ className }: { className?: string }) {
+  return (
+    <p className={cn('max-w-measure text-sm text-muted-foreground', className)}>
+      This page is a reference, not a regulatory authority. Check the current
+      IFRA standard and the supplier&apos;s safety data sheet before you
+      formulate.
+    </p>
   )
 }
