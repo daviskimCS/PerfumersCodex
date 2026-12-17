@@ -238,8 +238,9 @@ export default function AboutPage() {
               The table has one row for each category or subcategory, under the
               code IFRA prints in the Standard, with IFRA’s description of the
               products it covers. Use the row for the product you are actually
-              making. Category 4 is highlighted because it is the row most
-              readers look for first.
+              making. The highlighted row is the one for the product category
+              you choose above the table. Until you choose one, it is Category
+              4, fine fragrance.
             </p>
             <p>
               <strong>The limit</strong> is the highest share of the material
