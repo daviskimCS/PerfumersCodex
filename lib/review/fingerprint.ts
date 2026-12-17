@@ -10,7 +10,7 @@ import type { MaterialDetail } from '@/lib/types'
  * `loadMaterialForReview` (lib/db/materials.ts): identity, synonyms, family
  * and class NAMES, IFRA limits with their category NAMES, absences, hazards
  * with their statement TEXT, olfactive description, what sources say it
- * smells like (cited odours), guidance, landmark uses, computed properties,
+ * smells like (cited odours), origin and constituents, guidance, landmark uses, computed properties,
  * predictions and the full citation rows. Shared rows are hashed as resolved, so a family
  * rename, an IFRA category rename, a hazard-text edit, a reclassification,
  * or another material's file overwriting a shared source all change the
@@ -44,6 +44,10 @@ export function materialFingerprint(detail: MaterialDetail): string {
   // that has a conformer hashes it like any other field. `citedOdors`
   // (migration 0015) works the same way: no lines, no change; the seed that
   // adds lines to a published material hides it until it is reviewed again.
+  // `origin` and `constituents` (migration 0016) follow the same rule. A
+  // constituent's `slug` is left out for the reason `similar` is: it is a
+  // link to a page that passes this gate on its own, and publishing or
+  // seeding that page must not hide this one.
   const digest = createHash('sha256')
     .update(
       stableStringify({
@@ -51,6 +55,10 @@ export function materialFingerprint(detail: MaterialDetail): string {
         similar: undefined,
         conformer: detail.conformer ?? undefined,
         citedOdors: detail.citedOdors?.length ? detail.citedOdors : undefined,
+        origin: detail.origin?.length ? detail.origin : undefined,
+        constituents: detail.constituents?.length
+          ? detail.constituents.map((row) => ({ ...row, slug: undefined }))
+          : undefined,
       })
     )
     .digest('hex')

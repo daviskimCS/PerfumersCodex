@@ -140,10 +140,14 @@ describe('a visitor who is not signed in', () => {
   it('cannot read the editorial tables or the search view through the Data API', async () => {
     // RLS with no policies (editorial tables) and the 0007 revoke (the view).
     expect((await anon().from('materials').select('id')).data).toEqual([])
-    // The newest editorial table (migration 0015), under the same rule.
-    expect(
-      (await anon().from('material_cited_odors').select('id')).data
-    ).toEqual([])
+    // The newest editorial tables (migrations 0015, 0016), same rule.
+    for (const table of [
+      'material_cited_odors',
+      'material_origin_steps',
+      'material_constituents',
+    ]) {
+      expect((await anon().from(table).select('material_id')).data).toEqual([])
+    }
     const view = await anon().from('material_search_view').select('slug')
     expect(view.error?.code).toBe('42501')
   })
