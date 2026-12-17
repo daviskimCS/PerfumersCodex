@@ -14,7 +14,8 @@
  * stands by itself, so a new one is never joined by accident. Write words in
  * lower case. The first on each line is the one `lib/odor-colors.ts` colors;
  * which form a band prints depends on the material's sources
- * (`combineCitedOdors`).
+ * (`combineCitedOdors`). The odor map and `/materials?word=` read the list
+ * too, so a line added here also brings materials together there.
  */
 export const WORD_FORMS: readonly (readonly string[])[] = [
   // Citrus, flowers, fruit

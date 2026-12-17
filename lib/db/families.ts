@@ -1,13 +1,9 @@
-import { and, asc, count, eq, gt, inArray, type SQL } from 'drizzle-orm'
+import { and, asc, count, eq, gt, type SQL } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 
-import {
-  families,
-  materialChemicalClasses,
-  materialFamilies,
-  materials,
-} from '@/db/schema'
+import { families, materialFamilies, materials } from '@/db/schema'
 import { db } from '@/lib/db'
+import { materialMatches, type MaterialFilter } from '@/lib/db/filters'
 import { materialIsPublished } from '@/lib/db/published'
 import type { FamilySummary } from '@/lib/types'
 
@@ -80,24 +76,13 @@ function selectFamilies(where: SQL | undefined, counted?: SQL) {
  * family" nav both want. `parentSlug` carries the hierarchy for any caller
  * that wants to show it.
  *
- * With `classSlug`, only materials in that structural class are counted, so a
- * filter row's number is what choosing the family will list.
+ * With a filter, only the materials it matches are counted, so a filter row's
+ * number is what choosing the family will list.
  */
-export async function listFamilies({
-  classSlug = null,
-}: { classSlug?: string | null } = {}): Promise<FamilySummary[]> {
-  return selectFamilies(
-    undefined,
-    classSlug === null
-      ? undefined
-      : inArray(
-          materials.id,
-          db
-            .select({ materialId: materialChemicalClasses.materialId })
-            .from(materialChemicalClasses)
-            .where(eq(materialChemicalClasses.classSlug, classSlug))
-        )
-  )
+export async function listFamilies(
+  filter: Omit<MaterialFilter, 'familySlug'> = {}
+): Promise<FamilySummary[]> {
+  return selectFamilies(undefined, materialMatches(filter))
 }
 
 /**

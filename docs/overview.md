@@ -43,7 +43,8 @@ What sets this one apart:
 | Search: names, synonyms, trade names, IUPAC, CAS short-circuit, typo tolerance         | Built                                                               |
 | Material pages: identity, safety (IFRA, GHS), olfactive, usage, landmark uses, sources | Built                                                               |
 | The limit for the reader's own IFRA category, and what it allows in a concentrate      | Built; the choice stays in the browser                              |
-| Browse by olfactive family and by structural class                                     | Built                                                               |
+| Browse by odor word, olfactive family and structural class (`/materials`)              | Built; the words are the sources' own                               |
+| Materials in order of IFRA limit for one product category (`/materials?sort=limit`)    | Built; one without a percentage goes in a labelled group            |
 | 2D structures, similar materials, computed properties                                  | Built                                                               |
 | Class highlights on the 2D drawing; View in 3D (conformer computed at seed time)       | Built                                                               |
 | Arbitrary SMARTS search (`/structure`)                                                 | Built                                                               |

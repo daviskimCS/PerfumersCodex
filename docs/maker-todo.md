@@ -27,7 +27,8 @@ checklist; this file holds what the code depends on.
   word the list does not know shows as grey, so add new ones after a seed.
 - **Check which words share a band.** `lib/odor-words.ts` lists the forms of
   one word that are combined, such as musk/musky. Anything not listed stays
-  apart; add or split a line as you see fit.
+  apart; add or split a line as you see fit. The same list decides which
+  materials `/materials?word=` shows together.
 - **Choose landmark uses.** None is recorded yet. The steps are in
   [data-strategy.md](./data-strategy.md#adding-a-landmark-use). Adding one to a
   public page hides it until you publish it again, so add them in the same
