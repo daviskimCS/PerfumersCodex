@@ -19,13 +19,12 @@
  * `--flags` typed without a separating `--`, which once turned a revoke into
  * a publish.
  *
- * Operator tool: it imports the Drizzle client and review operations from
- * lib/db, like the seed.
+ * Operator tool: it calls lib/db directly, like the seed.
  */
 import { config as loadEnvFile } from 'dotenv'
 
 import { combineCitedOdors } from '@/lib/cited-odors'
-import { db } from '@/lib/db'
+import { closeConnections } from '@/lib/db'
 import {
   assertReviewGateMigrated,
   listReviewStatus,
@@ -233,23 +232,12 @@ function printDetail(detail: MaterialDetail, unpublished: Set<string>): void {
   console.log(lines.join('\n'))
 }
 
-let connectionOpened = false
-
-async function closeConnection(): Promise<void> {
-  if (!connectionOpened) return
-  // Same reach as scripts/seed.ts: without ending the pool the process hangs.
-  const client = (db as unknown as { $client?: { end?: () => Promise<void> } })
-    .$client
-  if (client && typeof client.end === 'function') await client.end()
-}
-
 async function main(): Promise<void> {
   const command = parseReviewArgs(process.argv.slice(2), process.env)
   // tsx is not Next.js: load .env.local the same way the seed does.
   loadEnvFile({ path: '.env.local', quiet: true })
   loadEnvFile({ quiet: true })
 
-  connectionOpened = true
   await assertReviewGateMigrated()
 
   switch (command.verb) {
@@ -297,7 +285,7 @@ async function main(): Promise<void> {
 }
 
 main()
-  .then(closeConnection)
+  .then(closeConnections)
   .catch(async (error: unknown) => {
     if (error instanceof ReviewUsageError || error instanceof ReviewError) {
       console.error(`review: ${error.message}`)
@@ -305,7 +293,7 @@ main()
       console.error(error)
     }
     process.exitCode = 1
-    await closeConnection()
+    await closeConnections()
   })
 
 /** The atom count from a V2000 molfile's counts line (line 4). */

@@ -141,7 +141,7 @@ import {
   sources,
   usageCategories,
 } from '@/db/schema'
-import { db } from '@/lib/db'
+import { closeConnections, db } from '@/lib/db'
 import {
   assertReviewGateMigrated,
   refreshFingerprints,
@@ -1079,18 +1079,6 @@ async function writeSimilarity(
  * Run
  * ---------------------------------------------------------------------- */
 
-let connectionOpened = false
-
-async function closeConnection(): Promise<void> {
-  if (!connectionOpened) return
-  // `$client` is added by drizzle()'s return type, not by PostgresJsDatabase,
-  // so lib/db's exported type does not carry it. Reached for defensively:
-  // without ending the pool the process hangs after the last query.
-  const client = (db as unknown as { $client?: { end?: () => Promise<void> } })
-    .$client
-  if (client && typeof client.end === 'function') await client.end()
-}
-
 async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2))
   const startedAt = Date.now()
@@ -1206,7 +1194,6 @@ async function main(): Promise<void> {
     )
   }
 
-  connectionOpened = true
   // Before any write: a database without the review gate's columns would
   // otherwise take the reference-table writes and then fail mid-run.
   await assertReviewGateMigrated()
@@ -1323,7 +1310,7 @@ async function main(): Promise<void> {
 }
 
 main()
-  .then(closeConnection)
+  .then(closeConnections)
   .catch(async (error: unknown) => {
     if (error instanceof SeedAbort || error instanceof ReviewError) {
       console.error(`seed: ${error.message}`)
@@ -1331,5 +1318,5 @@ main()
       console.error(error)
     }
     process.exitCode = 1
-    await closeConnection()
+    await closeConnections()
   })
