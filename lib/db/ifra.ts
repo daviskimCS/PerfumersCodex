@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray } from 'drizzle-orm'
 
 import {
   materialIfraAbsences,
@@ -8,21 +8,40 @@ import {
   usageCategories,
 } from '@/db/schema'
 import { db } from '@/lib/db'
+import { materialMatches, type MaterialFilter } from '@/lib/db/filters'
+import {
+  DEFAULT_PAGE_SIZE,
+  listMaterialsByIds,
+  listStructureThumbnails,
+  type MaterialList,
+} from '@/lib/db/materials'
 import { materialIsPublished } from '@/lib/db/published'
 import {
   amendmentNumber,
   type Amendment,
   type IfraRecord,
 } from '@/lib/ifra/changes'
-import type { Citation, MaterialDetail } from '@/lib/types'
+import {
+  orderByLimit,
+  pageOfGroups,
+  type LimitGroup,
+} from '@/lib/ifra/limit-order'
+import { FINE_FRAGRANCE_CATEGORY } from '@/lib/ifra/product'
+import type {
+  Citation,
+  MaterialDetail,
+  MaterialSummary,
+  UsageLimit,
+} from '@/lib/types'
 
 /**
- * The IFRA amendments page's one read (`app/ifra/page.tsx`).
+ * IFRA rows read across materials: the amendments page (`app/ifra/page.tsx`)
+ * and the materials index sorted by limit (`app/materials/page.tsx`).
  *
- * Like the volatility map, it shows only values that are already part of
+ * Like the volatility map, both show only values that are already part of
  * each material's reviewed record (`usageLimits`, `ifraAbsences` and their
- * sources are all in `MaterialDetail`), and only for published materials. It
- * must never be embedded on a material page, where it would show other
+ * sources are all in `MaterialDetail`), and only for published materials.
+ * Neither may be embedded on a material page, where it would show other
  * materials' data outside that page's fingerprint.
  */
 
@@ -32,16 +51,14 @@ export type IfraMaterial = Pick<
 > &
   IfraRecord
 
-export interface IfraOverview {
-  /** Every amendment a published material has a row for, newest first. */
-  amendments: Amendment[]
-  /** Every published material, by name, with or without IFRA rows. */
-  materials: IfraMaterial[]
-  /** Every source the rows cite, by id. */
-  sources: Map<string, Citation>
-}
-
-export async function getIfraOverview(): Promise<IfraOverview> {
+/**
+ * Every published material the filter matches, by name, with its dated IFRA
+ * rows, or with none.
+ */
+async function listIfraMaterials(
+  filter: MaterialFilter = {}
+): Promise<IfraMaterial[]> {
+  const shown = and(materialIsPublished(), materialMatches(filter))
   const [materialRows, limitRows, absenceRows] = await Promise.all([
     db
       .select({
@@ -50,8 +67,8 @@ export async function getIfraOverview(): Promise<IfraOverview> {
         canonicalName: materials.canonicalName,
       })
       .from(materials)
-      .where(materialIsPublished())
-      .orderBy(asc(materials.canonicalName)),
+      .where(shown)
+      .orderBy(asc(materials.canonicalName), asc(materials.slug)),
     db
       .select({
         limit: materialUsageLimits,
@@ -63,13 +80,13 @@ export async function getIfraOverview(): Promise<IfraOverview> {
         usageCategories,
         eq(materialUsageLimits.categoryId, usageCategories.id)
       )
-      .where(materialIsPublished())
+      .where(shown)
       .orderBy(asc(usageCategories.sortOrder)),
     db
       .select({ absence: materialIfraAbsences })
       .from(materialIfraAbsences)
       .innerJoin(materials, eq(materialIfraAbsences.materialId, materials.id))
-      .where(materialIsPublished()),
+      .where(shown),
   ])
 
   const byId = new Map<string, IfraMaterial>(
@@ -78,10 +95,7 @@ export async function getIfraOverview(): Promise<IfraOverview> {
       { ...row, usageLimits: [], ifraAbsences: [] },
     ])
   )
-  const sourceIds = new Set<string>()
-
   for (const { limit, categoryName } of limitRows) {
-    sourceIds.add(limit.sourceId)
     byId.get(limit.materialId)?.usageLimits.push({
       categoryId: limit.categoryId,
       categoryName,
@@ -95,7 +109,6 @@ export async function getIfraOverview(): Promise<IfraOverview> {
     })
   }
   for (const { absence } of absenceRows) {
-    sourceIds.add(absence.sourceId)
     byId.get(absence.materialId)?.ifraAbsences.push({
       ifraAmendmentVersion: absence.ifraAmendmentVersion,
       verifiedAt: absence.verifiedAt.toISOString(),
@@ -103,6 +116,124 @@ export async function getIfraOverview(): Promise<IfraOverview> {
       sourceId: absence.sourceId,
     })
   }
+  return [...byId.values()]
+}
+
+/** One of IFRA's product categories, as a limit row names it. */
+export type IfraCategory = Pick<UsageLimit, 'categoryId' | 'categoryName'>
+
+/**
+ * The categories a published material has a limit for, in IFRA's own order.
+ * Not the whole reference table: until a reviewed page prints a category,
+ * nobody has checked its name.
+ */
+async function listIfraCategories(): Promise<IfraCategory[]> {
+  return db
+    .select({
+      categoryId: usageCategories.id,
+      categoryName: usageCategories.name,
+    })
+    .from(usageCategories)
+    .where(
+      inArray(
+        usageCategories.id,
+        db
+          .select({ categoryId: materialUsageLimits.categoryId })
+          .from(materialUsageLimits)
+          .innerJoin(
+            materials,
+            eq(materialUsageLimits.materialId, materials.id)
+          )
+          .where(materialIsPublished())
+      )
+    )
+    .orderBy(asc(usageCategories.sortOrder))
+}
+
+export interface MaterialsByLimit extends Pick<
+  MaterialList,
+  'total' | 'thumbnails'
+> {
+  /** The page asked for, under the groups of `lib/ifra/limit-order.ts`. */
+  groups: LimitGroup<MaterialSummary>[]
+  /** Every category there is to choose from; empty before the first limit. */
+  categories: IfraCategory[]
+  /** The one the list is ordered by, null only when there are none. */
+  category: IfraCategory | null
+}
+
+/**
+ * One page of the index ordered by IFRA limit. The rows are evidence and
+ * `orderByLimit` decides the order (docs/architecture.md D2), so every match
+ * is read and then cut to a page, which a curated corpus can afford.
+ *
+ * A category no published material has a limit for falls back to fine
+ * fragrance, as an unknown sort falls back to the name: the page always says
+ * which category it shows.
+ */
+export async function listMaterialsByLimit({
+  categoryId,
+  page,
+  ...filter
+}: MaterialFilter & {
+  categoryId: string
+  page: number
+}): Promise<MaterialsByLimit> {
+  const [records, categories] = await Promise.all([
+    listIfraMaterials(filter),
+    listIfraCategories(),
+  ])
+  const named = (id: string) =>
+    categories.find((category) => category.categoryId === id)
+  const category =
+    named(categoryId) ?? named(FINE_FRAGRANCE_CATEGORY) ?? categories[0] ?? null
+
+  const groups = pageOfGroups(
+    orderByLimit(records, category?.categoryId ?? FINE_FRAGRANCE_CATEGORY),
+    page,
+    DEFAULT_PAGE_SIZE
+  )
+  const ids = groups.flatMap(({ entries }) =>
+    entries.map(({ material }) => material.id)
+  )
+  const [summaries, thumbnails] = await Promise.all([
+    listMaterialsByIds(ids),
+    listStructureThumbnails(ids),
+  ])
+  const summaryById = new Map(summaries.map((item) => [item.id, item]))
+
+  return {
+    groups: groups.map((group) => ({
+      ...group,
+      // A material hidden between the two reads has no summary, and goes.
+      entries: group.entries.flatMap(({ material, place }) => {
+        const summary = summaryById.get(material.id)
+        return summary === undefined ? [] : [{ material: summary, place }]
+      }),
+    })),
+    total: records.length,
+    thumbnails,
+    categories,
+    category,
+  }
+}
+
+export interface IfraOverview {
+  /** Every amendment a published material has a row for, newest first. */
+  amendments: Amendment[]
+  /** Every published material, by name, with or without IFRA rows. */
+  materials: IfraMaterial[]
+  /** Every source the rows cite, by id. */
+  sources: Map<string, Citation>
+}
+
+export async function getIfraOverview(): Promise<IfraOverview> {
+  const ifraMaterials = await listIfraMaterials()
+  const sourceIds = new Set(
+    ifraMaterials.flatMap(({ usageLimits, ifraAbsences }) =>
+      [...usageLimits, ...ifraAbsences].map(({ sourceId }) => sourceId)
+    )
+  )
 
   const sourceRows =
     sourceIds.size === 0
@@ -126,10 +257,9 @@ export async function getIfraOverview(): Promise<IfraOverview> {
     ])
   )
 
-  const result = [...byId.values()]
   return {
-    amendments: amendmentsIn(result, citations),
-    materials: result,
+    amendments: amendmentsIn(ifraMaterials, citations),
+    materials: ifraMaterials,
     sources: citations,
   }
 }

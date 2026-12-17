@@ -95,7 +95,9 @@ export function labelFor(url: URL, nameOf: NameLookup): string | null {
     return query ? `results for “${query}”` : label
   }
   if (pathname === MATERIALS.href) {
-    const filtered = searchParams.get('family') || searchParams.get('class')
+    const filtered = ['word', 'family', 'class'].some((filter) =>
+      searchParams.get(filter)
+    )
     return filtered ? 'filtered materials' : label
   }
   return label

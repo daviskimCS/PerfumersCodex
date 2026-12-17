@@ -74,7 +74,9 @@ describe('labelFor', () => {
     ['/search', 'Search'],
     ['/search?q=%20musk%20', 'results for “musk”'],
     ['/materials?sort=recently-updated', 'Materials'],
+    ['/materials?sort=limit&category=4', 'Materials'],
     ['/materials?family=woody', 'filtered materials'],
+    ['/materials?word=musk', 'filtered materials'],
     ['/materials?family=', 'Materials'],
   ])('%s is called %s', (path, label) => {
     expect(labelFor(new URL(at(path)), nameOf)).toBe(label)
