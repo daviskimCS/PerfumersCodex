@@ -1,0 +1,176 @@
+import { Fragment, type ReactNode } from 'react'
+
+import { dosageRange } from '@/lib/dosage-range'
+import { ifraStanding } from '@/lib/ifra/product'
+import type { MaterialDetail } from '@/lib/types'
+
+import { BenchLimit } from './bench-limit'
+import { categoryLimits } from './category-limits'
+import { Cite, CiteAll } from './cite'
+
+/**
+ * The three things a perfumer at the bench opens a material for, in the hero
+ * under its name: the IFRA limit for their product, the use level a source
+ * gives, and the GHS codes. On a phone they used to sit four and ten screens
+ * down the page.
+ *
+ * It restates the safety and usage sections and adds nothing to them: every
+ * figure carries the citation it has below, and comes from `MaterialDetail`,
+ * so the review fingerprint covers it. The honesty rules of those sections
+ * hold here too, in less room:
+ *
+ * - "No Standard" is never left alone. Readers took that heading for "safe
+ *   at any dose" (components/material/safety-panel.tsx), so the line under
+ *   it says what was checked and what that does not mean.
+ * - "Not recorded yet" is not "none": nobody has looked.
+ * - The use level never says what it is a share of (`lib/dosage-range.ts`),
+ *   and a figure with a note says so: the note is usually where a producer's
+ *   level is told apart from an IFRA limit.
+ *
+ * The terms link to their sections, which are safe targets for an in-page
+ * link (REVEAL in app/globals.css); the GHS list inside the safety section
+ * is not, so its term is plain text.
+ *
+ * Laid out by its own width, not the screen's (`@container`): the hero's
+ * column is as narrow on a tablet as on a phone, and wide only on a desktop.
+ */
+
+/** A row: the term, then its `<dd>`s. */
+const ROW =
+  'grid grid-cols-[6.5rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5'
+
+/** The limit, the level, the codes. */
+const VALUE = 'min-w-0'
+
+/**
+ * What needs room under a value, the category picker or a sentence: the
+ * strip's whole width where the strip is narrow, the value's column where
+ * it is not.
+ */
+const DETAIL = 'col-span-2 min-w-0 @md:col-span-1 @md:col-start-2'
+
+/** A plain in-page link: `HashHistory` keeps Back working after one. */
+const LINK = 'underline underline-offset-4'
+
+export function BenchFacts({ material }: { material: MaterialDetail }) {
+  const { usageLimits, ifraAbsences, usageGuidance, hazards, sources } =
+    material
+  const standing = ifraStanding(usageLimits, ifraAbsences)
+  const range = usageGuidance === null ? null : dosageRange(usageGuidance)
+
+  return (
+    <dl className="@container mt-5 space-y-2.5 border-t border-foreground/25 pt-4 text-sm">
+      <Row term={<TermLink href="#safety">IFRA limit</TermLink>}>
+        {standing.kind === 'standard' ? (
+          <BenchLimit
+            limits={categoryLimits(standing.limits, sources)}
+            detailClassName={DETAIL}
+          />
+        ) : standing.kind === 'no-standard' ? (
+          <>
+            <dd className={VALUE}>
+              <span className="text-base font-semibold">No Standard</span>
+              <Cite
+                sources={sources}
+                sourceId={standing.absence.sourceId}
+                of="the IFRA index"
+              />
+            </dd>
+            <dd className={`${DETAIL} text-xs`}>
+              Not in IFRA&apos;s index for the{' '}
+              {standing.absence.ifraAmendmentVersion} Amendment. That does not
+              mean it is safe at any dose.
+            </dd>
+          </>
+        ) : (
+          <dd className={VALUE}>Not recorded yet</dd>
+        )}
+      </Row>
+
+      <Row term={<TermLink href="#usage">Typical use</TermLink>}>
+        {usageGuidance === null ? (
+          <dd className={VALUE}>Not recorded yet</dd>
+        ) : range === null ? (
+          // A row with notes and no range: figures that do not fit the two
+          // bounds, kept in the source's words.
+          <dd className={VALUE}>
+            <a href="#usage" className={LINK}>
+              Read the note
+            </a>
+          </dd>
+        ) : (
+          <dd className={`${VALUE} flex flex-wrap items-baseline gap-x-2`}>
+            <span>
+              <span className="text-base font-semibold">{range}</span>
+              <Cite
+                sources={sources}
+                sourceId={usageGuidance.sourceId}
+                of="the typical use"
+              />
+            </span>
+            {usageGuidance.sourceId === null ? (
+              // No citation to show: the usage section says the same.
+              <span className="text-xs">the maker&apos;s own experience</span>
+            ) : null}
+            {usageGuidance.thresholdNote ? (
+              <a href="#usage" className={`${LINK} text-xs`}>
+                Read its note
+              </a>
+            ) : null}
+          </dd>
+        )}
+      </Row>
+
+      <Row term="GHS">
+        {hazards.length === 0 ? (
+          <dd className={VALUE}>
+            None recorded. Check a current supplier SDS.
+          </dd>
+        ) : (
+          <dd className={VALUE}>
+            <span className="text-base font-semibold">
+              {hazards.map((hazard, index) => (
+                <Fragment key={hazard.code}>
+                  {index > 0 ? ' ' : null}
+                  {/* The statement shows on hover where there is a pointer;
+                      the safety section prints it for everyone. */}
+                  <abbr
+                    title={hazard.description}
+                    className="no-underline pointer-fine:underline pointer-fine:decoration-dotted pointer-fine:underline-offset-4"
+                  >
+                    {hazard.code}
+                  </abbr>
+                </Fragment>
+              ))}
+            </span>
+            <CiteAll
+              sources={sources}
+              sourceIds={hazards.map((hazard) => hazard.sourceId)}
+              of="the GHS codes"
+            />
+          </dd>
+        )}
+      </Row>
+    </dl>
+  )
+}
+
+function Row({ term, children }: { term: ReactNode; children: ReactNode }) {
+  return (
+    <div className={ROW}>
+      <dt>{term}</dt>
+      {children}
+    </div>
+  )
+}
+
+function TermLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a
+      href={href}
+      className="underline decoration-foreground/40 underline-offset-4 hover:decoration-foreground"
+    >
+      {children}
+    </a>
+  )
+}

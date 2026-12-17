@@ -30,7 +30,8 @@ import {
  *   deletion              app/account/actions.ts `deleteAccount`
  *   analytics             app/layout.tsx (<Analytics />)
  *   cookies               lib/supabase/server.ts, app/auth/callback
- *   browser storage       components/theme-toggle.tsx, lib/search/recent.ts
+ *   browser storage       components/theme-toggle.tsx, lib/search/recent.ts,
+ *                         lib/ifra/product-store.ts
  *
  * If any of those change, this page changes in the same commit. A privacy
  * policy that lags the code is worse than none — it is a promise the software
@@ -232,9 +233,9 @@ export default function PrivacyPage() {
         label="In your browser"
       >
         <p>
-          Two small conveniences live in your browser’s local storage. Neither
-          is sent to the server, and clearing your browser’s site data removes
-          both.
+          Four small conveniences live in your browser’s local storage. None of
+          them is sent to the server, and clearing your browser’s site data
+          removes them all.
         </p>
         <LegalList>
           <li>
@@ -248,6 +249,21 @@ export default function PrivacyPage() {
             — your last five searches, so the search palette can offer them back
             to you. This list stays on your device; the server never receives
             it.
+          </li>
+          <li>
+            <code className="font-mono text-sm">
+              perfumers-codex:ifra-category
+            </code>{' '}
+            — the IFRA product category you chose on a material page, so that
+            every material opens on the limit for your kind of product. Fine
+            fragrance is the default and is not stored.
+          </li>
+          <li>
+            <code className="font-mono text-sm">
+              perfumers-codex:fragrance-loads
+            </code>{' '}
+            — the fragrance percentages you typed on a material page to work out
+            a limit, one for each product category.
           </li>
         </LegalList>
       </LegalSection>
@@ -560,6 +576,11 @@ export default function PrivacyPage() {
           The date at the top of this page changes with it, and anything that
           alters what is collected or who sees it will be described here rather
           than folded in quietly.
+        </p>
+        <p>
+          <strong className="font-medium">16 December 2026:</strong> added the
+          product category and the fragrance percentages that a material page
+          can keep in your browser. Nothing new is sent to the server.
         </p>
         <p>
           <strong className="font-medium">14 December 2026:</strong> filled in

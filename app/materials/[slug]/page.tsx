@@ -3,6 +3,7 @@ import { cache, Fragment, Suspense } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
+import { BenchFacts } from '@/components/material/bench-facts'
 import { Cite } from '@/components/material/cite'
 import { CitedOdorsPanel } from '@/components/material/cited-odors'
 import {
@@ -197,6 +198,11 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
                         .join(' · ')}
                     </p>
                   ) : null}
+
+                  {/* What someone at the bench came for, before the molecule
+                      and the bands push it down the page: the IFRA limit for
+                      their product, the use level and the hazard codes. */}
+                  <BenchFacts material={material} />
 
                   {/* W5-B mounts here — the reason this hero stayed inline.
                       Its own Suspense boundary keeps the session round-trip

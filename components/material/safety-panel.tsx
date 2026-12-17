@@ -2,19 +2,24 @@ import Link from 'next/link'
 import { ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-react'
 
 import { EmptyState } from '@/components/empty-state'
+import { CategoryRow } from '@/components/ifra/category-row'
 import { LimitChanges } from '@/components/ifra/limit-changes'
+import { CATEGORY_ROW_MARK_CLASS } from '@/components/ifra/row-styles'
 import { Badge } from '@/components/ui/badge'
 import { limitHistory } from '@/lib/ifra/changes'
+import { ifraStanding } from '@/lib/ifra/product'
 import type { Citation, Hazard, IfraAbsence, UsageLimit } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
+import { categoryLimits } from './category-limits'
 import { Cite } from './cite'
 import {
   compareVersions,
   datePart,
-  FINE_FRAGRANCE_CATEGORY,
   limitPhrase,
   sharedProvenance,
 } from './format'
+import { LimitCalculator } from './limit-calculator'
 import { PanelSection } from './section'
 
 /**
@@ -38,6 +43,11 @@ import { PanelSection } from './section'
  *    amendment's complete index) is *content* with a citation — the answer a
  *    perfumer came for is "unrestricted". Only the case with no limits AND no
  *    absence is an empty state, and it means exactly "nobody has looked yet".
+ *
+ * The table follows the reader. The row for their own product category is
+ * tinted (`CategoryRow`), and above the table `LimitCalculator` states that
+ * row's limit and what it leaves room for in a concentrate. Fine fragrance
+ * until they choose (`lib/ifra/product-store.ts`).
  */
 
 /**
@@ -158,6 +168,7 @@ export function SafetyPanel({
 }) {
   const { current, revisions } = limitHistory(usageLimits)
   const shared = sharedProvenance(current)
+  const standing = ifraStanding(usageLimits, ifraAbsences)
   return (
     <div>
       <PanelSection
@@ -204,6 +215,13 @@ export function SafetyPanel({
           // limit off the screen. Shared provenance: one line above the
           // table instead, and two columns.
           <div>
+            {standing.kind === 'standard' ? (
+              // Not for a Standard that a later check found withdrawn: its
+              // table stays as history, and there is no limit to divide.
+              <LimitCalculator
+                limits={categoryLimits(standing.limits, sources)}
+              />
+            ) : null}
             {shared !== null ? (
               <p className="mb-2 font-mono text-xs text-muted-foreground">
                 {/* The amendment itself is the badge beside the heading. */}
@@ -247,25 +265,21 @@ export function SafetyPanel({
               </thead>
               <tbody>
                 {current.map((limit) => (
-                  <tr
+                  <CategoryRow
                     key={`${limit.categoryId}:${limit.ifraAmendmentVersion}`}
-                    className={
-                      limit.categoryId === FINE_FRAGRANCE_CATEGORY
-                        ? 'border-b border-border/60 bg-brand-subtle align-top'
-                        : 'border-b border-border/60 align-top'
-                    }
+                    categoryId={limit.categoryId}
                   >
-                    {/* Wraps: IFRA's category names run to 80 characters
-                        ("Products applied to the face and body using the hands
-                        (palms), primarily leave-on"), and unwrapped they pushed
-                        the limit itself off the right edge. */}
+                    {/* Wraps: IFRA's category names run past a hundred
+                        characters ("Products applied to the face and body
+                        using the hands (palms), primarily leave-on"), and
+                        unwrapped they pushed the limit itself off the right
+                        edge. */}
                     <th
                       scope="row"
-                      className={
-                        limit.categoryId === FINE_FRAGRANCE_CATEGORY
-                          ? 'w-1/2 py-3 pr-4 pl-2 font-normal shadow-[inset_3px_0_0_var(--brand)] md:w-[45%] md:pr-6'
-                          : 'w-1/2 py-3 pr-4 pl-2 font-normal md:w-[45%] md:pr-6'
-                      }
+                      className={cn(
+                        'w-1/2 py-3 pr-4 pl-2 font-normal md:w-[45%] md:pr-6',
+                        CATEGORY_ROW_MARK_CLASS
+                      )}
                     >
                       <span className="grid grid-cols-[2.5rem_minmax(0,1fr)] md:grid-cols-[2.75rem_minmax(0,1fr)]">
                         <span className="font-mono text-sm text-muted-foreground">
@@ -276,11 +290,11 @@ export function SafetyPanel({
                     </th>
                     <td className="py-3 pr-4">
                       <span
-                        className={
-                          limit.restrictionType === 'prohibition'
-                            ? 'font-medium text-destructive'
-                            : 'font-medium'
-                        }
+                        className={cn(
+                          'font-medium',
+                          limit.restrictionType === 'prohibition' &&
+                            'text-destructive'
+                        )}
                       >
                         {limitPhrase(limit)}
                       </span>
@@ -311,7 +325,7 @@ export function SafetyPanel({
                         </td>
                       </>
                     ) : null}
-                  </tr>
+                  </CategoryRow>
                 ))}
               </tbody>
             </table>
@@ -329,6 +343,7 @@ export function SafetyPanel({
                   from={from}
                   to={to}
                   sources={sources}
+                  tint="reader"
                 />
               </div>
             ))}

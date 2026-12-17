@@ -128,9 +128,8 @@ export function limitPhrase(limit: UsageLimit): string {
 }
 
 /**
- * IFRA Category 4, fine fragrance: the row most perfumers on this site look
- * up first, so it is tinted to be found at a glance. Presentation only; the
- * category codes are IFRA's own and have been stable since the 49th
- * Amendment.
+ * IFRA Category 4, fine fragrance: the category shown until a reader chooses
+ * their own, and the one /ifra summarises. Defined beside the rest of that
+ * logic and passed on here for the panels that already import it.
  */
-export const FINE_FRAGRANCE_CATEGORY = '4'
+export { FINE_FRAGRANCE_CATEGORY } from '@/lib/ifra/product'

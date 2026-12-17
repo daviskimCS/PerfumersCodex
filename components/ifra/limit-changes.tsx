@@ -5,6 +5,10 @@ import {
 } from '@/components/material/format'
 import type { LimitChange, LimitDirection } from '@/lib/ifra/changes'
 import type { Citation, UsageLimit } from '@/lib/types'
+import { cn } from '@/lib/utils'
+
+import { CategoryRow } from './category-row'
+import { CATEGORY_ROW_CLASS, CATEGORY_ROW_MARK_CLASS } from './row-styles'
 
 /**
  * One Standard against the one it replaced: the categories whose limit
@@ -14,6 +18,10 @@ import type { Citation, UsageLimit } from '@/lib/types'
  *
  * The direction is a word, never a colour alone, and it describes the number
  * ("lower limit"), not whether the change is good.
+ *
+ * One row is tinted to be found at a glance: fine fragrance on /ifra, whose
+ * summaries are all of that category, and the reader's own category on a
+ * material page, where the rest of the section follows it.
  */
 const DIRECTION_LABELS: Record<Exclude<LimitDirection, 'same'>, string> = {
   tighter: 'Stricter',
@@ -51,12 +59,15 @@ export function LimitChanges({
   from,
   to,
   sources,
+  tint = 'fine-fragrance',
 }: {
   changes: LimitChange[]
   /** The two amendments' labels: "49th", "51st". */
   from: string
   to: string
   sources: Citation[]
+  /** Which category's row is tinted. */
+  tint?: 'fine-fragrance' | 'reader'
 }) {
   const moved = changes.flatMap((change) =>
     change.direction === 'same'
@@ -98,23 +109,14 @@ export function LimitChanges({
         </thead>
         <tbody>
           {moved.map((change) => {
-            const isFine = change.categoryId === FINE_FRAGRANCE_CATEGORY
-            return (
-              <tr
-                key={change.categoryId}
-                className={
-                  isFine
-                    ? 'border-b border-border/60 bg-brand-subtle align-top'
-                    : 'border-b border-border/60 align-top'
-                }
-              >
+            const cells = (
+              <>
                 <th
                   scope="row"
-                  className={
-                    isFine
-                      ? 'w-2/5 py-3 pr-4 pl-2 font-normal shadow-[inset_3px_0_0_var(--brand)]'
-                      : 'w-2/5 py-3 pr-4 pl-2 font-normal'
-                  }
+                  className={cn(
+                    'w-2/5 py-3 pr-4 pl-2 font-normal',
+                    CATEGORY_ROW_MARK_CLASS
+                  )}
                 >
                   <span className="grid gap-x-2 sm:grid-cols-[2.5rem_minmax(0,1fr)]">
                     <span className="font-mono text-sm text-muted-foreground">
@@ -137,6 +139,22 @@ export function LimitChanges({
                 <td className="hidden py-3 text-sm whitespace-nowrap sm:table-cell">
                   {change.label}
                 </td>
+              </>
+            )
+            return tint === 'reader' ? (
+              <CategoryRow
+                key={change.categoryId}
+                categoryId={change.categoryId}
+              >
+                {cells}
+              </CategoryRow>
+            ) : (
+              <tr
+                key={change.categoryId}
+                data-picked={change.categoryId === FINE_FRAGRANCE_CATEGORY}
+                className={CATEGORY_ROW_CLASS}
+              >
+                {cells}
               </tr>
             )
           })}

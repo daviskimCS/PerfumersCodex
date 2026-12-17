@@ -18,7 +18,7 @@ fact about the system or a step with an owner.
 | Search log (query text, result count, time)                                  | `public.search_queries`                                          | App              | Not personal data: no user id, IP or session column                                                            |
 | Request logs (IP, URL, user agent)                                           | Vercel and Supabase platform logs                                | The platforms    | Platform retention (short on free plans)                                                                       |
 | Page-view counts                                                             | Vercel Web Analytics (`components/analytics.tsx`)                | Vercel           | Cookieless, no IP stored, sent without the query string                                                        |
-| Theme, recent searches                                                       | Browser `localStorage`                                           | Browser          | Never leaves the device                                                                                        |
+| Theme, recent searches, IFRA product category, fragrance percentages typed   | Browser `localStorage`                                           | Browser          | Never leaves the device                                                                                        |
 
 Not held anywhere: payment data, phone numbers, addresses, Google tokens
 (Supabase does not persist the provider token), anything from Google beyond
