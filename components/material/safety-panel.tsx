@@ -2,19 +2,24 @@ import Link from 'next/link'
 import { ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-react'
 
 import { EmptyState } from '@/components/empty-state'
+import { CategoryRow } from '@/components/ifra/category-row'
 import { LimitChanges } from '@/components/ifra/limit-changes'
+import { CATEGORY_ROW_MARK_CLASS } from '@/components/ifra/row-styles'
 import { Badge } from '@/components/ui/badge'
 import { limitHistory } from '@/lib/ifra/changes'
+import { ifraStanding } from '@/lib/ifra/product'
 import type { Citation, Hazard, IfraAbsence, UsageLimit } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
+import { categoryLimits } from './category-limits'
 import { Cite } from './cite'
 import {
   compareVersions,
   datePart,
-  FINE_FRAGRANCE_CATEGORY,
   limitPhrase,
   sharedProvenance,
 } from './format'
+import { LimitCalculator } from './limit-calculator'
 import { PanelSection } from './section'
 
 /**
@@ -38,7 +43,19 @@ import { PanelSection } from './section'
  *    amendment's complete index) is *content* with a citation — the answer a
  *    perfumer came for is "unrestricted". Only the case with no limits AND no
  *    absence is an empty state, and it means exactly "nobody has looked yet".
+ *
+ * The table follows the reader. The row for their own product category is
+ * tinted (`CategoryRow`), and above the table `LimitCalculator` states that
+ * row's limit and what it leaves room for in a concentrate. Fine fragrance
+ * until they choose (`lib/ifra/product-store.ts`).
  */
+
+/** a, b, … z, then aa, bb: a note's mark in the phone table. */
+function noteMark(index: number): string {
+  return String.fromCharCode(97 + (index % 26)).repeat(
+    Math.floor(index / 26) + 1
+  )
+}
 
 /**
  * Every amendment this material has been checked against — whether the check
@@ -158,6 +175,12 @@ export function SafetyPanel({
 }) {
   const { current, revisions } = limitHistory(usageLimits)
   const shared = sharedProvenance(current)
+  const standing = ifraStanding(usageLimits, ifraAbsences)
+  // Each distinct note once, in row order: a phone lists them under the
+  // table, where a note has the whole width, and marks its rows.
+  const notes = [
+    ...new Set(current.flatMap((limit) => (limit.notes ? [limit.notes] : []))),
+  ]
   return (
     <div>
       <PanelSection
@@ -204,6 +227,13 @@ export function SafetyPanel({
           // limit off the screen. Shared provenance: one line above the
           // table instead, and two columns.
           <div>
+            {standing.kind === 'standard' ? (
+              // Not for a Standard that a later check found withdrawn: its
+              // table stays as history, and there is no limit to divide.
+              <LimitCalculator
+                limits={categoryLimits(standing.limits, sources)}
+              />
+            ) : null}
             {shared !== null ? (
               <p className="mb-2 font-mono text-xs text-muted-foreground">
                 {/* The amendment itself is the badge beside the heading. */}
@@ -247,40 +277,40 @@ export function SafetyPanel({
               </thead>
               <tbody>
                 {current.map((limit) => (
-                  <tr
+                  <CategoryRow
                     key={`${limit.categoryId}:${limit.ifraAmendmentVersion}`}
-                    className={
-                      limit.categoryId === FINE_FRAGRANCE_CATEGORY
-                        ? 'border-b border-border/60 bg-brand-subtle align-top'
-                        : 'border-b border-border/60 align-top'
-                    }
+                    categoryId={limit.categoryId}
                   >
-                    {/* Wraps: IFRA's category names run to 80 characters
-                        ("Products applied to the face and body using the hands
-                        (palms), primarily leave-on"), and unwrapped they pushed
-                        the limit itself off the right edge. */}
+                    {/* Wraps: IFRA's category names run past a hundred
+                        characters, and unwrapped they pushed the limit itself
+                        off the right edge. On a phone the name is set small
+                        and close: at body size in half the width it ran to
+                        five lines a row, and the table to six screens. */}
                     <th
                       scope="row"
-                      className={
-                        limit.categoryId === FINE_FRAGRANCE_CATEGORY
-                          ? 'w-1/2 py-3 pr-4 pl-2 font-normal shadow-[inset_3px_0_0_var(--brand)] md:w-[45%] md:pr-6'
-                          : 'w-1/2 py-3 pr-4 pl-2 font-normal md:w-[45%] md:pr-6'
-                      }
+                      className={cn(
+                        'w-[58%] py-2 pr-3 pl-2 font-normal md:w-[45%] md:py-3 md:pr-6',
+                        CATEGORY_ROW_MARK_CLASS
+                      )}
                     >
-                      <span className="grid grid-cols-[2.5rem_minmax(0,1fr)] md:grid-cols-[2.75rem_minmax(0,1fr)]">
+                      <span className="grid grid-cols-[2.25rem_minmax(0,1fr)] md:grid-cols-[2.75rem_minmax(0,1fr)]">
                         <span className="font-mono text-sm text-muted-foreground">
                           {limit.categoryId}
                         </span>
-                        <span>{limit.categoryName}</span>
+                        <span className="max-md:pt-0.5 max-md:text-xs">
+                          {limit.categoryName}
+                        </span>
                       </span>
                     </th>
-                    <td className="py-3 pr-4">
+                    {/* The size is on the cell, not the phrase: a line is as
+                        tall as its block's type says, whatever is in it. */}
+                    <td className="py-2 pr-2 max-md:text-sm md:py-3 md:pr-4">
                       <span
-                        className={
-                          limit.restrictionType === 'prohibition'
-                            ? 'font-medium text-destructive'
-                            : 'font-medium'
-                        }
+                        className={cn(
+                          'font-medium',
+                          limit.restrictionType === 'prohibition' &&
+                            'text-destructive'
+                        )}
                       >
                         {limitPhrase(limit)}
                       </span>
@@ -290,9 +320,15 @@ export function SafetyPanel({
                         of={`category ${limit.categoryId}`}
                       />
                       {limit.notes ? (
-                        <span className="mt-1 block text-sm text-muted-foreground">
-                          {limit.notes}
-                        </span>
+                        <>
+                          <sup className="ms-1 text-2xs text-muted-foreground md:hidden">
+                            <span className="sr-only">note </span>
+                            {noteMark(notes.indexOf(limit.notes))}
+                          </sup>
+                          <span className="mt-1 block text-sm text-muted-foreground max-md:hidden">
+                            {limit.notes}
+                          </span>
+                        </>
                       ) : null}
                       {shared === null ? (
                         <span className="mt-1 block font-mono text-xs text-muted-foreground md:hidden">
@@ -311,10 +347,27 @@ export function SafetyPanel({
                         </td>
                       </>
                     ) : null}
-                  </tr>
+                  </CategoryRow>
                 ))}
               </tbody>
             </table>
+            {notes.length > 0 ? (
+              // The same notes the wide table prints in each row.
+              <ul className="mt-3 space-y-1.5 text-xs text-muted-foreground md:hidden">
+                {notes.map((note, index) => (
+                  <li
+                    key={note}
+                    className="grid grid-cols-[1.25rem_minmax(0,1fr)]"
+                  >
+                    <span>
+                      <span className="sr-only">Note </span>
+                      {noteMark(index)}
+                    </span>
+                    <span>{note}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             {ifraAbsences.length > 0 ? (
               // A Standard under one amendment, none under another.
               <IfraAbsenceList absences={ifraAbsences} sources={sources} />
@@ -329,6 +382,7 @@ export function SafetyPanel({
                   from={from}
                   to={to}
                   sources={sources}
+                  tint="reader"
                 />
               </div>
             ))}

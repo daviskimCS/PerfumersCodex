@@ -6,8 +6,8 @@ import { Skeleton } from '@/components/ui/skeleton'
  * Skeleton for the material detail page (docs/architecture.md D4).
  *
  * Shaped block by block against `page.tsx` so the swap does not jump: the
- * hero's field (type and family line, name, CAS, formula,
- * save button, and the molecule's `aspect-4/3` box beside them), the band
+ * hero's field (type and family line, name, CAS, formula, the three bench
+ * facts, save button, and the molecule's `aspect-4/3` box beside them), the band
  * strip at its foot, the folded names-and-identifiers row, the "On this page"
  * list and the first section's rows.
  *
@@ -37,6 +37,15 @@ export default function MaterialLoading() {
                 <Skeleton className="h-5 w-40 max-w-full" />
                 {/* Formula and weight (text-sm) */}
                 <Skeleton className="mt-1 h-5 w-48 max-w-full" />
+                {/* Bench facts (components/material/bench-facts.tsx): a rule,
+                    then the limit (text-base) over the category picker (h-8),
+                    the use level and the GHS codes. */}
+                <div className="mt-5 space-y-2.5 border-t border-border pt-4">
+                  <Skeleton className="h-7 w-64 max-w-full" />
+                  <Skeleton className="h-8 w-72 max-w-full rounded-lg" />
+                  <Skeleton className="h-7 w-44 max-w-full" />
+                  <Skeleton className="h-7 w-56 max-w-full" />
+                </div>
                 {/* Save button (W5-B): the same skeleton the page's own
                     Suspense boundary falls back to. */}
                 <div className="mt-5">

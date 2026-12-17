@@ -11,6 +11,10 @@ import { SiteHeader } from '@/components/site-header'
 import './globals.css'
 
 import { env } from '@/lib/env'
+import {
+  CATEGORY_STORAGE_KEY,
+  FINE_FRAGRANCE_CATEGORY,
+} from '@/lib/ifra/product'
 
 // JetBrains Mono, self-hosted from assets/fonts/jetbrains-mono (OFL-1.1; the
 // licence sits beside the files). Chosen over Geist Mono because it carries
@@ -96,6 +100,19 @@ export const metadata: Metadata = {
 //                        light/dark/system is active with no JS and no flash.
 const themeScript = `(function(){try{var p=localStorage.getItem("theme");if(p!=="light"&&p!=="dark")p="system";var d=p==="dark"||(p==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var e=document.documentElement;e.dataset.themePref=p;e.classList.toggle("dark",d)}catch(_){}})()`
 
+// The same moment, for the same reason: a reader who chose an IFRA product
+// category other than fine fragrance (lib/ifra/product-store.ts) gets
+// data-ifra-category on <html> before first paint. A material page is
+// rendered with the fine-fragrance limit under its name, and with this set
+// the stylesheet holds that figure back until the page has read the stored
+// choice (PRODUCT CATEGORY in globals.css). Its own function, so neither
+// script can stop the other.
+//
+// The storage key and the default category reach it as data attributes on the
+// <script> tag below, which React escapes. Built into the text they would be
+// code, and JSON.stringify does not make a value safe inside a <script>.
+const categoryScript = `(function(){try{var s=document.currentScript.dataset,c=localStorage.getItem(s.categoryKey);if(c&&c!==s.defaultCategory)document.documentElement.dataset.ifraCategory=c}catch(_){}})()`
+
 // No `antialiased` class here on purpose. It forces grayscale font smoothing,
 // which thins every stem and makes small text look sharp and under-inked.
 // Smoothing is set in app/globals.css, and the class has to stay off this
@@ -112,8 +129,9 @@ export default async function RootLayout({
 
   return (
     // suppressHydrationWarning because themeScript mutates this element's
-    // `class` and `data-theme-pref` before React hydrates. It is scoped to
-    // <html> alone and does not extend to descendants.
+    // `class` and `data-theme-pref` before React hydrates, and categoryScript
+    // may add `data-ifra-category`. It is scoped to <html> alone and does not
+    // extend to descendants.
     //
     // data-scroll-behavior: pages with an "On this page" list scroll
     // smoothly to a section (globals.css); this has Next jump instead when it
@@ -128,7 +146,11 @@ export default async function RootLayout({
       <head>
         <script
           nonce={nonce}
-          dangerouslySetInnerHTML={{ __html: themeScript }}
+          data-category-key={CATEGORY_STORAGE_KEY}
+          data-default-category={FINE_FRAGRANCE_CATEGORY}
+          dangerouslySetInnerHTML={{
+            __html: `${themeScript};${categoryScript}`,
+          }}
         />
       </head>
       <body className="min-h-full flex flex-col">

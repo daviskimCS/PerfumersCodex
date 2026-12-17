@@ -1084,6 +1084,41 @@
   }
 
   /* ==========================================================================
+     PRODUCT CATEGORY — a reader's own category is never preceded by another's
+
+     A material page leads with the IFRA limit for the reader's product
+     category (components/material/bench-limit.tsx). The choice lives in the
+     browser, so the server can only render the default, fine fragrance, and
+     the page learns the real one when it hydrates. For a reader who never
+     chose, the default is right and shows at once. For one who did, the
+     head script in app/layout.tsx has put `data-ifra-category` on <html>
+     before first paint, and this holds back whatever still shows the
+     default (`data-unsettled`, dropped once the stored choice is read): a
+     soap maker never sees the fine-fragrance limit under the name first.
+
+     `visibility`, so what is held back keeps its box and the rows around
+     it stay where they are. An animation with no fill, not a plain rule: it
+     runs out after five seconds, so if the page's scripts never arrive the
+     default, labelled as the category it is, shows after all. Nothing can be
+     left hidden waiting for JavaScript. Five seconds because a slow phone
+     can take most of that to hydrate, and a figure that shows and then
+     changes is the thing being prevented.
+
+     Not behind a prefers-reduced-motion query: nothing moves.
+     ========================================================================== */
+
+  :root[data-ifra-category] [data-unsettled] {
+    animation: hold-default 5s step-end;
+  }
+
+  @keyframes hold-default {
+    from,
+    to {
+      visibility: hidden;
+    }
+  }
+
+  /* ==========================================================================
      VIEW TRANSITIONS — a list that changes in place crossfades
 
      On /materials the list sits in a React `<ViewTransition>` named
