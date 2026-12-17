@@ -32,13 +32,20 @@ export type MaterialSectionId = (typeof MATERIAL_SECTIONS)[number]['id']
 export function MaterialSections({
   sections,
   after = [],
+  children,
 }: {
   sections: Record<MaterialSectionId, ReactNode>
   /**
-   * Blocks the page renders below these sections and the list should still
-   * link to: structure-derived context, so kept apart from the cited facts.
+   * The list's links to the blocks in `children`: structure-derived context,
+   * so kept apart from the cited facts.
    */
   after?: readonly PageSection[]
+  /**
+   * The blocks themselves, below the sections but beside the list. The list
+   * stays pinned only as far as what it stands beside, and it used to leave
+   * the screen at Sources, so the mark for "Computed" was never seen.
+   */
+  children?: ReactNode
 }) {
   return (
     <OnThisPage sections={[...MATERIAL_SECTIONS, ...after]}>
@@ -75,6 +82,7 @@ export function MaterialSections({
           </section>
         ))}
       </div>
+      {children}
     </OnThisPage>
   )
 }

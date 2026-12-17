@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { BenchFacts } from '@/components/material/bench-facts'
+import { categoryLimits } from '@/components/material/category-limits'
 import { Cite } from '@/components/material/cite'
 import { CitedOdorsPanel } from '@/components/material/cited-odors'
 import {
@@ -15,6 +16,7 @@ import { MaterialIdentity } from '@/components/material/identity'
 import { fieldStyle } from '@/components/material/odor-styles'
 import { OdorPredictionsModule } from '@/components/material/odor-predictions'
 import { OlfactivePanel } from '@/components/material/olfactive-panel'
+import { PinnedBar } from '@/components/material/pinned-bar'
 import { SafetyPanel } from '@/components/material/safety-panel'
 import { ScentBands } from '@/components/material/scent-bands'
 import {
@@ -36,6 +38,7 @@ import { SaveButton, SaveButtonSkeleton } from '@/components/save-button'
 import { getCurrentUserId, isMaterialSaved } from '@/lib/db/bookmarks'
 import { getMaterialBySlug } from '@/lib/db/materials'
 import { getNote } from '@/lib/db/notes'
+import { ifraStanding } from '@/lib/ifra/product'
 import type { MaterialDetail } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { withReturnPath } from '@/lib/validation/auth'
@@ -49,6 +52,9 @@ export const dynamic = 'force-dynamic'
 // generateMetadata and the page body both need the material; React's cache()
 // dedupes them to one DB read per request.
 const getMaterial = cache(getMaterialBySlug)
+
+/** The <h1>, which the pinned bar watches. */
+const NAME_ID = 'material-name'
 
 interface MaterialRouteProps {
   params: Promise<{ slug: string }>
@@ -108,15 +114,38 @@ export async function generateMetadata({
   }
 }
 
+/** "Synthetic · Woody": the hero's first line, without its links. */
+function materialKind(material: MaterialDetail): string {
+  const type = humanize(material.materialType)
+  const families = material.families.map((family) => family.name).join(', ')
+  const line = families === '' ? type : `${type} · ${families}`
+  return line.charAt(0).toUpperCase() + line.slice(1)
+}
+
 export default async function MaterialPage({ params }: MaterialRouteProps) {
   const { slug } = await params
   const material = await getMaterial(slug)
   // A wrong slug is a 404, not an error state (docs/architecture.md D4).
   if (!material) notFound()
 
+  const standing = ifraStanding(material.usageLimits, material.ifraAbsences)
+
   return (
     <article>
       <PageLocation name={material.canonicalName} />
+
+      {/* First in the article, so it can stay pinned to the article's end. */}
+      <PinnedBar
+        nameId={NAME_ID}
+        name={material.canonicalName}
+        kind={materialKind(material)}
+        limits={
+          standing.kind === 'standard'
+            ? categoryLimits(standing.limits, material.sources)
+            : null
+        }
+        style={fieldStyle(material.families[0]?.slug)}
+      />
 
       {/* ────────────────────────────────────────────────────────────────
           HERO — deliberately inline rather than a component. Wave 5 mounts
@@ -161,6 +190,7 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
                   </p>
 
                   <h1
+                    id={NAME_ID}
                     className={cn(
                       'mt-2 font-display break-words',
                       titleSizeClass(material.canonicalName)
@@ -281,24 +311,25 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
               ),
               sources: <SourcesPanel sources={material.sources} />,
             }}
-          />
+          >
+            {/* Structure-derived context. After the sections, not among them: none
+            of it is a cited fact, and none of it is editorial. */}
+            <ComputedPropertiesModule
+              computed={material.computed}
+              smiles={material.smiles}
+              mapHref={
+                material.molecularWeight !== null &&
+                material.computed?.logp != null
+                  ? `/volatility?highlight=${encodeURIComponent(material.slug)}`
+                  : null
+              }
+            />
+            <SimilarMaterialsModule
+              similar={material.similar}
+              smiles={material.smiles}
+            />
+          </MaterialSections>
         </div>
-
-        {/* Structure-derived context. After the sections, not among them: none
-          of it is a cited fact, and none of it is editorial. */}
-        <ComputedPropertiesModule
-          computed={material.computed}
-          smiles={material.smiles}
-          mapHref={
-            material.molecularWeight !== null && material.computed?.logp != null
-              ? `/volatility?highlight=${encodeURIComponent(material.slug)}`
-              : null
-          }
-        />
-        <SimilarMaterialsModule
-          similar={material.similar}
-          smiles={material.smiles}
-        />
 
         {/* Model output — its own separated, labelled block, never intermixed
           with the human-written description (AGENTS.md). */}

@@ -7,7 +7,9 @@ import { OnThisPageLinks } from './on-this-page-links'
  * layout material pages and /about share.
  *
  * On a phone the list is a row pinned under the site header; from `md` it is
- * a column beside the sections that stays in view while they scroll.
+ * a column beside the sections that stays in view while they scroll. On a
+ * material page both sit below the pinned bar (`--pinned-bar`, PINNED BAR in
+ * app/globals.css).
  *
  * Server component. The list is ordinary in-page links that scroll smoothly
  * (globals.css keys the smooth scroll, and the extra scroll-padding a phone
@@ -33,13 +35,13 @@ export function OnThisPage({
     <div className="md:grid md:grid-cols-[9rem_minmax(0,1fr)] md:gap-12">
       <nav
         aria-label="On this page"
-        className="sticky top-14 z-10 -mx-gutter mb-10 border-b border-border bg-background px-gutter md:static md:mx-0 md:mb-0 md:border-0 md:bg-transparent md:px-0"
+        className="sticky top-[calc(3.5rem+var(--pinned-bar))] z-10 -mx-gutter mb-10 border-b border-border bg-background px-gutter md:static md:mx-0 md:mb-0 md:border-0 md:bg-transparent md:px-0"
       >
         {/* A long list in a short window (a phone on its side) scrolls
             inside this box instead of running off the screen. The padding
             and matching negative margin leave room for a link's focus
             outline, which the scrolling box would otherwise clip. */}
-        <div className="md:sticky md:top-24 md:-m-1 md:max-h-[calc(100dvh-7rem)] md:overflow-y-auto md:p-1">
+        <div className="md:sticky md:top-[calc(6rem+var(--pinned-bar))] md:-m-1 md:max-h-[calc(100dvh-7rem-var(--pinned-bar))] md:overflow-y-auto md:p-1">
           <p className="hidden font-mono text-xs tracking-widest text-muted-foreground uppercase md:block">
             On this page
           </p>

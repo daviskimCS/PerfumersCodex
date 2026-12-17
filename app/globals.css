@@ -558,11 +558,49 @@
      that is already on screen. One value for every target, so a link and a
      tab stop land in the same place. */
   html {
-    scroll-padding-top: 6rem;
+    scroll-padding-top: calc(6rem + var(--pinned-bar-room));
   }
   :root:has(nav[aria-label='On this page']) {
     @variant max-md {
-      scroll-padding-top: 7rem;
+      scroll-padding-top: calc(7rem + var(--pinned-bar-room));
+    }
+  }
+
+  /* ==========================================================================
+     PINNED BAR — the material's name and limit, under the site header
+
+     components/material/pinned-bar.tsx shows it once the name in the hero has
+     scrolled away. `--pinned-bar` is the height it takes while it is shown
+     (its `h-11`) and 0 otherwise; the "On this page" list, pinned below it,
+     adds that to its own offset. In-page links need the room before the bar
+     is there, since following one is often what brings it in, so
+     `--pinned-bar-room`, which the scroll-padding above adds, is the same
+     height on every page that has a bar, shown or not.
+
+     Not in print, and not in a window under 30rem tall (a phone on its
+     side), where three pinned rows would cover a third of the page.
+     ========================================================================== */
+
+  :root {
+    --pinned-bar: 0rem;
+    --pinned-bar-room: 0rem;
+  }
+
+  .pinned-bar {
+    display: none;
+  }
+
+  @media screen and (min-height: 30rem) {
+    .pinned-bar {
+      display: block;
+    }
+
+    :root:has(.pinned-bar) {
+      --pinned-bar-room: 2.75rem;
+    }
+
+    :root:has(.pinned-bar[data-shown]) {
+      --pinned-bar: 2.75rem;
     }
   }
 
