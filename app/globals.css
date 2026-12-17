@@ -595,7 +595,9 @@
       display: block;
     }
 
-    :root:has(.pinned-bar) {
+    /* /compare pins its row of names instead, about as tall
+       (components/compare/comparison.tsx). */
+    :root:has(.pinned-bar, .pinned-names) {
       --pinned-bar-room: 2.75rem;
     }
 

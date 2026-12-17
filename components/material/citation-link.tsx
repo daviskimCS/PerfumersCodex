@@ -1,4 +1,6 @@
-import { sourceAnchorId } from './citations'
+import type { MaterialColumn } from '@/lib/compare/columns'
+
+import { citationMark, sourceAnchorId } from './citations'
 
 /**
  * One numbered citation superscript.
@@ -20,21 +22,26 @@ import { sourceAnchorId } from './citations'
 export function CitationLink({
   number,
   of,
+  column,
 }: {
   number: number
   /** What it is the source of, for a reader tabbing from link to link. */
   of?: string
+  /** On /compare, whose source it is: the mark is then "A4", not "4". */
+  column?: MaterialColumn
 }) {
+  const mark = citationMark(number, column)
+  const label = of === undefined ? `Source ${mark}` : `Source ${mark} for ${of}`
   return (
     <sup className="ms-0.5 text-2xs select-none">
       <a
-        href={`#${sourceAnchorId(number)}`}
-        aria-label={
-          of === undefined ? `Source ${number}` : `Source ${number} for ${of}`
-        }
+        href={`#${sourceAnchorId(number, column)}`}
+        // With the name as well as the letter: a listener cannot glance up at
+        // the column's heading.
+        aria-label={column === undefined ? label : `${label}, ${column.name}`}
         className="rounded-sm px-px text-brand underline-offset-2 hover:underline"
       >
-        {number}
+        {mark}
       </a>
     </sup>
   )

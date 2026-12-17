@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 
+import type { MaterialColumn } from '@/lib/compare/columns'
 import type { Citation } from '@/lib/types'
 
 import { CitationLink } from './citation-link'
@@ -17,30 +18,35 @@ export function Cite({
   sources,
   sourceId,
   of,
+  column,
 }: {
   sources: Citation[]
   sourceId: string | null
   of?: string
+  column?: MaterialColumn
 }) {
   const number = citationNumber(sources, sourceId)
   if (number === null) return null
-  return <CitationLink number={number} of={of} />
+  return <CitationLink number={number} of={of} column={column} />
 }
 
 /**
  * The superscripts for several sources at once, as for a term that more than
  * one source prints. Ascending and comma-separated, so sources 1 and 3 never
  * read as source 13. An id that resolves to no source is skipped, as `Cite`
- * skips it.
+ * skips it. In a column, where marks are longer and room is short, the list
+ * may wrap after a comma.
  */
 export function CiteAll({
   sources,
   sourceIds,
   of,
+  column,
 }: {
   sources: Citation[]
   sourceIds: string[]
   of?: string
+  column?: MaterialColumn
 }) {
   const numbers = [
     ...new Set(
@@ -59,7 +65,8 @@ export function CiteAll({
           ,
         </sup>
       ) : null}
-      <CitationLink number={number} of={of} />
+      {index > 0 && column !== undefined ? <wbr /> : null}
+      <CitationLink number={number} of={of} column={column} />
     </Fragment>
   ))
 }

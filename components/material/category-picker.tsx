@@ -26,6 +26,7 @@ export function CategoryPicker({
   id,
   options,
   category,
+  missing = 'not listed in this Standard',
   className,
 }: {
   /** For a visible `<label htmlFor>`; without one the select names itself. */
@@ -33,6 +34,8 @@ export function CategoryPicker({
   /** The rows of the Standard in force: only its categories can be chosen. */
   options: readonly { categoryId: string; categoryName: string }[]
   category: string
+  /** What the list says of a stored category that is not in `options`. */
+  missing?: string
   className?: string
 }) {
   const select = useRef<HTMLSelectElement>(null)
@@ -81,7 +84,7 @@ export function CategoryPicker({
           // A category chosen on another material that this Standard does
           // not list: it stays the choice, and the page says so.
           <option value={category}>
-            {category} · not listed in this Standard
+            {category} · {missing}
           </option>
         )}
         {categories.map(({ categoryId, categoryName }) => (

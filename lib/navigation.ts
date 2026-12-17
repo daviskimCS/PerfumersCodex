@@ -39,6 +39,7 @@ const MATERIALS: Crumb = SECTIONS[0]
 const PAGE_LABELS: ReadonlyMap<string, string> = new Map([
   ...[HOME, ...SECTIONS].map(({ href, label }) => [href, label] as const),
   ['/search', 'Search'],
+  ['/compare', 'Compare'],
   ['/saved', 'Saved'],
   ['/account', 'Account'],
   ['/privacy', 'Privacy'],
@@ -99,6 +100,9 @@ export function labelFor(url: URL, nameOf: NameLookup): string | null {
       searchParams.get(filter)
     )
     return filtered ? 'filtered materials' : label
+  }
+  if (pathname === '/compare') {
+    return searchParams.get('m')?.includes(',') ? 'your comparison' : label
   }
   return label
 }

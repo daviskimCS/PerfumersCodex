@@ -3,6 +3,8 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 
+import { landOnSection } from './land-on-section'
+
 /**
  * The page's <main>, which fades in and settles when the page in it changes.
  *
@@ -15,6 +17,9 @@ import { usePathname } from 'next/navigation'
  * It follows the path alone, so a filter or a search on the same page does
  * not play it, and neither does the first page a reader lands on. The rise is
  * less than a line of text. Reduced motion turns it off.
+ *
+ * A link to a section of the new page is finished here too, for a page that
+ * shows its skeleton first (`landOnSection`).
  *
  * tabIndex={-1} is what makes the skip link work. Without it the link only
  * sets location.hash: Chrome then moves the TAB START into main, which
@@ -29,17 +34,18 @@ export function PageMain({ children }: { children: ReactNode }) {
   const shown = useRef(pathname)
 
   useLayoutEffect(() => {
-    if (shown.current === pathname) return
+    if (shown.current === pathname || main.current === null) return
     shown.current = pathname
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-
-    main.current?.animate(
-      [
-        { opacity: 0, transform: 'translateY(6px)' },
-        { opacity: 1, transform: 'none' },
-      ],
-      { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
-    )
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      main.current.animate(
+        [
+          { opacity: 0, transform: 'translateY(6px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+      )
+    }
+    return landOnSection(main.current)
   }, [pathname])
 
   return (

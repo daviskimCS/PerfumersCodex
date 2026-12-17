@@ -47,9 +47,10 @@ export default function MaterialLoading() {
                   <Skeleton className="h-7 w-56 max-w-full" />
                 </div>
                 {/* Save button (W5-B): the same skeleton the page's own
-                    Suspense boundary falls back to. */}
-                <div className="mt-5">
+                    Suspense boundary falls back to. Then the compare link. */}
+                <div className="mt-5 flex flex-wrap items-start gap-2">
                   <SaveButtonSkeleton />
+                  <Skeleton className="h-9 w-25 rounded-lg" />
                 </div>
               </div>
             </div>

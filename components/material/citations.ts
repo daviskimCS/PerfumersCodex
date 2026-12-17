@@ -1,3 +1,4 @@
+import type { MaterialColumn } from '@/lib/compare/columns'
 import type { Citation } from '@/lib/types'
 
 /**
@@ -10,14 +11,27 @@ import type { Citation } from '@/lib/types'
  * that order — doing so would let the UI and the data layer disagree about
  * what "[2]" means.
  *
+ * The numbers start again at 1 for every material, so where several stand side
+ * by side (/compare) each carries its material's column: "A4", at `#source-a-4`.
+ *
  * A plain module with no `'use client'`: both the server panels and the client
  * superscript import from it, so it must stay callable on either side.
  */
 
 export const SOURCE_ANCHOR_PREFIX = 'source-'
 
-export function sourceAnchorId(number: number): string {
-  return `${SOURCE_ANCHOR_PREFIX}${number}`
+export function sourceAnchorId(
+  number: number,
+  column?: MaterialColumn
+): string {
+  return column === undefined
+    ? `${SOURCE_ANCHOR_PREFIX}${number}`
+    : `${SOURCE_ANCHOR_PREFIX}${column.letter.toLowerCase()}-${number}`
+}
+
+/** The number as printed: "4", or "A4" in a column. */
+export function citationMark(number: number, column?: MaterialColumn): string {
+  return `${column?.letter ?? ''}${number}`
 }
 
 /** `null` for an uncited row, or for an id that resolves to no source. */

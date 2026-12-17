@@ -6,6 +6,7 @@ import { Bookmark } from 'lucide-react'
 import { EmptyState } from '@/components/empty-state'
 import { MaterialCard, MaterialCardGrid } from '@/components/material-card'
 import { Button } from '@/components/ui/button'
+import { compareHref, MAX_COMPARED } from '@/lib/compare/address'
 import { getCurrentUserId, getSavedMaterialIds } from '@/lib/db/bookmarks'
 import { listMaterialsByIds, listStructureThumbnails } from '@/lib/db/materials'
 import { withReturnPath } from '@/lib/validation/auth'
@@ -36,6 +37,16 @@ export const metadata: Metadata = {
   robots: { index: false },
 }
 
+const LINK_CLASSNAME =
+  'text-brand underline underline-offset-4 hover:no-underline'
+
+/** /compare takes four at most: the ones at the top of the list. */
+function compareLabel(saved: number): string {
+  if (saved === 1) return 'compare it with another material'
+  if (saved <= MAX_COMPARED) return 'compare them side by side'
+  return 'compare the four most recent side by side'
+}
+
 export default async function SavedPage() {
   // Throws rather than redirecting when the auth service itself is
   // unreachable — bouncing a signed-in reader to /login over a network blip
@@ -58,12 +69,22 @@ export default async function SavedPage() {
       <p className="mt-3 max-w-measure text-muted-foreground">
         The materials you have kept, most recent first. Only you can see this
         list.{' '}
-        <Link
-          href="/ifra"
-          className="text-brand underline underline-offset-4 hover:no-underline"
-        >
+        <Link href="/ifra" className={LINK_CLASSNAME}>
           See what the latest IFRA amendment means for them
         </Link>
+        {materials.length === 0 ? null : (
+          <>
+            , or{' '}
+            <Link
+              href={compareHref(
+                materials.slice(0, MAX_COMPARED).map(({ slug }) => slug)
+              )}
+              className={LINK_CLASSNAME}
+            >
+              {compareLabel(materials.length)}
+            </Link>
+          </>
+        )}
         .
       </p>
 

@@ -1,11 +1,13 @@
 'use client'
 
+import type { MaterialColumn } from '@/lib/compare/columns'
 import { limitFor } from '@/lib/ifra/product'
 import { cn } from '@/lib/utils'
 
 import type { CategoryLimit } from './category-limits'
 import { CategoryPicker } from './category-picker'
 import { CitationLink } from './citation-link'
+import { SectionLink } from './section-link'
 import { useProductChoice } from './use-product-choice'
 
 /**
@@ -23,14 +25,19 @@ import { useProductChoice } from './use-product-choice'
  * a row has a note, because a note can change what the figure covers (one
  * limit for all rose ketones together). The note itself is printed with the
  * concentrate sum, in the section the link goes to.
+ *
+ * /compare shows the same figure in each material's `column`, with no picker:
+ * one picker there moves them all (components/compare/).
  */
 export function BenchLimit({
   limits,
   detailClassName,
+  column,
 }: {
   limits: CategoryLimit[]
-  /** The row's second `<dd>`, laid out by `bench-facts.tsx`. */
+  /** The row's second `<dd>`, laid out by whichever page it is on. */
   detailClassName: string
+  column?: MaterialColumn
 }) {
   const { category, settled } = useProductChoice()
   const limit = limitFor(limits, category)
@@ -59,36 +66,46 @@ export function BenchLimit({
                 <CitationLink
                   number={limit.citation}
                   of={`category ${limit.categoryId}`}
+                  column={column}
                 />
               )}
             </span>
             <span className="text-xs">{limit.amendment} Amendment</span>
             {limit.notes === null ? null : (
-              <a
-                href="#safety"
+              <SectionLink
+                section="safety"
+                column={column}
                 className="text-xs underline underline-offset-4"
               >
                 Read its note
-              </a>
+              </SectionLink>
             )}
           </>
         )}
       </dd>
-      <dd data-unsettled={unsettled} className={detailClassName}>
-        <CategoryPicker
-          options={limits}
-          category={category}
-          className="@max-md:flex"
-        />
-        {limit === null ? (
-          <p className="mt-1.5 text-xs">
-            This Standard gives no single limit for the category.{' '}
-            <a href="#safety" className="underline underline-offset-4">
-              See its table
-            </a>
-          </p>
-        ) : null}
-      </dd>
+      {column === undefined || limit === null ? (
+        <dd data-unsettled={unsettled} className={detailClassName}>
+          {column === undefined ? (
+            <CategoryPicker
+              options={limits}
+              category={category}
+              className="@max-md:flex"
+            />
+          ) : null}
+          {limit === null ? (
+            <p className={cn('text-xs', column === undefined && 'mt-1.5')}>
+              This Standard gives no single limit for the category.{' '}
+              <SectionLink
+                section="safety"
+                column={column}
+                className="underline underline-offset-4"
+              >
+                See its table
+              </SectionLink>
+            </p>
+          ) : null}
+        </dd>
+      ) : null}
     </>
   )
 }
