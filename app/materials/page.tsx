@@ -1,8 +1,10 @@
-import { Suspense, ViewTransition } from 'react'
+import { Suspense, ViewTransition, type ReactNode } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { FlaskConical, SearchX } from 'lucide-react'
+import { FlaskConical, SearchX, X } from 'lucide-react'
 
+import { FilterMenu } from '@/components/browse/filter-menu'
+import { LimitGroups } from '@/components/browse/limit-groups'
 import { EmptyState } from '@/components/empty-state'
 import {
   MaterialCard,
@@ -11,19 +13,38 @@ import {
 } from '@/components/material-card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  browseHref,
+  readBrowseQuery,
+  type BrowseQuery,
+  type BrowseSort,
+  type RawSearchParams,
+} from '@/lib/browse'
+import { indexOdorWords, type IndexedOdorWord } from '@/lib/cited-odors'
 import { listChemicalClasses } from '@/lib/db/chemical-classes'
 import { getFamilyBySlug, listFamilies } from '@/lib/db/families'
-import { DEFAULT_PAGE_SIZE, listMaterials } from '@/lib/db/materials'
-import type { MaterialSort } from '@/lib/db/materials'
+import { listMaterialsByLimit, type IfraCategory } from '@/lib/db/ifra'
+import {
+  DEFAULT_PAGE_SIZE,
+  listMaterialIds,
+  listMaterials,
+} from '@/lib/db/materials'
+import { listQuotedWords } from '@/lib/db/odor-words'
+import { cn } from '@/lib/utils'
 
 /**
  * The browse index (W5-A / P2-H).
  *
- * **The URL is the state.** Sort, the two filters (olfactive family and
- * structural class, which compose) and page all live in `searchParams` and
- * every control is a plain `<Link>`, so a filtered view is
+ * **The URL is the state.** Sort, the three filters (odor word, olfactive
+ * family and structural class, which compose) and page all live in
+ * `searchParams` and every control is a plain `<Link>`, so a filtered view is
  * a real address: sharable, bookmarkable, crawlable, and working with
- * scripting off. Nothing here fetches on the client.
+ * scripting off. Nothing here fetches on the client. `lib/browse.ts` reads
+ * and writes the address.
+ *
+ * So the IFRA category that the limit sort reads is in the address too. The
+ * one a reader keeps for the material pages (`lib/ifra/product-store.ts`)
+ * never leaves their browser, and the server cannot order by it.
  */
 
 // Without this Next statically prerenders the segment and the DB query runs at
@@ -35,68 +56,14 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
   title: 'Materials',
   description:
-    'Browse every material in the Perfumers Codex by name, by olfactive family, or by structural class.',
+    'Browse every material in the Perfumers Codex by name, by odor word, by olfactive family or by structural class, or in order of IFRA limit.',
 }
 
 /** Label for each sort the URL accepts. Order here is the order rendered. */
-const SORT_LABELS: Record<MaterialSort, string> = {
+const SORT_LABELS: Record<BrowseSort, string> = {
   name: 'Name',
   'recently-updated': 'Recently updated',
-}
-
-const DEFAULT_SORT: MaterialSort = 'name'
-
-type RawSearchParams = Record<string, string | string[] | undefined>
-
-interface BrowseQuery {
-  sort: MaterialSort
-  family: string | null
-  /** The structural axis. Independent of `family`; the two compose. */
-  class: string | null
-  page: number
-}
-
-/** `?sort=a&sort=b` is not a thing a person types; take the first and move on. */
-function first(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value
-}
-
-/**
- * Parse leniently, never throw. A hand-mangled query string should show a
- * sensible page, not a 500 — the only values that survive unrecognised are the
- * family and class slugs, because an unknown one of either has to reach the
- * empty state rather than silently widen to the whole corpus.
- */
-function readQuery(params: RawSearchParams): BrowseQuery {
-  const sort = first(params.sort)
-  const family = first(params.family)?.trim()
-  const chemicalClass = first(params.class)?.trim()
-  const page = Number(first(params.page))
-
-  return {
-    sort: sort === 'recently-updated' ? 'recently-updated' : DEFAULT_SORT,
-    family: family !== undefined && family !== '' ? family : null,
-    class:
-      chemicalClass !== undefined && chemicalClass !== ''
-        ? chemicalClass
-        : null,
-    page: Number.isInteger(page) && page > 1 ? page : 1,
-  }
-}
-
-/**
- * Build a browse URL, omitting defaults so the plain view stays `/materials`
- * and every state has exactly one address.
- */
-function browseHref(query: BrowseQuery): string {
-  const params = new URLSearchParams()
-  if (query.sort !== DEFAULT_SORT) params.set('sort', query.sort)
-  if (query.family !== null) params.set('family', query.family)
-  if (query.class !== null) params.set('class', query.class)
-  if (query.page > 1) params.set('page', String(query.page))
-
-  const search = params.toString()
-  return search === '' ? '/materials' : `/materials?${search}`
+  limit: 'IFRA limit',
 }
 
 /**
@@ -117,8 +84,8 @@ export default function MaterialsPage({
     <div className="mx-auto w-full max-w-page px-gutter py-section md:px-gutter-lg">
       <h1 className="text-3xl">Materials</h1>
       <p className="mt-3 max-w-measure text-muted-foreground">
-        Every published entry, filterable by olfactive family and by structural
-        class. Each one carries its sources.
+        Every published entry, filterable by odor word, by olfactive family and
+        by structural class. Each one carries its sources.
       </p>
 
       {/* Static, so it renders with the heading rather than waiting behind the
@@ -143,7 +110,14 @@ export default function MaterialsPage({
         >
           volatility map
         </Link>
-        , by molecular weight and computed logP.
+        , by molecular weight and computed logP, or on the{' '}
+        <Link
+          href="/odor-map"
+          className="text-brand underline underline-offset-4 hover:no-underline"
+        >
+          odor map
+        </Link>
+        , by the words their sources share.
       </p>
 
       {/*
@@ -179,25 +153,57 @@ async function Browse({
 }: {
   searchParams: Promise<RawSearchParams>
 }) {
-  const query = readQuery(await searchParams)
+  const requested = readBrowseQuery(await searchParams)
 
-  // Each row of filters counts within the other one, so a number is always
-  // what choosing it will list.
-  const [{ items, total, thumbnails }, countedFamilies, allClasses] =
+  // The word asked for decides which materials every other read may count, so
+  // those wait for it. Without one, nothing waits.
+  const readingWords = listQuotedWords().then(indexOdorWords)
+  const activeWord =
+    requested.word === null
+      ? undefined
+      : (await readingWords).find(({ word }) => word === requested.word)
+  const materialIds =
+    requested.word === null ? null : (activeWord?.materialIds ?? [])
+  const filter = {
+    familySlug: requested.family,
+    classSlug: requested.class,
+    materialIds,
+  }
+
+  // Each control counts within the other filters, so a number is always what
+  // choosing it will list. The words are counted here rather than in SQL, and
+  // need the ids the other two leave.
+  const [words, results, countedFamilies, allClasses, idsForWords] =
     await Promise.all([
-      listMaterials({
-        sort: query.sort,
-        familySlug: query.family,
-        classSlug: query.class,
-        page: query.page,
-        pageSize: DEFAULT_PAGE_SIZE,
-        withThumbnails: true,
-      }),
-      listFamilies({ classSlug: query.class }),
-      listChemicalClasses({ familySlug: query.family }),
+      readingWords,
+      requested.sort === 'limit'
+        ? listMaterialsByLimit({
+            ...filter,
+            categoryId: requested.category,
+            page: requested.page,
+          })
+        : listMaterials({
+            ...filter,
+            sort: requested.sort,
+            page: requested.page,
+            withThumbnails: true,
+          }),
+      listFamilies({ classSlug: requested.class, materialIds }),
+      listChemicalClasses({ familySlug: requested.family, materialIds }),
+      requested.family === null && requested.class === null
+        ? null
+        : listMaterialIds({ ...filter, materialIds: null }),
     ])
+  const byLimit = 'groups' in results ? results : null
 
-  // A family with nothing in the chosen class is left out of the row, unless
+  // A category that no limit is for falls back to another, and the links
+  // below follow the one that is shown.
+  const query: BrowseQuery = {
+    ...requested,
+    category: byLimit?.category?.categoryId ?? requested.category,
+  }
+
+  // A family the other filters leave nothing in is left out of the row, unless
   // it is the one the reader is filtering by (a shared or edited link).
   const missingFamily =
     query.family !== null &&
@@ -209,6 +215,7 @@ async function Browse({
       ? countedFamilies
       : [...countedFamilies, { ...missingFamily, materialCount: 0 }]
 
+  const { total, thumbnails } = results
   const pageCount = Math.max(Math.ceil(total / DEFAULT_PAGE_SIZE), 1)
   const activeFamily = families.find((family) => family.slug === query.family)
   // Undefined for a slug that is not a class at all — the heading then says
@@ -217,9 +224,34 @@ async function Browse({
     (chemicalClass) => chemicalClass.slug === query.class
   )
 
+  /** What the list holds, in one line. */
+  const summary = (
+    <>
+      {total} {total === 1 ? 'material' : 'materials'}
+      {activeFamily === undefined ? null : <> in {activeFamily.name}</>}
+      {activeClass === undefined ? null : <> · {activeClass.name}</>}
+      {activeWord === undefined ? null : <> · “{activeWord.forms[0]}”</>}
+      {byLimit === null || byLimit.category === null ? null : (
+        <> · IFRA limit for category&nbsp;{byLimit.category.categoryId}</>
+      )}
+      {pageCount > 1 ? (
+        <>
+          {' · '}page {query.page} of {pageCount}
+        </>
+      ) : null}
+    </>
+  )
+
   return (
     <>
-      <Controls query={query} families={families} classes={allClasses} />
+      <Controls
+        query={query}
+        families={families}
+        classes={allClasses}
+        words={wordChoices(words, idsForWords, query.word)}
+        activeWord={activeWord}
+        categories={byLimit?.categories ?? []}
+      />
 
       {/* Same place, different content: when the sort, a filter or the page
           changes, the old list crossfades into the new one (VIEW
@@ -236,26 +268,30 @@ async function Browse({
         share="crossfade"
         default="none"
       >
-        {items.length === 0 ? (
-          <EmptyResults query={query} total={total} />
+        {total === 0 || query.page > pageCount ? (
+          <EmptyResults query={query} total={total} activeWord={activeWord} />
+        ) : 'groups' in results ? (
+          // The groups are this list's `h2`s, so its summary is not one.
+          <div className="mt-8">
+            <p className="text-sm text-muted-foreground">{summary}</p>
+            <p className="mt-1 max-w-measure text-sm text-muted-foreground">
+              Each limit is cited on its material&rsquo;s page. Check the
+              current Standard before you formulate.
+            </p>
+            <LimitGroups groups={results.groups} thumbnails={thumbnails} />
+            <Pagination query={query} pageCount={pageCount} />
+          </div>
         ) : (
           <section aria-labelledby="materials-results-heading" className="mt-8">
             <h2
               id="materials-results-heading"
               className="text-sm font-normal text-muted-foreground"
             >
-              {total} {total === 1 ? 'material' : 'materials'}
-              {activeFamily === undefined ? null : <> in {activeFamily.name}</>}
-              {activeClass === undefined ? null : <> · {activeClass.name}</>}
-              {pageCount > 1 ? (
-                <>
-                  {' · '}page {query.page} of {pageCount}
-                </>
-              ) : null}
+              {summary}
             </h2>
 
             <MaterialCardGrid className="mt-4">
-              {items.map((material) => (
+              {results.items.map((material) => (
                 <li key={material.id}>
                   <MaterialCard
                     material={material}
@@ -273,6 +309,36 @@ async function Browse({
   )
 }
 
+/** An odor word to filter by, and how many materials that will list. */
+interface WordChoice {
+  word: string
+  /** The form to show it by, which is always one that a source prints. */
+  term: string
+  count: number
+}
+
+/**
+ * The words to choose from. One that the other filters leave nothing of is
+ * left out, like an empty family or class, unless it is the active one.
+ */
+function wordChoices(
+  words: IndexedOdorWord[],
+  materialIds: string[] | null,
+  active: string | null
+): WordChoice[] {
+  const counted = materialIds === null ? null : new Set(materialIds)
+  return words
+    .map(({ word, forms, materialIds: described }) => ({
+      word,
+      term: forms[0],
+      count:
+        counted === null
+          ? described.length
+          : described.filter((id) => counted.has(id)).length,
+    }))
+    .filter(({ word, count }) => count > 0 || word === active)
+}
+
 /* ---------------------------------------------------------------------------
    Controls — every one of them a link, so the browser does the work
    --------------------------------------------------------------------------- */
@@ -281,10 +347,17 @@ function Controls({
   query,
   families,
   classes,
+  words,
+  activeWord,
+  categories,
 }: {
   query: BrowseQuery
   families: Awaited<ReturnType<typeof listFamilies>>
   classes: Awaited<ReturnType<typeof listChemicalClasses>>
+  words: WordChoice[]
+  activeWord: IndexedOdorWord | undefined
+  /** Empty for every sort but the limit's. */
+  categories: IfraCategory[]
 }) {
   const visibleClasses = classes.filter(
     (chemicalClass) =>
@@ -294,7 +367,7 @@ function Controls({
   return (
     <div className="mt-8 flex flex-col gap-4 border-y border-border py-4">
       <FilterRow label="Sort">
-        {(Object.keys(SORT_LABELS) as MaterialSort[]).map((sort) => (
+        {(Object.keys(SORT_LABELS) as BrowseSort[]).map((sort) => (
           <FilterLink
             key={sort}
             // Re-sorting from page 4 lands on page 4 of a different order,
@@ -306,6 +379,14 @@ function Controls({
           </FilterLink>
         ))}
       </FilterRow>
+
+      {categories.length > 0 ? (
+        <CategoryMenu query={query} categories={categories} />
+      ) : null}
+
+      {words.length > 0 || query.word !== null ? (
+        <WordFilter query={query} words={words} activeWord={activeWord} />
+      ) : null}
 
       {families.length > 0 ? (
         <FilterRow label="Family">
@@ -322,12 +403,7 @@ function Controls({
               active={family.slug === query.family}
             >
               {family.name}
-              <span
-                aria-hidden="true"
-                className="text-muted-foreground tabular-nums"
-              >
-                {family.materialCount}
-              </span>
+              <Count value={family.materialCount} />
             </FilterLink>
           ))}
         </FilterRow>
@@ -359,12 +435,7 @@ function Controls({
               active={chemicalClass.slug === query.class}
             >
               {chemicalClass.name}
-              <span
-                aria-hidden="true"
-                className="text-muted-foreground tabular-nums"
-              >
-                {chemicalClass.materialCount}
-              </span>
+              <Count value={chemicalClass.materialCount} />
             </FilterLink>
           ))}
         </FilterRow>
@@ -373,12 +444,197 @@ function Controls({
   )
 }
 
+/**
+ * The product category the limits are for. IFRA's code and its whole name for
+ * it, in IFRA's order: nobody knows by heart what "5C" covers.
+ */
+function CategoryMenu({
+  query,
+  categories,
+}: {
+  query: BrowseQuery
+  categories: IfraCategory[]
+}) {
+  const name = categories.find(
+    ({ categoryId }) => categoryId === query.category
+  )?.categoryName
+
+  return (
+    <MenuRow label="Limit for">
+      <FilterMenu
+        summary={
+          <>
+            <span className="sr-only">IFRA category </span>
+            {query.category}
+            {name === undefined ? null : ` · ${name}`}
+          </>
+        }
+      >
+        <ul aria-label="IFRA product category" className="gap-x-6 md:columns-2">
+          {categories.map(({ categoryId, categoryName }) => (
+            <li key={categoryId} className="break-inside-avoid">
+              <Link
+                href={browseHref({ ...query, category: categoryId, page: 1 })}
+                scroll={false}
+                prefetch={false}
+                aria-current={
+                  categoryId === query.category ? 'true' : undefined
+                }
+                className="grid grid-cols-[2.5rem_minmax(0,1fr)] rounded-lg px-2.5 py-2 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset aria-[current]:bg-secondary"
+              >
+                <span className="font-mono text-muted-foreground">
+                  {categoryId}
+                </span>
+                <span>{categoryName}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </FilterMenu>
+    </MenuRow>
+  )
+}
+
+/**
+ * The odor words, folded: there are a few for every material, so a row of
+ * them all would be the longest thing on the page. The chosen one stands
+ * before the fold, as the link that clears it.
+ *
+ * The line under it is part of the filter, not decoration. It says which
+ * printed forms count as the word, and whose words they are: above a list of
+ * materials they would otherwise read as this site's description of them.
+ */
+function WordFilter({
+  query,
+  words,
+  activeWord,
+}: {
+  query: BrowseQuery
+  words: WordChoice[]
+  /** Undefined when none is chosen, or when no source prints it. */
+  activeWord: IndexedOdorWord | undefined
+}) {
+  const everyWord = browseHref({ ...query, word: null, page: 1 })
+  // An unknown word is shown as it was asked for: the empty state below says
+  // that no source prints it.
+  const chosen = activeWord?.forms[0] ?? query.word
+
+  return (
+    <div>
+      <MenuRow label="Word" inline={chosen !== null}>
+        <FilterMenu
+          summary={chosen === null ? 'All words' : 'Other words'}
+          chosen={
+            chosen === null ? undefined : (
+              <Button
+                asChild
+                variant="secondary"
+                size="lg"
+                className="max-w-full min-w-0 shrink"
+              >
+                <Link
+                  href={everyWord}
+                  scroll={false}
+                  aria-label={`Clear the word ${chosen}`}
+                >
+                  <span className="min-w-0 truncate">{chosen}</span>
+                  <X aria-hidden="true" className="text-muted-foreground" />
+                </Link>
+              </Button>
+            )
+          }
+        >
+          <p className="max-w-measure text-sm text-muted-foreground">
+            What published sources say a material smells like, in their words,
+            not this site&rsquo;s.
+          </p>
+          <ul
+            aria-label="Word"
+            className="mt-2 flex flex-wrap items-center gap-1"
+          >
+            <FilterLink
+              href={everyWord}
+              active={query.word === null}
+              prefetch={false}
+            >
+              All
+            </FilterLink>
+            {words.map(({ word, term, count }) => (
+              <FilterLink
+                key={word}
+                href={browseHref({ ...query, word, page: 1 })}
+                active={word === query.word}
+                prefetch={false}
+              >
+                {term}
+                <Count value={count} />
+              </FilterLink>
+            ))}
+          </ul>
+        </FilterMenu>
+      </MenuRow>
+
+      {activeWord === undefined ? null : (
+        <p className="mt-2 max-w-measure text-sm text-muted-foreground">
+          Materials whose cited sources print {anyOf(activeWord.forms)}. The
+          words are the sources&rsquo; own, not this site&rsquo;s description.
+        </p>
+      )}
+    </div>
+  )
+}
+
+/**
+ * `FilterRow` for a menu. Aligned to the top, because the row is as tall as
+ * the menu is open, and its label belongs to the first line.
+ */
+function MenuRow({
+  label,
+  inline = false,
+  children,
+}: {
+  label: string
+  /** Something stands beside the label on a phone too, not under it. */
+  inline?: boolean
+  children: ReactNode
+}) {
+  return (
+    <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+      <span
+        className={cn(
+          'flex items-center text-2xs tracking-wide text-muted-foreground uppercase md:h-9',
+          inline && 'h-9'
+        )}
+      >
+        {label}
+      </span>
+      {children}
+    </div>
+  )
+}
+
+const EITHER = new Intl.ListFormat('en-GB', { type: 'disjunction' })
+
+/** “musk”, “musky” or “slightly musk”. */
+function anyOf(forms: string[]): string {
+  return EITHER.format(forms.map((form) => `“${form}”`))
+}
+
+/** How many materials a choice lists. Sighted shorthand: the list says it. */
+function Count({ value }: { value: number }) {
+  return (
+    <span aria-hidden="true" className="text-muted-foreground tabular-nums">
+      {value}
+    </span>
+  )
+}
+
 function FilterRow({
   label,
   children,
 }: {
   label: string
-  children: React.ReactNode
+  children: ReactNode
 }) {
   const id = `filter-${label.toLowerCase()}`
   return (
@@ -399,11 +655,14 @@ function FilterRow({
 function FilterLink({
   href,
   active,
+  prefetch,
   children,
 }: {
   href: string
   active: boolean
-  children: React.ReactNode
+  /** False where a fold opens on a hundred of these at once. */
+  prefetch?: false
+  children: ReactNode
 }) {
   return (
     <li>
@@ -427,6 +686,7 @@ function FilterLink({
         <Link
           href={href}
           scroll={false}
+          prefetch={prefetch}
           aria-current={active ? 'true' : undefined}
         >
           {children}
@@ -483,10 +743,18 @@ function Pagination({
 }
 
 /* ---------------------------------------------------------------------------
-   The four ways this list can be empty — all through the one EmptyState
+   The ways this list can be empty — all through the one EmptyState
    --------------------------------------------------------------------------- */
 
-function EmptyResults({ query, total }: { query: BrowseQuery; total: number }) {
+function EmptyResults({
+  query,
+  total,
+  activeWord,
+}: {
+  query: BrowseQuery
+  total: number
+  activeWord: IndexedOdorWord | undefined
+}) {
   // Past the last page. Reachable only by editing the URL, but a blank grid
   // there would look like a broken filter.
   if (total > 0) {
@@ -500,6 +768,54 @@ function EmptyResults({ query, total }: { query: BrowseQuery; total: number }) {
           <Button asChild variant="outline" size="lg">
             <Link href={browseHref({ ...query, page: 1 })}>
               Back to the first page
+            </Link>
+          </Button>
+        }
+      />
+    )
+  }
+
+  // A word no published material's sources print. First, because then no
+  // other filter is the reason. An unknown word is never matched to a near
+  // one: which words belong together is the maker's list (lib/odor-words.ts).
+  if (query.word !== null && activeWord === undefined) {
+    return (
+      <EmptyState
+        className="mt-6"
+        icon={SearchX}
+        title="No source here uses that word"
+        description={`No cited source of a published material prints “${query.word}”. Words are matched whole, as sources print them, and the menu above lists every one.`}
+        action={
+          <Button asChild variant="outline" size="lg">
+            <Link href={browseHref({ ...query, word: null, page: 1 })}>
+              Clear this word
+            </Link>
+          </Button>
+        }
+      />
+    )
+  }
+
+  // A word that sources do print, about materials the other filters leave
+  // out. Dropping those is what brings the list back.
+  if (activeWord !== undefined) {
+    return (
+      <EmptyState
+        className="mt-6"
+        icon={SearchX}
+        title="No materials match every filter"
+        description={`Sources print “${activeWord.forms[0]}” about other published materials, but not about any in the family or class chosen above.`}
+        action={
+          <Button asChild variant="outline" size="lg">
+            <Link
+              href={browseHref({
+                ...query,
+                family: null,
+                class: null,
+                page: 1,
+              })}
+            >
+              Show every material with this word
             </Link>
           </Button>
         }
@@ -571,9 +887,9 @@ function BrowseSkeleton() {
   return (
     <>
       <div className="mt-8 flex flex-col gap-4 border-y border-border py-4">
-        {/* Three control rows — sort, family, class: a label (text-2xs →
+        {/* Four control rows — sort, word, family, class: a label (text-2xs →
             1rem) plus buttons at h-9. */}
-        {Array.from({ length: 3 }, (_, row) => (
+        {Array.from({ length: 4 }, (_, row) => (
           <div key={row} className="flex flex-wrap items-center gap-3">
             <Skeleton className="h-4 w-12" />
             <Skeleton className="h-9 w-24" />

@@ -44,6 +44,7 @@ import { OnThisPage } from '@/components/on-this-page'
  *                         components/material/similar-materials.tsx (the 0.3
  *                         floor and the band words come from there)
  *   predictions           components/material/odor-predictions.tsx
+ *   finding materials     app/materials/page.tsx, lib/browse.ts
  *
  * One database read: the example structure drawing under "The top of a
  * page" (`components/about/structure-example.tsx`), which comes through the
@@ -452,10 +453,12 @@ export default function AboutPage() {
                 <Link href="/materials" className={LEGAL_LINK_CLASSNAME}>
                   Materials
                 </Link>{' '}
-                lists everything published, and filters by family or by
-                structural class, such as lactone or macrocyclic ketone.
-                Structural classes are worked out from the structure, not
-                assigned by hand.
+                lists everything published, and filters by a word the sources
+                use, by family or by structural class, such as lactone or
+                macrocyclic ketone. Structural classes are worked out from the
+                structure, not assigned by hand. The list can also be put in
+                order of IFRA limit for one product category. A material with no
+                percentage there is listed apart, under the reason.
               </li>
               <li>
                 <Link href="/structure" className={LEGAL_LINK_CLASSNAME}>
