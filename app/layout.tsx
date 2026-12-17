@@ -107,7 +107,11 @@ const themeScript = `(function(){try{var p=localStorage.getItem("theme");if(p!==
 // the stylesheet holds that figure back until the page has read the stored
 // choice (PRODUCT CATEGORY in globals.css). Its own function, so neither
 // script can stop the other.
-const categoryScript = `(function(){try{var c=localStorage.getItem(${JSON.stringify(CATEGORY_STORAGE_KEY)});if(c&&c!==${JSON.stringify(FINE_FRAGRANCE_CATEGORY)})document.documentElement.dataset.ifraCategory=c}catch(_){}})()`
+//
+// The storage key and the default category reach it as data attributes on the
+// <script> tag below, which React escapes. Built into the text they would be
+// code, and JSON.stringify does not make a value safe inside a <script>.
+const categoryScript = `(function(){try{var s=document.currentScript.dataset,c=localStorage.getItem(s.categoryKey);if(c&&c!==s.defaultCategory)document.documentElement.dataset.ifraCategory=c}catch(_){}})()`
 
 // No `antialiased` class here on purpose. It forces grayscale font smoothing,
 // which thins every stem and makes small text look sharp and under-inked.
@@ -142,6 +146,8 @@ export default async function RootLayout({
       <head>
         <script
           nonce={nonce}
+          data-category-key={CATEGORY_STORAGE_KEY}
+          data-default-category={FINE_FRAGRANCE_CATEGORY}
           dangerouslySetInnerHTML={{
             __html: `${themeScript};${categoryScript}`,
           }}
