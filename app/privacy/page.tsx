@@ -254,9 +254,10 @@ export default function PrivacyPage() {
             <code className="font-mono text-sm">
               perfumers-codex:ifra-category
             </code>{' '}
-            — the IFRA product category you chose on a material page, so that
-            every material opens on the limit for your kind of product. Fine
-            fragrance is the default and is not stored.
+            — the IFRA product category you chose on a material page or while
+            comparing materials, so that every material opens on the limit for
+            your kind of product. Fine fragrance is the default and is not
+            stored.
           </li>
           <li>
             <code className="font-mono text-sm">

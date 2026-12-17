@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 
+import type { MaterialColumn } from '@/lib/compare/columns'
 import { dosageRange } from '@/lib/dosage-range'
 import { ifraStanding } from '@/lib/ifra/product'
 import type { MaterialDetail } from '@/lib/types'
@@ -7,6 +8,7 @@ import type { MaterialDetail } from '@/lib/types'
 import { BenchLimit } from './bench-limit'
 import { categoryLimits } from './category-limits'
 import { Cite, CiteAll } from './cite'
+import { SectionLink } from './section-link'
 
 /**
  * The three things a perfumer at the bench opens a material for, in the hero
@@ -33,6 +35,11 @@ import { Cite, CiteAll } from './cite'
  *
  * Laid out by its own width, not the screen's (`@container`): the hero's
  * column is as narrow on a tablet as on a phone, and wide only on a desktop.
+ *
+ * The three values are exported for /compare (components/compare/), which
+ * stands several materials' side by side: the wording and its caveats are
+ * written once, here. Each renders `<dd>`s for the caller's `<dl>`, and with a
+ * `column` its citations carry that column's letter.
  */
 
 /** A row: the term, then its `<dd>`s. */
@@ -49,109 +56,154 @@ const VALUE = 'min-w-0'
  */
 const DETAIL = 'col-span-2 min-w-0 @md:col-span-1 @md:col-start-2'
 
-/** A plain in-page link: `HashHistory` keeps Back working after one. */
 const LINK = 'underline underline-offset-4'
 
 export function BenchFacts({ material }: { material: MaterialDetail }) {
-  const { usageLimits, ifraAbsences, usageGuidance, hazards, sources } =
-    material
-  const standing = ifraStanding(usageLimits, ifraAbsences)
-  const range = usageGuidance === null ? null : dosageRange(usageGuidance)
-
   return (
     <dl className="@container mt-5 space-y-2.5 border-t border-foreground/25 pt-4 text-sm">
       <Row term={<TermLink href="#safety">IFRA limit</TermLink>}>
-        {standing.kind === 'standard' ? (
-          <BenchLimit
-            limits={categoryLimits(standing.limits, sources)}
-            detailClassName={DETAIL}
-          />
-        ) : standing.kind === 'no-standard' ? (
-          <>
-            <dd className={VALUE}>
-              <span className="text-base font-semibold">No Standard</span>
-              <Cite
-                sources={sources}
-                sourceId={standing.absence.sourceId}
-                of="the IFRA index"
-              />
-            </dd>
-            <dd className={`${DETAIL} text-xs`}>
-              Not in IFRA&apos;s index for the{' '}
-              {standing.absence.ifraAmendmentVersion} Amendment. That does not
-              mean it is safe at any dose.
-            </dd>
-          </>
-        ) : (
-          <dd className={VALUE}>Not recorded yet</dd>
-        )}
+        <IfraLimitValue material={material} detailClassName={DETAIL} />
       </Row>
-
       <Row term={<TermLink href="#usage">Typical use</TermLink>}>
-        {usageGuidance === null ? (
-          <dd className={VALUE}>Not recorded yet</dd>
-        ) : range === null ? (
-          // A row with notes and no range: figures that do not fit the two
-          // bounds, kept in the source's words.
-          <dd className={VALUE}>
-            <a href="#usage" className={LINK}>
-              Read the note
-            </a>
-          </dd>
-        ) : (
-          <dd className={`${VALUE} flex flex-wrap items-baseline gap-x-2`}>
-            <span>
-              <span className="text-base font-semibold">{range}</span>
-              <Cite
-                sources={sources}
-                sourceId={usageGuidance.sourceId}
-                of="the typical use"
-              />
-            </span>
-            {usageGuidance.sourceId === null ? (
-              // No citation to show: the usage section says the same.
-              <span className="text-xs">the maker&apos;s own experience</span>
-            ) : null}
-            {usageGuidance.thresholdNote ? (
-              <a href="#usage" className={`${LINK} text-xs`}>
-                Read its note
-              </a>
-            ) : null}
-          </dd>
-        )}
+        <TypicalUseValue material={material} />
       </Row>
-
       <Row term="GHS">
-        {hazards.length === 0 ? (
-          <dd className={VALUE}>
-            None recorded. Check a current supplier SDS.
-          </dd>
-        ) : (
-          <dd className={VALUE}>
-            <span className="text-base font-semibold">
-              {hazards.map((hazard, index) => (
-                <Fragment key={hazard.code}>
-                  {index > 0 ? ' ' : null}
-                  {/* The statement shows on hover where there is a pointer;
-                      the safety section prints it for everyone. */}
-                  <abbr
-                    title={hazard.description}
-                    className="no-underline pointer-fine:underline pointer-fine:decoration-dotted pointer-fine:underline-offset-4"
-                  >
-                    {hazard.code}
-                  </abbr>
-                </Fragment>
-              ))}
-            </span>
-            <CiteAll
-              sources={sources}
-              sourceIds={hazards.map((hazard) => hazard.sourceId)}
-              of="the GHS codes"
-            />
-          </dd>
-        )}
+        <GhsValue material={material} />
       </Row>
     </dl>
+  )
+}
+
+interface ValueProps {
+  material: MaterialDetail
+  /** The material's column on /compare. */
+  column?: MaterialColumn
+}
+
+export function IfraLimitValue({
+  material: { usageLimits, ifraAbsences, sources },
+  column,
+  detailClassName,
+}: ValueProps & {
+  /** Lays out the second `<dd>`, the one that needs room. */
+  detailClassName: string
+}) {
+  const standing = ifraStanding(usageLimits, ifraAbsences)
+
+  if (standing.kind === 'standard') {
+    return (
+      <BenchLimit
+        limits={categoryLimits(standing.limits, sources)}
+        detailClassName={detailClassName}
+        column={column}
+      />
+    )
+  }
+  if (standing.kind === 'unrecorded') {
+    return <dd className={VALUE}>Not recorded yet</dd>
+  }
+  return (
+    <>
+      <dd className={VALUE}>
+        <span className="text-base font-semibold">No Standard</span>
+        <Cite
+          sources={sources}
+          sourceId={standing.absence.sourceId}
+          of="the IFRA index"
+          column={column}
+        />
+      </dd>
+      <dd className={`${detailClassName} text-xs`}>
+        Not in IFRA&apos;s index for the {standing.absence.ifraAmendmentVersion}{' '}
+        Amendment. That does not mean it is safe at any dose.
+      </dd>
+    </>
+  )
+}
+
+export function TypicalUseValue({
+  material: { usageGuidance, sources },
+  column,
+}: ValueProps) {
+  if (usageGuidance === null) {
+    return <dd className={VALUE}>Not recorded yet</dd>
+  }
+
+  const range = dosageRange(usageGuidance)
+  if (range === null) {
+    // A row with notes and no range: figures that do not fit the two
+    // bounds, kept in the source's words.
+    return (
+      <dd className={VALUE}>
+        <SectionLink section="usage" column={column} className={LINK}>
+          Read the note
+        </SectionLink>
+      </dd>
+    )
+  }
+
+  return (
+    <dd className={`${VALUE} flex flex-wrap items-baseline gap-x-2`}>
+      <span>
+        <span className="text-base font-semibold">{range}</span>
+        <Cite
+          sources={sources}
+          sourceId={usageGuidance.sourceId}
+          of="the typical use"
+          column={column}
+        />
+      </span>
+      {usageGuidance.sourceId === null ? (
+        // No citation to show: the usage section says the same.
+        <span className="text-xs">the maker&apos;s own experience</span>
+      ) : null}
+      {usageGuidance.thresholdNote ? (
+        <SectionLink
+          section="usage"
+          column={column}
+          className={`${LINK} text-xs`}
+        >
+          Read its note
+        </SectionLink>
+      ) : null}
+    </dd>
+  )
+}
+
+export function GhsValue({
+  material: { hazards, sources },
+  column,
+}: ValueProps) {
+  if (hazards.length === 0) {
+    return (
+      <dd className={VALUE}>None recorded. Check a current supplier SDS.</dd>
+    )
+  }
+
+  return (
+    <dd className={VALUE}>
+      <span className="text-base font-semibold">
+        {hazards.map((hazard, index) => (
+          <Fragment key={hazard.code}>
+            {index > 0 ? ' ' : null}
+            {/* The statement shows on hover where there is a pointer;
+                the safety section prints it for everyone. */}
+            <abbr
+              title={hazard.description}
+              className="no-underline pointer-fine:underline pointer-fine:decoration-dotted pointer-fine:underline-offset-4"
+            >
+              {hazard.code}
+            </abbr>
+          </Fragment>
+        ))}
+      </span>
+      <CiteAll
+        sources={sources}
+        sourceIds={hazards.map((hazard) => hazard.sourceId)}
+        of="the GHS codes"
+        column={column}
+      />
+    </dd>
   )
 }
 
