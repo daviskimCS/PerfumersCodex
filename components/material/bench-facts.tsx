@@ -7,6 +7,7 @@ import type { MaterialDetail } from '@/lib/types'
 import { BenchLimit } from './bench-limit'
 import { categoryLimits } from './category-limits'
 import { Cite, CiteAll } from './cite'
+import { listInSentence, moleculeInSentence } from './format'
 
 /**
  * The three things a perfumer at the bench opens a material for, in the hero
@@ -21,7 +22,10 @@ import { Cite, CiteAll } from './cite'
  *
  * - "No Standard" is never left alone. Readers took that heading for "safe
  *   at any dose" (components/material/safety-panel.tsx), so the line under
- *   it says what was checked and what that does not mean.
+ *   it says what was checked and what that does not mean. For a natural the
+ *   line is stronger: a Standard on a molecule covers what a natural brings
+ *   of it, so those limits still apply, and the line names the molecules when
+ *   IFRA's annex lists them.
  * - "Not recorded yet" is not "none": nobody has looked.
  * - The use level never says what it is a share of (`lib/dosage-range.ts`),
  *   and a figure with a note says so: the note is usually where a producer's
@@ -55,6 +59,7 @@ const LINK = 'underline underline-offset-4'
 export function BenchFacts({ material }: { material: MaterialDetail }) {
   const { usageLimits, ifraAbsences, usageGuidance, hazards, sources } =
     material
+  const natural = material.materialType === 'natural'
   const standing = ifraStanding(usageLimits, ifraAbsences)
   const range = usageGuidance === null ? null : dosageRange(usageGuidance)
 
@@ -78,8 +83,17 @@ export function BenchFacts({ material }: { material: MaterialDetail }) {
             </dd>
             <dd className={`${DETAIL} text-xs`}>
               Not in IFRA&apos;s index for the{' '}
-              {standing.absence.ifraAmendmentVersion} Amendment. That does not
-              mean it is safe at any dose.
+              {standing.absence.ifraAmendmentVersion} Amendment
+              {natural ? (
+                <>
+                  , but{' '}
+                  <strong className="font-semibold">
+                    IFRA&apos;s limits on {restrictedIn(material)} still apply.
+                  </strong>
+                </>
+              ) : (
+                <>. That does not mean it is safe at any dose.</>
+              )}
             </dd>
           </>
         ) : (
@@ -153,6 +167,13 @@ export function BenchFacts({ material }: { material: MaterialDetail }) {
       </Row>
     </dl>
   )
+}
+
+/** "its coumarin and dihydrocoumarin", or the general case when none is listed. */
+function restrictedIn({ constituents }: MaterialDetail): string {
+  if (constituents.length === 0) return 'restricted molecules it contains'
+  const names = constituents.map(({ name }) => moleculeInSentence(name))
+  return `its ${listInSentence(names)}`
 }
 
 function Row({ term, children }: { term: ReactNode; children: ReactNode }) {

@@ -4,7 +4,7 @@ import { humanize } from '@/components/material/format'
 import { isSafeStructureSvg } from '@/lib/structure/svg'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { MaterialSummary } from '@/lib/types'
+import type { MaterialSummary, OriginStep } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 /**
@@ -49,6 +49,7 @@ export function MaterialCard({
         <CardStructure
           svg={structureSvg}
           isMixture={material.materialType === 'natural'}
+          origin={material.origin}
         />
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col">
@@ -100,17 +101,43 @@ export function MaterialCard({
  * are thickened in CSS, since strokes drawn for a 320px plate vanish at
  * thumbnail size. Static: the draw-in animation belongs to the page.
  *
- * Decorative (`aria-hidden`): the card's link text already names the
- * material, and "structure diagram of Iso E Super" read out once per card
- * would only lengthen every list for a screen reader.
+ * A mixture shows where it comes from instead, in words, so that box is read
+ * out. "mixture" is left for one whose origin has not been recorded.
+ *
+ * The drawing is decorative (`aria-hidden`): the card's link text already
+ * names the material, and "structure diagram of Iso E Super" read out once per
+ * card would only lengthen every list for a screen reader.
  */
 function CardStructure({
   svg,
   isMixture,
+  origin,
 }: {
   svg: string | null
   isMixture: boolean
+  origin: OriginStep[]
 }) {
+  // The part and the product: the plant is usually the name on the card.
+  const steps = origin.filter(
+    ({ kind }) => kind === 'part' || kind === 'product'
+  )
+  if (steps.length > 0) {
+    return (
+      <div className="flex h-[4.5rem] w-24 shrink-0 items-center overflow-hidden rounded-lg border border-border bg-surface px-2 text-foreground">
+        <ol aria-label="Origin" className="origin origin-card">
+          {steps.map(({ kind, value }) => (
+            <li
+              key={kind}
+              className="origin-step relative pl-3.5 text-2xs leading-tight font-medium"
+            >
+              <span className="line-clamp-2">{value}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    )
+  }
+
   const safe = svg !== null && isSafeStructureSvg(svg)
   return (
     <div

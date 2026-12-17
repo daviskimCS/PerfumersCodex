@@ -122,7 +122,7 @@ export default function AboutPage() {
               />
               <Field
                 term="Natural"
-                value="An extract of a plant or other natural source, such as an absolute. A natural is a mixture of many molecules, so it has no single structure: its page shows no structure drawing, no similar materials and no computed values."
+                value="An extract of a plant or other natural source, such as an absolute. A natural is a mixture of many molecules, so it has no single structure. Its page shows the plant, the part used and what it is made into, and the molecules IFRA restricts in it where IFRA lists them. It has no similar materials and no computed values."
               />
               <Field
                 term="Isolate"
