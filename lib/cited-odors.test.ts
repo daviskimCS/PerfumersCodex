@@ -3,8 +3,12 @@ import { describe, expect, it } from 'vitest'
 import {
   combineCitedOdors,
   foldOdorTerm,
+  headWord,
+  indexOdorWords,
   markDescriptors,
+  type MaterialWords,
 } from '@/lib/cited-odors'
+import { STRENGTH_FORMS, WORD_FORMS } from '@/lib/odor-words'
 import type { CitedOdor } from '@/lib/types'
 
 /** Loudly synthetic lines: no real source, no real material. */
@@ -122,6 +126,159 @@ describe('combineCitedOdors', () => {
 
   it('returns nothing for no lines', () => {
     expect(combineCitedOdors([])).toEqual([])
+  })
+})
+
+describe('headWord', () => {
+  it.each([
+    ['musk', 'musk'],
+    [' Musky ', 'musk'],
+    ['SLIGHTLY  MUSK', 'musk'],
+    ['musk mallow', 'musk mallow'],
+    ['', ''],
+  ])('%j is a form of %j', (term, word) => {
+    expect(headWord(term)).toBe(word)
+  })
+})
+
+describe('indexOdorWords', () => {
+  const about = (
+    materialId: string,
+    ...descriptors: string[]
+  ): MaterialWords => ({
+    materialId,
+    descriptors,
+  })
+  /** The index as a lookup: which materials a word finds. */
+  const found = (lines: MaterialWords[], typed: string) =>
+    indexOdorWords(lines).find(({ word }) => word === headWord(typed))
+      ?.materialIds ?? []
+
+  it('finds every material whose sources print a listed form', () => {
+    const lines = [
+      about('m1', 'Musk', 'test-clean'),
+      about('m2', 'musky'),
+      about('m3', 'slightly musk'),
+      about('m4', 'test-clean'),
+    ]
+    for (const typed of ['musk', 'musky', 'MUSKY ', 'slightly musk']) {
+      expect(found(lines, typed), typed).toEqual(['m1', 'm2', 'm3'])
+    }
+  })
+
+  // Joining words the maker's list keeps apart would be describing the smell.
+  it('never joins words the list does not join', () => {
+    const lines = [
+      about('m1', 'amber'),
+      about('m2', 'ambery'),
+      about('m3', 'ambergris'),
+      about('m4', 'amber woody'),
+      about('m5', 'woody'),
+      about('m6', 'rose petals'),
+      about('m7', 'unlisted'),
+      about('m8', 'unlisted-like'),
+    ]
+    expect(found(lines, 'amber')).toEqual(['m1', 'm2'])
+    expect(found(lines, 'ambergris')).toEqual(['m3'])
+    expect(found(lines, 'woody')).toEqual(['m5'])
+    expect(found(lines, 'rose')).toEqual([])
+    expect(found(lines, 'unlisted')).toEqual(['m7'])
+  })
+
+  it('matches a whole descriptor, never a piece of one', () => {
+    const lines = [about('m1', 'cedar wood', 'dry amber/vanillic')]
+    for (const typed of ['cedar', 'wood', 'amber', 'dry', 'cedar woo', 'r w']) {
+      expect(found(lines, typed), typed).toEqual([])
+    }
+    expect(found(lines, 'Cedar  Wood')).toEqual(['m1'])
+  })
+
+  it('makes one word of each line of the list, and one only', () => {
+    const forms = [
+      ...WORD_FORMS.flat(),
+      ...Object.keys(STRENGTH_FORMS),
+      ...Object.values(STRENGTH_FORMS),
+    ]
+    // One material per form, named after it.
+    const index = indexOdorWords(
+      [...new Set(forms)].map((form) => about(form, form))
+    )
+    for (const { forms: printed, materialIds } of index) {
+      expect([...materialIds].sort()).toEqual([...printed].sort())
+    }
+    for (const line of WORD_FORMS) {
+      const entry = index.find(({ word }) => word === line[0])
+      expect(entry?.forms, line[0]).toEqual(expect.arrayContaining([...line]))
+    }
+  })
+
+  it('lists words A to Z, with every form, the head word first', () => {
+    expect(
+      indexOdorWords([
+        about('m1', 'wood', 'test-clean'),
+        about('m2', 'musky', 'wood'),
+        about('m3', 'musky', 'Woody'),
+        about('m4', 'musk'),
+      ])
+    ).toEqual([
+      {
+        word: 'musk',
+        // One material against two, but it is the maker's word for both.
+        forms: ['musk', 'musky'],
+        materialIds: ['m2', 'm3', 'm4'],
+      },
+      { word: 'test-clean', forms: ['test-clean'], materialIds: ['m1'] },
+      {
+        word: 'woody',
+        forms: ['woody', 'wood'],
+        materialIds: ['m1', 'm2', 'm3'],
+      },
+    ])
+  })
+
+  // The head word of this line is "jasmine", and nobody here wrote that.
+  it('names a word by a form that sources printed, the commonest first', () => {
+    expect(
+      indexOdorWords([
+        about('m1', 'jasmin-like'),
+        about('m2', 'jasmin'),
+        about('m3', 'Jasmin'),
+      ])
+    ).toEqual([
+      {
+        word: 'jasmine',
+        forms: ['jasmin', 'jasmin-like'],
+        materialIds: ['m1', 'm2', 'm3'],
+      },
+    ])
+  })
+
+  it('prints a strength only after the plain word', () => {
+    const [entry] = indexOdorWords([
+      about('m1', 'intensely green'),
+      about('m2', 'intensely green'),
+      about('m3', 'green'),
+    ])
+    expect(entry.forms).toEqual(['green', 'intensely green'])
+  })
+
+  it('counts a material once, however many of its lines print the word', () => {
+    const lines = [
+      about('m1', 'musk', 'musky'),
+      about('m1', 'MUSK'),
+      about('m2', 'musk'),
+    ]
+    expect(found(lines, 'musk')).toEqual(['m1', 'm2'])
+  })
+
+  // Adversarial: names every JavaScript object has, and blank descriptors.
+  it('treats any text as text', () => {
+    const lines = [about('m1', 'constructor', '   ')]
+    expect(found(lines, '__proto__')).toEqual([])
+    expect(found(lines, 'toString')).toEqual([])
+    expect(found(lines, 'constructor')).toEqual(['m1'])
+    expect(indexOdorWords(lines)).toHaveLength(1)
+    expect(indexOdorWords([])).toEqual([])
   })
 })
 

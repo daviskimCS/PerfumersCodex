@@ -595,7 +595,9 @@
       display: block;
     }
 
-    :root:has(.pinned-bar) {
+    /* /compare pins its row of names instead, about as tall
+       (components/compare/comparison.tsx). */
+    :root:has(.pinned-bar, .pinned-names) {
       --pinned-bar-room: 2.75rem;
     }
 
@@ -1144,11 +1146,12 @@
      DISCLOSURE — a folded block opens and closes in one movement
 
      A `<details class="disclosure">` (the material page's "Names and
-     identifiers", and the systematic names folded inside it) grows to its
-     height and fades in as it opens, and folds away the same way, where it
-     used to jump. Its marker, `.disclosure-marker`, turns in step. CSS only:
-     the element stays native, with the browser's own keyboard and
-     screen-reader behaviour and no client code.
+     identifiers", the systematic names folded inside it, and the menus of
+     `/materials`) grows to its height and fades in as it opens, and folds
+     away the same way, where it used to jump. Its marker,
+     `.disclosure-marker`, turns in step. CSS only: the element stays
+     native, with the browser's own keyboard and screen-reader behaviour and
+     no client code of its own.
 
      The height rides a one-row grid on `::details-content`, the box the
      browser wraps around everything but the summary. The row runs from 0fr

@@ -1,3 +1,6 @@
+import Link from 'next/link'
+
+import { wordHref } from '@/lib/browse'
 import { combineCitedOdors } from '@/lib/cited-odors'
 import type { Citation, CitedOdor } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -15,7 +18,8 @@ const PHONE_ROWS = 5
  * first. A band is as wide (on a phone, as tall) as the number of sources
  * that print its word, and carries the word and those citations, so nothing
  * is said by colour alone. The colours are ours, not the sources'
- * (`lib/odor-colors.ts`).
+ * (`lib/odor-colors.ts`). The word links to the materials whose sources
+ * print it, or a form of it (`/materials?word=`).
  *
  * The caption is part of the block, not decoration. These words sit far from
  * their quotes, right under the material's name, where they could be taken
@@ -41,7 +45,7 @@ export function ScentBands({
     <div>
       <ScentBandsFold folded={folded}>
         <ul
-          aria-label="Words the sources use, the most shared first"
+          aria-label="Words the sources use, the most shared first. Each lists the materials it is used for"
           className="flex flex-col md:h-60 md:flex-row"
         >
           {terms.map(({ term, sourceIds }, index) => (
@@ -59,17 +63,25 @@ export function ScentBands({
                 height: `${1.75 + Math.min(sourceIds.length, 4)}rem`,
               }}
             >
-              <span
-                className={cn(
-                  'whitespace-nowrap md:rotate-180 md:[writing-mode:vertical-rl]',
-                  sourceIds.length > 1
-                    ? 'text-xl font-semibold'
-                    : 'text-base font-medium',
-                  bandTextClass(term, sourceIds.length)
-                )}
+              {/* The whole band but the end that holds the citations: they are
+                  small to hit, and a near miss must not open another page. */}
+              <Link
+                href={wordHref(term)}
+                prefetch={false}
+                className="group/word -ml-gutter flex flex-1 items-center self-stretch pl-gutter focus-visible:-outline-offset-4 md:-mx-2 md:items-end md:px-2 lg:-mx-3 lg:px-3"
               >
-                {term}
-              </span>
+                <span
+                  className={cn(
+                    'whitespace-nowrap underline decoration-foreground/40 decoration-1 underline-offset-4 group-hover/word:decoration-foreground md:rotate-180 md:[writing-mode:vertical-rl]',
+                    sourceIds.length > 1
+                      ? 'text-xl font-semibold'
+                      : 'text-base font-medium',
+                    bandTextClass(term, sourceIds.length)
+                  )}
+                >
+                  {term}
+                </span>
+              </Link>
               <span className="whitespace-nowrap">
                 <CiteAll sources={sources} sourceIds={sourceIds} of={term} />
               </span>
@@ -86,7 +98,8 @@ export function ScentBands({
         </span>
         <span className="max-md:hidden">
           Wider bands: more sources use the word.
-        </span>
+        </span>{' '}
+        Choose a word to see every material whose sources use it.
       </p>
     </div>
   )

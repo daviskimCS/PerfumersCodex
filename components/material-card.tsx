@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 
 import { humanize } from '@/components/material/format'
@@ -30,6 +31,7 @@ import { cn } from '@/lib/utils'
 export function MaterialCard({
   material,
   structureSvg,
+  detail,
 }: {
   material: MaterialSummary
   /**
@@ -38,6 +40,12 @@ export function MaterialCard({
    * has no drawings to hand); `null` means "looked, there is none".
    */
   structureSvg?: string | null
+  /**
+   * What this list is about, when that is something a card does not usually
+   * print: the IFRA limit a list is ordered by. It stands under the name.
+   * Text only, because the card is one link and cannot hold another.
+   */
+  detail?: ReactNode
 }) {
   const withThumbnail = structureSvg !== undefined
   return (
@@ -62,6 +70,8 @@ export function MaterialCard({
         <h3 className="mt-2 text-base leading-snug font-medium underline-offset-4 group-hover:underline">
           {material.canonicalName}
         </h3>
+
+        {detail === undefined ? null : <p className="mt-1.5">{detail}</p>}
 
         {/* Mono because a CAS number is inherently monospaced data (globals.css
           keeps `font-mono` as that semantic name even while every face is the

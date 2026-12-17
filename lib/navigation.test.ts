@@ -74,8 +74,13 @@ describe('labelFor', () => {
     ['/search', 'Search'],
     ['/search?q=%20musk%20', 'results for “musk”'],
     ['/materials?sort=recently-updated', 'Materials'],
+    ['/materials?sort=limit&category=4', 'Materials'],
     ['/materials?family=woody', 'filtered materials'],
+    ['/materials?word=musk', 'filtered materials'],
     ['/materials?family=', 'Materials'],
+    ['/compare', 'Compare'],
+    ['/compare?m=iso-e-super', 'Compare'],
+    ['/compare?m=iso-e-super,ambroxan', 'your comparison'],
   ])('%s is called %s', (path, label) => {
     expect(labelFor(new URL(at(path)), nameOf)).toBe(label)
   })
@@ -99,6 +104,9 @@ describe('previousIndex', () => {
     )
     expect(
       previous(['/', '/materials/iso-e-super', '/materials/iso-e-super#safety'])
+    ).toBe(0)
+    expect(
+      previous(['/materials/iso-e-super', '/compare?m=a,b', '/compare?m=a,b,c'])
     ).toBe(0)
   })
 

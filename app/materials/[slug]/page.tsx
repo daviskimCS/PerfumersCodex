@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { cache, Fragment, Suspense } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { Columns2 } from 'lucide-react'
 
 import { BenchFacts } from '@/components/material/bench-facts'
 import { categoryLimits } from '@/components/material/category-limits'
@@ -37,6 +38,8 @@ import {
   NoteEditorUnavailable,
 } from '@/components/note-editor'
 import { SaveButton, SaveButtonSkeleton } from '@/components/save-button'
+import { Button } from '@/components/ui/button'
+import { compareHref } from '@/lib/compare/address'
 import { getCurrentUserId, isMaterialSaved } from '@/lib/db/bookmarks'
 import { getMaterialBySlug } from '@/lib/db/materials'
 import { getNote } from '@/lib/db/notes'
@@ -242,13 +245,19 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
                       off the critical path: the material renders as soon as
                       the database answers, and the button arrives in a box
                       the skeleton already reserved. */}
-                  <div className="mt-5">
+                  <div className="mt-5 flex flex-wrap items-start gap-2">
                     <Suspense fallback={<SaveButtonSkeleton />}>
                       <SaveControl
                         materialId={material.id}
                         slug={material.slug}
                       />
                     </Suspense>
+                    <Button asChild variant="outline" size="lg">
+                      <Link href={compareHref([material.slug])}>
+                        <Columns2 aria-hidden="true" />
+                        Compare
+                      </Link>
+                    </Button>
                   </div>
                 </div>
               </div>

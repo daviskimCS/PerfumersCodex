@@ -9,7 +9,6 @@ import {
   isNull,
   ne,
   sql,
-  type SQL,
 } from 'drizzle-orm'
 
 import {
@@ -38,6 +37,7 @@ import {
   usageCategories,
 } from '@/db/schema'
 import { db } from '@/lib/db'
+import { materialMatches, type MaterialFilter } from '@/lib/db/filters'
 import { materialIsPublished } from '@/lib/db/published'
 import { materialFingerprint } from '@/lib/review/fingerprint'
 import type {
@@ -94,20 +94,9 @@ function toNumber(value: string | null): number | null {
  */
 export type MaterialSort = 'name' | 'recently-updated'
 
-export interface ListMaterialsOptions {
+export interface ListMaterialsOptions extends MaterialFilter {
   /** Defaults to `'name'`. */
   sort?: MaterialSort
-  /** Restrict to one olfactive family by slug. Omit/null = the whole corpus. */
-  familySlug?: string | null
-  /**
-   * Restrict to one structural class by slug. Omit/null = every class.
-   *
-   * Independent of `familySlug` and composable with it: passing both narrows
-   * to materials that are in the family AND in the class. The two axes answer
-   * different questions ("what smells woody" vs "what is an ester"), so
-   * neither may quietly override the other.
-   */
-  classSlug?: string | null
   /** 1-based. Values below 1 are treated as 1. */
   page?: number
   /** Defaults to `DEFAULT_PAGE_SIZE`; clamped to `MAX_PAGE_SIZE`. */
@@ -282,58 +271,27 @@ async function withRefs(
 }
 
 /**
- * One page of the corpus: sorted, optionally filtered to a family, and
- * counted so the caller can render "Page 2 of 7" without a second call.
+ * One page of the corpus: sorted, optionally filtered, and counted so the
+ * caller can render "Page 2 of 7" without a second call.
  *
  * Offset pagination, deliberately. A curated reference is a few thousand rows
  * at its largest and the browse surface wants *addressable pages* — a URL a
  * reader can share and a crawler can follow — which keyset pagination does not
  * give without leaking row cursors into the URL.
  *
- * Both filters are subqueries rather than joins so a material in two families
- * (or two classes) cannot come back twice; `total` then needs no DISTINCT to
- * be right. They are separate `IN` predicates ANDed together, which is also
- * what makes them compose: one subquery per axis, each narrowing the same set.
+ * What narrows the list, and why no filter can double a row or the count, is
+ * in `materialMatches`.
  */
 export async function listMaterials({
   sort = 'name',
-  familySlug = null,
-  classSlug = null,
   page = 1,
   pageSize = DEFAULT_PAGE_SIZE,
   withThumbnails = false,
+  ...filter
 }: ListMaterialsOptions = {}): Promise<MaterialList> {
   const size = Math.min(Math.max(Math.trunc(pageSize), 1), MAX_PAGE_SIZE)
   const offset = (Math.max(Math.trunc(page), 1) - 1) * size
-
-  const filters: SQL[] = [materialIsPublished()]
-  if (familySlug !== null) {
-    filters.push(
-      inArray(
-        materials.id,
-        db
-          .select({ materialId: materialFamilies.materialId })
-          .from(materialFamilies)
-          .innerJoin(families, eq(materialFamilies.familyId, families.id))
-          .where(eq(families.slug, familySlug))
-      )
-    )
-  }
-  if (classSlug !== null) {
-    // `class_slug` IS the class's primary key, so this needs no join to
-    // `chemical_classes` — and an unknown slug matches nothing, which is the
-    // empty state the browse page wants rather than a silently wider list.
-    filters.push(
-      inArray(
-        materials.id,
-        db
-          .select({ materialId: materialChemicalClasses.materialId })
-          .from(materialChemicalClasses)
-          .where(eq(materialChemicalClasses.classSlug, classSlug))
-      )
-    )
-  }
-  const where = and(...filters)
+  const where = and(materialIsPublished(), materialMatches(filter))
 
   // Slug is the tie-break in both orders: two materials can share a name, and
   // a whole seed run can share a second of `updated_at`. Without it the same
@@ -365,6 +323,21 @@ export async function listMaterials({
 }
 
 /**
+ * The ids alone of every published material the filter matches, for counting
+ * in TypeScript what SQL cannot: how many of them an odor word describes.
+ */
+export async function listMaterialIds(
+  filter: MaterialFilter
+): Promise<string[]> {
+  const rows = await db
+    .select({ id: materials.id })
+    .from(materials)
+    .where(and(materialIsPublished(), materialMatches(filter)))
+
+  return rows.map((row) => row.id)
+}
+
+/**
  * Summaries for a known set of ids, **in the order the ids were given**.
  *
  * `/saved` (W5-B) holds an ordered list of ids from `user_saved_materials`
@@ -390,6 +363,21 @@ export async function listMaterialsByIds(
   return wanted
     .map((id) => byId.get(id))
     .filter((summary): summary is MaterialSummary => summary !== undefined)
+}
+
+/**
+ * Every published material's slug and name, by name: the choices of /compare's
+ * pickers. Unpaginated on purpose, because a picker that stopped at one page
+ * of names would hide the rest without saying so.
+ */
+export async function listMaterialNames(): Promise<
+  Pick<MaterialSummary, 'slug' | 'canonicalName'>[]
+> {
+  return db
+    .select({ slug: materials.slug, canonicalName: materials.canonicalName })
+    .from(materials)
+    .where(materialIsPublished())
+    .orderBy(asc(materials.canonicalName), asc(materials.slug))
 }
 
 /**

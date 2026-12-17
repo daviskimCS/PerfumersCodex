@@ -1,13 +1,12 @@
-import { and, asc, count, eq, inArray } from 'drizzle-orm'
+import { and, asc, count, eq } from 'drizzle-orm'
 
 import {
   chemicalClasses,
-  families,
   materialChemicalClasses,
-  materialFamilies,
   materials,
 } from '@/db/schema'
 import { db } from '@/lib/db'
+import { materialMatches, type MaterialFilter } from '@/lib/db/filters'
 import { materialIsPublished } from '@/lib/db/published'
 import type { ChemicalClass } from '@/lib/types'
 
@@ -55,12 +54,12 @@ import type { ChemicalClass } from '@/lib/types'
  * families, where A–Z is the honest order. `slug` is the tie-break so two
  * classes sharing a sort_order cannot swap places between requests.
  *
- * With `familySlug`, only materials in that olfactive family are counted, so a
- * filter row's number is what choosing the class will list.
+ * With a filter, only the materials it matches are counted, so a filter row's
+ * number is what choosing the class will list.
  */
-export async function listChemicalClasses({
-  familySlug = null,
-}: { familySlug?: string | null } = {}): Promise<ChemicalClass[]> {
+export async function listChemicalClasses(
+  filter: Omit<MaterialFilter, 'classSlug'> = {}
+): Promise<ChemicalClass[]> {
   return db
     .select({
       slug: chemicalClasses.slug,
@@ -79,16 +78,7 @@ export async function listChemicalClasses({
       and(
         eq(materialChemicalClasses.materialId, materials.id),
         materialIsPublished(),
-        familySlug === null
-          ? undefined
-          : inArray(
-              materials.id,
-              db
-                .select({ materialId: materialFamilies.materialId })
-                .from(materialFamilies)
-                .innerJoin(families, eq(materialFamilies.familyId, families.id))
-                .where(eq(families.slug, familySlug))
-            )
+        materialMatches(filter)
       )
     )
     .groupBy(
