@@ -129,7 +129,7 @@ export function limitPhrase(limit: UsageLimit): string {
 
 /**
  * IFRA Category 4, fine fragrance: the category shown until a reader chooses
- * their own, and the one /ifra summarises. Defined beside the rest of that
+ * their own, on every page that follows it. Defined beside the rest of that
  * logic and passed on here for the panels that already import it.
  */
 export { FINE_FRAGRANCE_CATEGORY } from '@/lib/ifra/product'

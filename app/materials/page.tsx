@@ -23,13 +23,14 @@ import {
 import { indexOdorWords, type IndexedOdorWord } from '@/lib/cited-odors'
 import { listChemicalClasses } from '@/lib/db/chemical-classes'
 import { getFamilyBySlug, listFamilies } from '@/lib/db/families'
-import { listMaterialsByLimit, type IfraCategory } from '@/lib/db/ifra'
+import { listMaterialsByLimit } from '@/lib/db/ifra'
 import {
   DEFAULT_PAGE_SIZE,
   listMaterialIds,
   listMaterials,
 } from '@/lib/db/materials'
 import { listQuotedWords } from '@/lib/db/odor-words'
+import type { IfraCategory } from '@/lib/ifra/categories'
 import { cn } from '@/lib/utils'
 
 /**
