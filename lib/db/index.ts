@@ -35,8 +35,19 @@ import { env } from '@/lib/env'
 // absent, which is every CI runner and any preview deploy without them
 // configured. Route modules must stay importable without credentials;
 // only actually querying needs them.
-const QUERY_OPTIONS = { prepare: false, max_pipeline: 0 }
-const TRANSACTION_OPTIONS = { prepare: false, max_pipeline: 1 }
+//
+// Few connections, and none kept idle. The pooler admits 200 client
+// connections for the whole project, counting every one of every Vercel
+// instance. postgres.js opens up to 10 per instance and by default never
+// closes an idle one, so twenty warm instances can hold all 200 for as long
+// as they live: on 2026-12-17 every page on the site failed with EMAXCONN.
+// Without pipelining a busy instance does open every connection it may, so
+// the cap is what bounds it: queries past it wait their turn. A connection
+// idle for 20 seconds is closed, and none lives past 5 minutes, so a burst
+// gives its connections back.
+const POOL_OPTIONS = { max: 3, idle_timeout: 20, max_lifetime: 60 * 5 }
+const QUERY_OPTIONS = { ...POOL_OPTIONS, prepare: false, max_pipeline: 0 }
+const TRANSACTION_OPTIONS = { ...POOL_OPTIONS, prepare: false, max_pipeline: 1 }
 
 type Db = PostgresJsDatabase<typeof schema>
 
