@@ -1,14 +1,9 @@
 import Link from 'next/link'
 
+import { formatLogP } from '@/components/material/format'
 import type { VolatilityPoint } from '@/lib/db/volatility'
 import { cn } from '@/lib/utils'
-import {
-  formatLogp,
-  hitRadii,
-  niceTicks,
-  placeLabels,
-  scale,
-} from '@/lib/volatility/chart'
+import { hitRadii, niceTicks, placeLabels, scale } from '@/lib/volatility/chart'
 
 /**
  * The volatility map's scatter plot: molecular weight across, computed logP
@@ -181,7 +176,7 @@ function Scatter({
     `Scatter plot. Molecular weight in grams per mole runs from ${formatTick(x.min)} to ${formatTick(x.max)} across; computed logP runs from ${formatTick(y.min)} to ${formatTick(y.max)} up.`,
     highlighted === undefined
       ? null
-      : `${highlighted.canonicalName} is highlighted at ${highlighted.molecularWeight} g/mol, logP ${formatLogp(highlighted.logp)}.`,
+      : `${highlighted.canonicalName} is highlighted at ${highlighted.molecularWeight} g/mol, logP ${formatLogP(highlighted.logp)}.`,
     'The table after the chart lists every point.',
   ]
     .filter((sentence) => sentence !== null)
@@ -289,7 +284,7 @@ function Scatter({
               className="group"
             >
               <title>
-                {`${point.canonicalName}: ${point.molecularWeight} g/mol, logP ${formatLogp(point.logp)}`}
+                {`${point.canonicalName}: ${point.molecularWeight} g/mol, logP ${formatLogP(point.logp)}`}
               </title>
               {/* Larger than the mark, but never into a neighbour's half. */}
               <circle
