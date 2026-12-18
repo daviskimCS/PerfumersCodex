@@ -1,9 +1,9 @@
 import { Skeleton } from '@/components/ui/skeleton'
 
 /**
- * The `/ifra` loading boundary (docs/architecture.md D4): heading, the two
- * paragraphs, the amendment row, the saved-materials box, the category picker
- * under its label and one group.
+ * The `/ifra` loading boundary (docs/architecture.md D4): heading, the lead
+ * and the folded line under it, the amendment row, the saved-materials box,
+ * the category picker under its label, the open group and the folded ones.
  */
 export default function IfraLoading() {
   return (
@@ -13,10 +13,7 @@ export default function IfraLoading() {
         <Skeleton className="h-5 w-full" />
         <Skeleton className="mt-1.5 h-5 w-2/3" />
       </div>
-      <div className="mt-3 max-w-measure">
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="mt-1.5 h-4 w-5/6" />
-      </div>
+      <Skeleton className="mt-3 h-5 w-44" />
 
       <div className="mt-8 flex gap-2">
         <Skeleton className="h-9 w-16" />
@@ -30,8 +27,13 @@ export default function IfraLoading() {
 
       <Skeleton className="mt-12 h-7 w-40" />
       <div className="mt-4">
-        {Array.from({ length: 6 }, (_, row) => (
+        {Array.from({ length: 3 }, (_, row) => (
           <Skeleton key={row} className="mt-2 h-8 w-full" />
+        ))}
+      </div>
+      <div className="mt-12">
+        {Array.from({ length: 4 }, (_, row) => (
+          <Skeleton key={row} className="mt-2 h-10 w-full" />
         ))}
       </div>
     </div>

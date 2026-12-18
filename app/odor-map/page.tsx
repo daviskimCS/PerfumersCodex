@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Waypoints } from 'lucide-react'
 
 import { EmptyState } from '@/components/empty-state'
+import { About, Fold, FoldList } from '@/components/fold'
 import { OdorMapView } from '@/components/odor-map'
 import { listOdorMapMaterials } from '@/lib/db/odor-map'
 import {
@@ -59,19 +60,32 @@ export default async function OdorMapPage({
   return (
     <div className="mx-auto w-full max-w-page px-gutter py-section md:px-gutter-lg">
       <h1 className="text-3xl">Odor map</h1>
+      {/* Nearness is the one line that says what the map means, so it stays
+          in view. How the map is made and worked is folded. */}
       <p className="mt-3 max-w-measure text-muted-foreground">
         Every published material, placed by the words its sources use for how it
-        smells. The more words two materials share, the closer they tend to sit.
+        smells. Nearness is the only thing the map means.
       </p>
-      <p className="mt-3 max-w-measure text-sm text-muted-foreground">
-        The words are the sources&rsquo; own, quoted and cited on each
-        material&rsquo;s page; only the placing is computed here. Nearness is
-        the whole message: the map has no axes, and up, down, left and right
-        mean nothing. Squeezing many words into two dimensions always misplaces
-        something, and two different words count as different even when they
-        describe much the same smell, so read the words before trusting a
-        neighbour.
-      </p>
+      <About label="How to read it" className="mt-2">
+        <p>
+          The more words two materials share, the closer they tend to sit. The
+          words are the sources&rsquo; own, quoted and cited on each
+          material&rsquo;s page; only the placing is computed here. The map has
+          no axes, and up, down, left and right mean nothing. Squeezing many
+          words into two dimensions always misplaces something, and two
+          different words count as different even when they describe much the
+          same smell, so read the words before trusting a neighbour.
+        </p>
+        {isDrawn ? (
+          <p>
+            {map.groups.length === 0
+              ? 'No two materials share enough words to form a group yet. '
+              : 'An outline holds materials that share words, named by the word that most sets them apart. '}
+            Drag to move once zoomed in; pinch, or hold Ctrl or ⌘ and scroll, to
+            zoom. Select a dot to open its page.
+          </p>
+        ) : null}
+      </About>
 
       {requested === null || !isDrawn ? null : (
         <p
@@ -109,12 +123,7 @@ export default async function OdorMapPage({
           <figure className="mt-10">
             <OdorMapView map={map} highlight={highlighted?.slug ?? null} />
             <figcaption className="mt-4 max-w-measure text-sm text-muted-foreground">
-              {map.points.length} materials.{' '}
-              {map.groups.length === 0
-                ? 'No two share enough words to form a group yet. '
-                : 'An outline holds materials that share words, named by the word that most sets them apart. '}
-              Drag to move once zoomed in; pinch, or hold Ctrl or ⌘ and scroll,
-              to zoom. Select a dot to open its page.
+              {map.points.length} materials.
               {notPlotted > 0 ? (
                 <>
                   {' '}
@@ -127,36 +136,47 @@ export default async function OdorMapPage({
             </figcaption>
           </figure>
 
-          <WordTable map={map} highlight={highlighted?.slug ?? null} />
+          <FoldList className="mt-12">
+            {/* Open for a reader sent here about one material: its row is
+                marked, and its neighbours' words are what they came for. */}
+            <Fold
+              title="Every material and its words"
+              headingLevel={2}
+              count={map.points.length}
+              open={highlighted !== undefined}
+            >
+              <WordTable map={map} highlight={highlighted?.slug ?? null} />
+            </Fold>
 
-          <section aria-labelledby="odor-map-method" className="mt-12">
-            <h2 id="odor-map-method" className="text-xl">
-              How it is computed
-            </h2>
-            <div className="mt-3 max-w-measure space-y-3 text-sm text-muted-foreground">
-              <p>
-                Each material becomes a list of its sources&rsquo; words, with
-                forms of one word, such as musk and musky, counted once. A word
-                weighs more when more of a material&rsquo;s sources use it, and
-                less when many materials share it. Two materials are as close as
-                the angle between their lists (cosine distance).
-              </p>
-              <p>
-                UMAP lays those distances out flat, keeping each
-                material&rsquo;s nearest neighbours near. Groups come from the
-                distances themselves, not from the drawing, by average-linkage
-                clustering. The map is drawn again whenever a material is
-                published or its quotes change, so positions move over time.
-              </p>
-            </div>
-          </section>
+            <Fold title="How it is computed" headingLevel={2}>
+              <div className="max-w-measure space-y-3 text-sm text-muted-foreground">
+                <p>
+                  Each material becomes a list of its sources&rsquo; words, with
+                  forms of one word, such as musk and musky, counted once. A
+                  word weighs more when more of a material&rsquo;s sources use
+                  it, and less when many materials share it. Two materials are
+                  as close as the angle between their lists (cosine distance).
+                </p>
+                <p>
+                  UMAP lays those distances out flat, keeping each
+                  material&rsquo;s nearest neighbours near. Groups come from the
+                  distances themselves, not from the drawing, by average-linkage
+                  clustering. The map is drawn again whenever a material is
+                  published or its quotes change, so positions move over time.
+                </p>
+              </div>
+            </Fold>
+          </FoldList>
         </>
       )}
     </div>
   )
 }
 
-/** The map as text: the same groups, links and words, in reading order. */
+/**
+ * The map as text: the same groups, links and words, in reading order. Its
+ * heading is the fold it sits in.
+ */
 function WordTable({
   map,
   highlight,
@@ -180,76 +200,71 @@ function WordTable({
   ].filter(({ points }) => points.length > 0)
 
   return (
-    <section aria-labelledby="odor-map-table-heading" className="mt-12">
-      <h2 id="odor-map-table-heading" className="text-xl">
-        Every material and its words
-      </h2>
-      <table className="mt-4 w-full border-collapse text-left">
-        <caption className="sr-only">
-          Each material on the map with the words its sources use, by group
-        </caption>
-        <thead className="max-sm:sr-only">
-          <tr className="border-b border-border text-xs text-muted-foreground">
-            <th scope="col" className="py-2 pr-4 pl-2 font-medium">
-              Material
-            </th>
-            <th scope="col" className="py-2 font-medium">
-              Words its sources use
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {sections.map(({ title, note, points }) => (
-            <Fragment key={title}>
-              <tr className="border-b border-border">
-                <th
-                  scope="colgroup"
-                  colSpan={2}
-                  className="pt-8 pb-2 pl-2 font-semibold"
+    <table className="w-full border-collapse text-left">
+      <caption className="sr-only">
+        Each material on the map with the words its sources use, by group
+      </caption>
+      <thead className="max-sm:sr-only">
+        <tr className="border-b border-border text-xs text-muted-foreground">
+          <th scope="col" className="py-2 pr-4 pl-2 font-medium">
+            Material
+          </th>
+          <th scope="col" className="py-2 font-medium">
+            Words its sources use
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {sections.map(({ title, note, points }) => (
+          <Fragment key={title}>
+            <tr className="border-b border-border">
+              <th
+                scope="colgroup"
+                colSpan={2}
+                className="pt-8 pb-2 pl-2 font-semibold"
+              >
+                {title}{' '}
+                <span className="text-sm font-normal text-muted-foreground">
+                  {note}
+                </span>
+              </th>
+            </tr>
+            {points.map((point) => {
+              const isHighlight = point.slug === highlight
+              return (
+                <tr
+                  key={point.slug}
+                  aria-current={isHighlight ? 'true' : undefined}
+                  className={
+                    isHighlight
+                      ? 'border-b border-border/60 bg-brand-subtle align-top max-sm:block'
+                      : 'border-b border-border/60 align-top max-sm:block'
+                  }
                 >
-                  {title}{' '}
-                  <span className="text-sm font-normal text-muted-foreground">
-                    {note}
-                  </span>
-                </th>
-              </tr>
-              {points.map((point) => {
-                const isHighlight = point.slug === highlight
-                return (
-                  <tr
-                    key={point.slug}
-                    aria-current={isHighlight ? 'true' : undefined}
+                  <th
+                    scope="row"
                     className={
                       isHighlight
-                        ? 'border-b border-border/60 bg-brand-subtle align-top max-sm:block'
-                        : 'border-b border-border/60 align-top max-sm:block'
+                        ? 'py-2.5 pr-4 pl-2 font-medium shadow-[inset_3px_0_0_var(--brand)] max-sm:block sm:w-64'
+                        : 'py-2.5 pr-4 pl-2 font-normal max-sm:block sm:w-64'
                     }
                   >
-                    <th
-                      scope="row"
-                      className={
-                        isHighlight
-                          ? 'py-2.5 pr-4 pl-2 font-medium shadow-[inset_3px_0_0_var(--brand)] max-sm:block sm:w-64'
-                          : 'py-2.5 pr-4 pl-2 font-normal max-sm:block sm:w-64'
-                      }
+                    <Link
+                      href={`/materials/${point.slug}`}
+                      className={LINK_CLASSNAME}
                     >
-                      <Link
-                        href={`/materials/${point.slug}`}
-                        className={LINK_CLASSNAME}
-                      >
-                        {point.canonicalName}
-                      </Link>
-                    </th>
-                    <td className="py-2.5 text-sm text-muted-foreground max-sm:block max-sm:pt-0 max-sm:pl-2">
-                      {point.terms.join(', ')}
-                    </td>
-                  </tr>
-                )
-              })}
-            </Fragment>
-          ))}
-        </tbody>
-      </table>
-    </section>
+                      {point.canonicalName}
+                    </Link>
+                  </th>
+                  <td className="py-2.5 text-sm text-muted-foreground max-sm:block max-sm:pt-0 max-sm:pl-2">
+                    {point.terms.join(', ')}
+                  </td>
+                </tr>
+              )
+            })}
+          </Fragment>
+        ))}
+      </tbody>
+    </table>
   )
 }

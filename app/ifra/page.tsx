@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ShieldCheck } from 'lucide-react'
 
 import { EmptyState } from '@/components/empty-state'
+import { About, Fold, FoldList } from '@/components/fold'
 import { LimitChanges } from '@/components/ifra/limit-changes'
 import { PageCategory } from '@/components/ifra/page-category'
 import { StandardLimit } from '@/components/ifra/standard-limit'
@@ -119,15 +120,20 @@ export default async function IfraPage({
   return (
     <div className="mx-auto w-full max-w-page px-gutter py-section md:px-gutter-lg">
       <h1 className="text-3xl">IFRA amendments</h1>
+      {/* What to do with the page stays in view; what it is and is not is
+          folded. */}
       <p className="mt-3 max-w-measure text-muted-foreground">
-        IFRA revises its Standards in numbered amendments. This page compares
-        what is recorded here under each one, material by material.
+        What each amendment changed for the materials published here. Check the
+        current Standard before you formulate.
       </p>
-      <p className="mt-3 max-w-measure text-sm text-muted-foreground">
-        It covers the materials published on this site, not every Standard IFRA
-        issues, and it does not replace the Standards. Check the current one
-        before you formulate.
-      </p>
+      <About label="What this page covers" className="mt-2">
+        <p>
+          IFRA revises its Standards in numbered amendments. This page compares
+          what is recorded here under each one, material by material. It covers
+          the materials published on this site, not every Standard IFRA issues,
+          and it does not replace the Standards.
+        </p>
+      </About>
 
       {amendment === undefined ? (
         <EmptyState
@@ -185,6 +191,12 @@ function AmendmentReport({
     entries.flatMap(({ outcome }) => categoriesShown(outcome))
   )
   const { version, notifiedAt } = amendment
+  const rest =
+    issued.length +
+    unchecked.length +
+    unchanged.length +
+    noStandard.length +
+    unrecorded.length
 
   return (
     <>
@@ -242,90 +254,103 @@ function AmendmentReport({
         )}
       </Group>
 
-      {issued.length === 0 ? null : (
-        <Group
-          title="Standard issued by this amendment"
-          count={issued.length}
-          intro="What applied before is not on record here, so there is nothing to compare."
-        >
-          <MaterialList
-            entries={issued}
-            detail={({ outcome }) => (
-              <StandardSummary limits={outcome.limits} sources={sources} />
-            )}
-          />
-        </Group>
-      )}
-
-      {unchecked.length === 0 ? null : (
-        <Group
-          title="Not checked against this amendment yet"
-          count={unchecked.length}
-          intro="These may or may not have changed. Until someone has read the new Standards for them, treat the entry on their page as the older amendment’s."
-        >
-          <MaterialList
-            entries={unchecked}
-            detail={({ outcome }) => <>on record: {lastKnown(outcome)}</>}
-          />
-        </Group>
-      )}
-
-      {unchanged.length === 0 ? null : (
-        <Group
-          title="Standard still in force, unchanged"
-          count={unchanged.length}
-          intro="Each was verified after this amendment was notified."
-        >
-          <MaterialList
-            entries={unchanged}
-            detail={({ outcome }) =>
-              outcome.kind === 'unchanged' ? (
-                <StandardSummary
-                  limits={outcome.limits}
-                  issuedBy={outcome.standardVersion}
-                  sources={sources}
-                />
-              ) : (
-                <>
-                  re-issued with the same limits
-                  <CiteAll sources={sources} sourceIds={sourceIdsOf(outcome)} />
-                </>
-              )
-            }
-          />
-        </Group>
-      )}
-
-      {noStandard.length === 0 ? null : (
-        <Group
-          title="No Standard"
-          count={noStandard.length}
-          intro={
-            <>
-              Checked against the complete index of Standards for this amendment
-              and not in it.
-              <CiteAll
-                sources={sources}
-                sourceIds={noStandard.map(
-                  ({ outcome }) => outcome.absence.sourceId
+      {/* Only what changed stands open. The rest is one line each, with its
+          count, so a reader sees that it is there and how much of it. */}
+      {rest === 0 ? null : (
+        <FoldList className="mt-12">
+          {issued.length === 0 ? null : (
+            <FoldedGroup
+              title="Standard issued by this amendment"
+              count={issued.length}
+              intro="What applied before is not on record here, so there is nothing to compare."
+            >
+              <MaterialList
+                entries={issued}
+                detail={({ outcome }) => (
+                  <StandardSummary limits={outcome.limits} sources={sources} />
                 )}
-              />{' '}
-              That is not a statement that a material is safe at any dose.
-            </>
-          }
-        >
-          <MaterialList entries={noStandard} />
-        </Group>
-      )}
+              />
+            </FoldedGroup>
+          )}
 
-      {unrecorded.length === 0 ? null : (
-        <Group
-          title="Nothing recorded"
-          count={unrecorded.length}
-          intro="No IFRA entry on record for this amendment or an earlier one."
-        >
-          <MaterialList entries={unrecorded} />
-        </Group>
+          {unchecked.length === 0 ? null : (
+            <FoldedGroup
+              title="Not checked against this amendment yet"
+              count={unchecked.length}
+              intro="These may or may not have changed. Until someone has read the new Standards for them, treat the entry on their page as the older amendment’s."
+            >
+              <MaterialList
+                entries={unchecked}
+                detail={({ outcome }) => <>on record: {lastKnown(outcome)}</>}
+              />
+            </FoldedGroup>
+          )}
+
+          {unchanged.length === 0 ? null : (
+            <FoldedGroup
+              title="Standard still in force, unchanged"
+              count={unchanged.length}
+              intro="Each was verified after this amendment was notified."
+            >
+              <MaterialList
+                entries={unchanged}
+                detail={({ outcome }) =>
+                  outcome.kind === 'unchanged' ? (
+                    <StandardSummary
+                      limits={outcome.limits}
+                      issuedBy={outcome.standardVersion}
+                      sources={sources}
+                    />
+                  ) : (
+                    <>
+                      re-issued with the same limits
+                      <CiteAll
+                        sources={sources}
+                        sourceIds={sourceIdsOf(outcome)}
+                      />
+                    </>
+                  )
+                }
+              />
+            </FoldedGroup>
+          )}
+
+          {/* "No Standard" is never left alone: readers took the heading for
+              "safe at any dose" (components/material/safety-panel.tsx). The
+              line that says otherwise is in the summary, so it shows while
+              the group is closed. */}
+          {noStandard.length === 0 ? null : (
+            <FoldedGroup
+              title="No Standard"
+              note="not a statement that a material is safe at any dose"
+              count={noStandard.length}
+              intro={
+                <>
+                  Checked against the complete index of Standards for this
+                  amendment and not in it.
+                  <CiteAll
+                    sources={sources}
+                    sourceIds={noStandard.map(
+                      ({ outcome }) => outcome.absence.sourceId
+                    )}
+                  />
+                </>
+              }
+            >
+              <MaterialList entries={noStandard} />
+            </FoldedGroup>
+          )}
+
+          {unrecorded.length === 0 ? null : (
+            <FoldedGroup
+              title="Nothing recorded"
+              count={unrecorded.length}
+              intro="No IFRA entry on record for this amendment or an earlier one."
+            >
+              <MaterialList entries={unrecorded} />
+            </FoldedGroup>
+          )}
+        </FoldList>
       )}
 
       {sources.length === 0 ? null : (
@@ -337,15 +362,14 @@ function AmendmentReport({
   )
 }
 
+/** The one group that stands open: what this amendment changed. */
 function Group({
   title,
   count,
-  intro,
   children,
 }: {
   title: string
   count: number
-  intro?: ReactNode
   children: ReactNode
 }) {
   return (
@@ -356,13 +380,30 @@ function Group({
           {count}
         </span>
       </h3>
-      {intro ? (
-        <p className="mt-3 max-w-measure text-sm text-muted-foreground">
-          {intro}
-        </p>
-      ) : null}
       <div className="mt-4">{children}</div>
     </section>
+  )
+}
+
+/** Every other group: its heading and count, with the list folded under. */
+function FoldedGroup({
+  title,
+  note,
+  count,
+  intro,
+  children,
+}: {
+  title: string
+  note?: string
+  count: number
+  intro: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <Fold title={title} note={note} count={count} headingLevel={3}>
+      <p className="max-w-measure text-sm text-muted-foreground">{intro}</p>
+      <div className="mt-4">{children}</div>
+    </Fold>
   )
 }
 

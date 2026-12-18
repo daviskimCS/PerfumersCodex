@@ -67,6 +67,12 @@ const SORT_LABELS: Record<BrowseSort, string> = {
   limit: 'IFRA limit',
 }
 
+const OTHER_VIEWS = [
+  { href: '/structure', label: 'Search by structure' },
+  { href: '/volatility', label: 'Volatility map' },
+  { href: '/odor-map', label: 'Odor map' },
+]
+
 /**
  * Deliberately NOT async, and `searchParams` is passed down unawaited.
  *
@@ -85,41 +91,28 @@ export default function MaterialsPage({
     <div className="mx-auto w-full max-w-page px-gutter py-section md:px-gutter-lg">
       <h1 className="text-3xl">Materials</h1>
       <p className="mt-3 max-w-measure text-muted-foreground">
-        Every published entry, filterable by odor word, by olfactive family and
-        by structural class. Each one carries its sources.
+        Every published entry, each with its sources.
       </p>
 
       {/* Static, so it renders with the heading rather than waiting behind the
-          Suspense boundary below. The class row filters by the classes we
-          precomputed; this is the escape hatch for the ones we did not. */}
-      <p className="mt-3 max-w-measure text-sm text-muted-foreground">
-        Looking for a pattern that isn&rsquo;t listed?{' '}
-        <Link
-          href="/structure"
-          className="text-brand underline underline-offset-4 hover:no-underline"
-        >
-          Search by structure
-        </Link>{' '}
-        — type a SMARTS query and match it against every material with a known
-        structure.
-      </p>
-      <p className="mt-3 max-w-measure text-sm text-muted-foreground">
-        Or see them side by side on the{' '}
-        <Link
-          href="/volatility"
-          className="text-brand underline underline-offset-4 hover:no-underline"
-        >
-          volatility map
-        </Link>
-        , by molecular weight and computed logP, or on the{' '}
-        <Link
-          href="/odor-map"
-          className="text-brand underline underline-offset-4 hover:no-underline"
-        >
-          odor map
-        </Link>
-        , by the words their sources share.
-      </p>
+          Suspense boundary below. Three other ways into the same materials;
+          the structure search is the escape hatch for a class the filters
+          below do not list. Each page says what it is. */}
+      <ul
+        aria-label="Other ways to browse"
+        className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm"
+      >
+        {OTHER_VIEWS.map(({ href, label }) => (
+          <li key={href}>
+            <Link
+              href={href}
+              className="text-brand underline underline-offset-4 hover:no-underline"
+            >
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
 
       {/*
         The data-dependent half sits behind its own boundary rather than
