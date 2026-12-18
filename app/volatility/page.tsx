@@ -74,8 +74,8 @@ export default async function VolatilityPage({
           stays in view (AGENTS.md, Folded context). How to read the axes and
           where the numbers come from are folded. */}
       <p className="mt-3 max-w-measure text-muted-foreground">
-        Published materials by molecular weight and computed logP: a rough
-        guide to which lift first and which linger. A proxy, not a measurement.
+        Published materials by molecular weight and computed logP: a rough guide
+        to which lift first and which linger. A proxy, not a measurement.
       </p>
       <About label="How to read it" className="mt-2">
         <p>
