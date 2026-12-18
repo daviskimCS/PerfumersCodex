@@ -7,7 +7,6 @@ import { Columns2 } from 'lucide-react'
 import { BenchFacts } from '@/components/material/bench-facts'
 import { categoryLimits } from '@/components/material/category-limits'
 import { Cite } from '@/components/material/cite'
-import { CitedOdorsPanel } from '@/components/material/cited-odors'
 import {
   ComputedPropertiesModule,
   hasComputedProperties,
@@ -17,7 +16,7 @@ import { humanize } from '@/components/material/format'
 import { MaterialIdentity } from '@/components/material/identity'
 import { fieldStyle } from '@/components/material/odor-styles'
 import { OdorPredictionsModule } from '@/components/material/odor-predictions'
-import { OlfactivePanel } from '@/components/material/olfactive-panel'
+import { OlfactiveSection } from '@/components/material/olfactive-panel'
 import { OriginPlate } from '@/components/material/origin-plate'
 import { PinnedBar } from '@/components/material/pinned-bar'
 import { SafetyPanel } from '@/components/material/safety-panel'
@@ -308,20 +307,15 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
                 : []),
             ]}
             sections={{
-              // The maker's description, then what sources say, quoted: one
+              // The maker's description and what sources say, quoted: one
               // section, two visibly separate blocks (AGENTS.md).
               olfactive: (
-                <>
-                  <OlfactivePanel
-                    olfactive={material.olfactive}
-                    sources={material.sources}
-                  />
-                  <CitedOdorsPanel
-                    slug={material.slug}
-                    citedOdors={material.citedOdors}
-                    sources={material.sources}
-                  />
-                </>
+                <OlfactiveSection
+                  slug={material.slug}
+                  olfactive={material.olfactive}
+                  citedOdors={material.citedOdors}
+                  sources={material.sources}
+                />
               ),
               safety: (
                 <SafetyPanel
