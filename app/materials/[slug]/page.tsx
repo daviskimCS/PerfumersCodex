@@ -92,8 +92,10 @@ export async function generateMetadata({
 }: MaterialRouteProps): Promise<Metadata> {
   const { slug } = await params
   const material = await getMaterial(slug)
-  // The page owns the 404; this names the tab (see app/families/[slug]).
-  if (!material) return { title: 'Page not found' }
+  // The page owns the 404; this names the tab (see app/families/[slug]),
+  // as its not-found.tsx does. Never by the slug: an unpublished material
+  // must not be named.
+  if (!material) return { title: 'Material not found' }
 
   const description = metaDescription(material)
 
