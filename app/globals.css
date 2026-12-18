@@ -571,7 +571,7 @@
 
      components/material/pinned-bar.tsx shows it once the name in the hero has
      scrolled away. `--pinned-bar` is the height it takes while it is shown
-     (its `h-11`) and 0 otherwise; the "On this page" list, pinned below it,
+     (its `h-11`, `h-9` on a phone) and 0 otherwise; the "On this page" list, pinned below it,
      adds that to its own offset. In-page links need the room before the bar
      is there, since following one is often what brings it in, so
      `--pinned-bar-room`, which the scroll-padding above adds, is the same
@@ -603,6 +603,35 @@
 
     :root:has(.pinned-bar[data-shown]) {
       --pinned-bar: 2.75rem;
+    }
+  }
+
+  /* On a phone the bar is shorter (its `h-9 sm:h-11`): with the header and
+     the "On this page" row it took about 145px of an 844px screen. It keeps
+     the same pieces, the limit with its citation and category; only its
+     padding goes. /compare's row of names keeps its own height. */
+  @media screen and (min-height: 30rem) and (width < 40rem) {
+    :root:has(.pinned-bar) {
+      --pinned-bar-room: 2.25rem;
+    }
+
+    :root:has(.pinned-bar[data-shown]) {
+      --pinned-bar: 2.25rem;
+    }
+  }
+
+  /* The "On this page" row on a phone scrolls sideways when its links do not
+     fit (components/on-this-page-links.tsx), and the link at the edge was cut
+     mid-word ("Compute"), which read as a broken label. The row fades out
+     over its end padding instead, so a cut link reads as more to scroll to;
+     scrolled to the end, the last link sits clear of the fade. */
+  nav[aria-label='On this page'] ul {
+    @variant max-md {
+      mask-image: linear-gradient(
+        to right,
+        black calc(100% - var(--spacing-gutter)),
+        transparent
+      );
     }
   }
 
@@ -1097,11 +1126,13 @@
 
      Driven by the section's own position in the viewport (a view() scroll
      timeline), not by a timer or script. That is what makes it safe on a
-     page people jump around in. A section is fully in place once 60% of its
-     entry is done (for a section taller than the screen, once its top has
-     risen 60% of the screen's height), so whatever an "On this page" link, a
-     citation or a deep link lands on is already fully visible, and anything
-     wholly on screen always is. The cost of being position-driven:
+     page people jump around in. A section is fully in place once its top
+     has risen 7.5rem (120px) above the bottom of the screen, whatever its
+     height: a range in percent of the entry left text that was plainly in
+     view half faded, reading as disabled (review of 17 Dec 2026). So
+     whatever an "On this page" link, a citation or a deep link lands on is
+     already fully visible, and so is anything more than a few lines above
+     the bottom edge. The cost of being position-driven:
      scrolling back up, a section leaving through the bottom edge fades out
      the same way it came in.
 
@@ -1126,7 +1157,7 @@
       .reveal {
         animation: reveal-rise linear both;
         animation-timeline: view();
-        animation-range: entry 0% entry 60%;
+        animation-range: entry 0% entry 7.5rem;
       }
     }
   }

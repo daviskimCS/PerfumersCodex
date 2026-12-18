@@ -8,7 +8,7 @@ import {
   TypicalUseValue,
 } from '@/components/material/bench-facts'
 import { Cite, CiteAll } from '@/components/material/cite'
-import { humanize } from '@/components/material/format'
+import { formatLogP, humanize } from '@/components/material/format'
 import { ReferenceOnly } from '@/components/material/safety-panel'
 import { SectionLink } from '@/components/material/section-link'
 import { SourceEntry } from '@/components/material/sources-panel'
@@ -316,7 +316,7 @@ function LogP({
   }
   return (
     <dd className="flex flex-wrap items-baseline gap-x-2">
-      <span className="font-mono">{computed.logp}</span>
+      <span className="font-mono">{formatLogP(computed.logp)}</span>
       <span className="font-mono text-xs text-muted-foreground">
         RDKit {computed.rdkitVersion}
       </span>

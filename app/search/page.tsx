@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Search, SearchX } from 'lucide-react'
 
 import { EmptyState } from '@/components/empty-state'
+import { LEGAL_CONTACT_EMAIL } from '@/components/legal/legal-page'
 import { SearchResultReason } from '@/components/search-result-reason'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -134,32 +135,26 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         />
       ) : results.length === 0 ? (
         /*
-          The genuinely-helpful no-results state. What it does NOT do is
-          suggest alternative spellings: the data that would make a suggestion
-          truthful (a synonym table with real coverage) does not exist yet, and
-          a guessed suggestion in a citation-driven reference is worse than
-          none. The zero-result rows in `search_queries` are the improvement
-          loop instead.
+          No guessed spellings: a guessed suggestion in a citation-driven
+          reference is worse than none. The zero-result rows in
+          `search_queries` are the improvement loop, and the mail link lets a
+          reader ask for the material outright.
         */
         <EmptyState
           icon={SearchX}
           title={`No results for “${query}”`}
-          description={
-            <>
-              Trade names are written several different ways, so the spelling is
-              worth a second look — or try the chemical name instead. A CAS
-              number has to match digit for digit. For a smell, one word works
-              best, such as “woody”. The reference is also still growing, so the
-              entry may simply not be published yet.
-            </>
-          }
+          description="No published material matches. It may not be published yet, or try another name or its CAS number."
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Button asChild variant="outline" size="lg">
-                <Link href="/materials">Browse all materials</Link>
+                <a
+                  href={`mailto:${LEGAL_CONTACT_EMAIL}?subject=${encodeURIComponent(`Ask for a material: ${query}`)}`}
+                >
+                  Ask for this material
+                </a>
               </Button>
               <Button asChild variant="ghost" size="lg">
-                <Link href="/">Go to the homepage</Link>
+                <Link href="/materials">Browse all materials</Link>
               </Button>
             </div>
           }
@@ -181,10 +176,18 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   href={`/materials/${result.slug}`}
                   className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 py-3"
                 >
-                  <span className="min-w-0 flex-1 underline underline-offset-4 hover:no-underline">
-                    {result.canonicalName}
+                  <span className="min-w-0 flex-1">
+                    <span className="underline underline-offset-4 hover:no-underline">
+                      {result.canonicalName}
+                    </span>
+                    {/* Naturals carry none, so its absence is not a gap. */}
+                    {result.casNumber === null ? null : (
+                      <span className="ml-3 font-mono text-xs text-muted-foreground">
+                        CAS {result.casNumber}
+                      </span>
+                    )}
                   </span>
-                  <SearchResultReason result={result} />
+                  <SearchResultReason result={result} casShown />
                 </Link>
               </li>
             ))}

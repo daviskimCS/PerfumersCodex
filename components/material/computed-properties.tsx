@@ -3,6 +3,7 @@ import { Calculator } from 'lucide-react'
 
 import type { ComputedProperties } from '@/lib/types'
 
+import { formatLogP } from './format'
 import { Field, FieldList, PanelSection } from './section'
 
 /** Whether the module below renders, so the page's list can match it. */
@@ -99,7 +100,11 @@ export function ComputedPropertiesModule({
       }
     >
       <FieldList>
-        <Field term="logP" value={computed.logp} mono />
+        <Field
+          term="logP"
+          value={computed.logp === null ? null : formatLogP(computed.logp)}
+          mono
+        />
         <Field
           term="TPSA"
           value={computed.tpsa === null ? null : `${computed.tpsa} Å²`}

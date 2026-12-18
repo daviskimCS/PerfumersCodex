@@ -39,7 +39,10 @@ export function CitationLink({
         // With the name as well as the letter: a listener cannot glance up at
         // the column's heading.
         aria-label={column === undefined ? label : `${label}, ${column.name}`}
-        className="rounded-sm px-px text-brand underline-offset-2 hover:underline"
+        // The mark is a few pixels across, too small to tap. The invisible
+        // box around it takes the tap as well, without moving anything or
+        // changing how the mark looks or copies.
+        className="relative rounded-sm px-px text-brand underline-offset-2 after:absolute after:-inset-x-1.5 after:-inset-y-2 after:content-[''] hover:underline"
       >
         {mark}
       </a>

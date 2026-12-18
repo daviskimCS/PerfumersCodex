@@ -4,12 +4,14 @@ import Link from 'next/link'
 import { FlaskConical, SearchX, X } from 'lucide-react'
 
 import { FilterMenu } from '@/components/browse/filter-menu'
+import { FiltersFold } from '@/components/browse/filters-fold'
 import { LimitGroups } from '@/components/browse/limit-groups'
 import { EmptyState } from '@/components/empty-state'
 import {
   MaterialCard,
   MaterialCardGrid,
   MaterialCardSkeleton,
+  typesDiffer,
 } from '@/components/material-card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -290,6 +292,7 @@ async function Browse({
                   <MaterialCard
                     material={material}
                     structureSvg={thumbnails.get(material.id) ?? null}
+                    showType={typesDiffer(results.items)}
                   />
                 </li>
               ))}
@@ -358,83 +361,89 @@ function Controls({
       chemicalClass.materialCount > 0 || chemicalClass.slug === query.class
   )
 
+  const activeCount = [query.word, query.family, query.class].filter(
+    (value) => value !== null
+  ).length
+
   return (
-    <div className="mt-8 flex flex-col gap-4 border-y border-border py-4">
-      <FilterRow label="Sort">
-        {(Object.keys(SORT_LABELS) as BrowseSort[]).map((sort) => (
-          <FilterLink
-            key={sort}
-            // Re-sorting from page 4 lands on page 4 of a different order,
-            // which is nobody's intent — every control resets to page 1.
-            href={browseHref({ ...query, sort, page: 1 })}
-            active={sort === query.sort}
-          >
-            {SORT_LABELS[sort]}
-          </FilterLink>
-        ))}
-      </FilterRow>
-
-      {categories.length > 0 ? (
-        <CategoryMenu query={query} categories={categories} />
-      ) : null}
-
-      {words.length > 0 || query.word !== null ? (
-        <WordFilter query={query} words={words} activeWord={activeWord} />
-      ) : null}
-
-      {families.length > 0 ? (
-        <FilterRow label="Family">
-          <FilterLink
-            href={browseHref({ ...query, family: null, page: 1 })}
-            active={query.family === null}
-          >
-            All
-          </FilterLink>
-          {families.map((family) => (
+    <FiltersFold activeCount={activeCount}>
+      <div className="flex flex-col gap-4 pb-4 md:pt-4">
+        <FilterRow label="Sort">
+          {(Object.keys(SORT_LABELS) as BrowseSort[]).map((sort) => (
             <FilterLink
-              key={family.slug}
-              href={browseHref({ ...query, family: family.slug, page: 1 })}
-              active={family.slug === query.family}
+              key={sort}
+              // Re-sorting from page 4 lands on page 4 of a different order,
+              // which is nobody's intent — every control resets to page 1.
+              href={browseHref({ ...query, sort, page: 1 })}
+              active={sort === query.sort}
             >
-              {family.name}
-              <Count value={family.materialCount} />
+              {SORT_LABELS[sort]}
             </FilterLink>
           ))}
         </FilterRow>
-      ) : null}
 
-      {/* The structural axis, beside the olfactive one rather than nested in
+        {categories.length > 0 ? (
+          <CategoryMenu query={query} categories={categories} />
+        ) : null}
+
+        {words.length > 0 || query.word !== null ? (
+          <WordFilter query={query} words={words} activeWord={activeWord} />
+        ) : null}
+
+        {families.length > 0 ? (
+          <FilterRow label="Family">
+            <FilterLink
+              href={browseHref({ ...query, family: null, page: 1 })}
+              active={query.family === null}
+            >
+              All
+            </FilterLink>
+            {families.map((family) => (
+              <FilterLink
+                key={family.slug}
+                href={browseHref({ ...query, family: family.slug, page: 1 })}
+                active={family.slug === query.family}
+              >
+                {family.name}
+                <Count value={family.materialCount} />
+              </FilterLink>
+            ))}
+          </FilterRow>
+        ) : null}
+
+        {/* The structural axis, beside the olfactive one rather than nested in
           it: the two are independent and compose, so a reader can hold both
           ("woody" AND "macrocyclic") and drop either without losing the
           other. Empty classes are hidden like empty families: with a small
           corpus most of the curated list is empty, and a row of "0" links that
           each lead to an empty page reads as broken. The active class stays,
           so a shared ?class= link still shows what it is filtering on. */}
-      {visibleClasses.length > 0 ? (
-        <FilterRow label="Class">
-          <FilterLink
-            href={browseHref({ ...query, class: null, page: 1 })}
-            active={query.class === null}
-          >
-            All
-          </FilterLink>
-          {visibleClasses.map((chemicalClass) => (
+        {visibleClasses.length > 0 ? (
+          <FilterRow label="Class">
             <FilterLink
-              key={chemicalClass.slug}
-              href={browseHref({
-                ...query,
-                class: chemicalClass.slug,
-                page: 1,
-              })}
-              active={chemicalClass.slug === query.class}
+              href={browseHref({ ...query, class: null, page: 1 })}
+              active={query.class === null}
             >
-              {chemicalClass.name}
-              <Count value={chemicalClass.materialCount} />
+              All
             </FilterLink>
-          ))}
-        </FilterRow>
-      ) : null}
-    </div>
+            {visibleClasses.map((chemicalClass) => (
+              <FilterLink
+                key={chemicalClass.slug}
+                href={browseHref({
+                  ...query,
+                  class: chemicalClass.slug,
+                  page: 1,
+                })}
+                active={chemicalClass.slug === query.class}
+              >
+                {chemicalClass.name}
+                <Count value={chemicalClass.materialCount} />
+              </FilterLink>
+            ))}
+          </FilterRow>
+        ) : null}
+      </div>
+    </FiltersFold>
   )
 }
 
@@ -880,7 +889,11 @@ function EmptyResults({
 function BrowseSkeleton() {
   return (
     <>
-      <div className="mt-8 flex flex-col gap-4 border-y border-border py-4">
+      {/* On a phone, the closed "Filters" line (FiltersFold, h-12). */}
+      <div className="mt-8 flex h-12 items-center border-y border-border md:hidden">
+        <Skeleton className="h-4 w-20" />
+      </div>
+      <div className="mt-8 flex flex-col gap-4 border-y border-border py-4 max-md:hidden">
         {/* Four control rows — sort, word, family, class: a label (text-2xs →
             1rem) plus buttons at h-9. */}
         {Array.from({ length: 4 }, (_, row) => (

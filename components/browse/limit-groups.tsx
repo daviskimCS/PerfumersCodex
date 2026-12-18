@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react'
 
-import { MaterialCard, MaterialCardGrid } from '@/components/material-card'
+import {
+  MaterialCard,
+  MaterialCardGrid,
+  typesDiffer,
+} from '@/components/material-card'
 import { limitPhrase } from '@/components/material/format'
 import type {
   LimitGroup,
@@ -36,6 +40,10 @@ export function LimitGroups({
   groups: LimitGroup<MaterialSummary>[]
   thumbnails: Map<string, string>
 }) {
+  // One answer for the whole list, so cards do not differ group by group.
+  const showType = typesDiffer(
+    groups.flatMap(({ entries }) => entries.map(({ material }) => material))
+  )
   return groups.map(({ kind, count, entries }) => {
     const { title, intro } = GROUP_TEXT[kind]
     const id = `limit-group-${kind}`
@@ -57,6 +65,7 @@ export function LimitGroups({
                 material={material}
                 structureSvg={thumbnails.get(material.id) ?? null}
                 detail={<PlaceOnCard place={place} />}
+                showType={showType}
               />
             </li>
           ))}

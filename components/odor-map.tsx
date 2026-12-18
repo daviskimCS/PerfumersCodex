@@ -270,7 +270,12 @@ function MapFrame({
     })),
     layout.labelFont,
     frame,
-    groupLabels.map(({ box }) => box)
+    groupLabels.map(({ box }) => box),
+    // A name hard by a neighbour's dot reads as the neighbour's, which on a
+    // phone put Iso E Super's name under Ambroxan's dot (review of 17 Dec
+    // 2026). Clear of other dots where there is room, and slid in from the
+    // frame's edge rather than trailing past the next dot.
+    { clearance: layout.labelFont * 0.75, shiftIntoBounds: true }
   )
   const hoveredIndex = map.points.findIndex(({ slug }) => slug === hovered)
   const isDimmed = (group: number | null) =>
@@ -377,6 +382,8 @@ function MapFrame({
                     isDimmed(point.group) && !isHighlight && 'opacity-40'
                   )}
                 >
+                  {/* The name on hover, also where no label had room. */}
+                  <title>{point.canonicalName}</title>
                   {/* Hit target larger than the mark, never over another's. */}
                   <circle
                     cx={x}

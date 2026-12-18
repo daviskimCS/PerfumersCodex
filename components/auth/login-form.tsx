@@ -16,6 +16,7 @@ import { PasswordInput } from '@/components/ui/password-input'
 import { Label } from '@/components/ui/label'
 import {
   initialAuthFormState,
+  returnPath,
   signInSchema,
   type AuthFieldErrors,
 } from '@/lib/validation/auth'
@@ -46,6 +47,19 @@ function clientErrorsFor(
   const parsed = signInSchema.safeParse(values)
   if (parsed.success) return []
   return z.flattenError(parsed.error).fieldErrors[field] ?? []
+}
+
+const DEFAULT_LEAD = 'Pick up where you left off.'
+
+/**
+ * The line under the heading. A reader sent here from `/saved` is told why;
+ * copy only, the return itself is `ReturnToField`'s.
+ */
+function LoginLead() {
+  const next = returnPath(useSearchParams().get('next'))
+  return next === '/saved'
+    ? 'Sign in to see your saved materials.'
+    : DEFAULT_LEAD
 }
 
 /**
@@ -161,7 +175,9 @@ export function LoginForm() {
       <div className="w-full max-w-sm">
         <h1 className="text-2xl">Sign in</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Pick up where you left off.
+          <Suspense fallback={DEFAULT_LEAD}>
+            <LoginLead />
+          </Suspense>
         </p>
 
         <form

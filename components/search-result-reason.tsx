@@ -12,8 +12,11 @@ import type { ExplainedSearchResult } from '@/lib/search/types'
  */
 export function SearchResultReason({
   result,
+  casShown = false,
 }: {
   result: ExplainedSearchResult
+  /** The row prints the CAS number itself, so a CAS match adds nothing. */
+  casShown?: boolean
 }) {
   const reason = reasonText(result)
   if (reason !== null) {
@@ -22,7 +25,7 @@ export function SearchResultReason({
     )
   }
 
-  if (result.matchTier === 0 && result.casNumber !== null) {
+  if (!casShown && result.matchTier === 0 && result.casNumber !== null) {
     return (
       <span className="shrink-0 font-mono text-xs text-muted-foreground">
         {result.casNumber}

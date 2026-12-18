@@ -222,6 +222,16 @@ function AmendmentReport({
           Notified <span className="font-mono">{notifiedAt}</span>
         </p>
       )}
+      {/* Nothing changed: say so in words rather than lead with "Changed 0".
+          Only a material verified against this amendment counts as
+          unchanged, so the line names what has not been checked. */}
+      {affected.length === 0 ? (
+        <NoChangeLead
+          version={version}
+          unknown={unchecked.length + unrecorded.length}
+          issued={issued.length}
+        />
+      ) : null}
 
       <Suspense fallback={<Skeleton className="mt-6 h-24 w-full" />}>
         <SavedMaterials version={version} entries={entries} />
@@ -233,13 +243,8 @@ function AmendmentReport({
         </div>
       )}
 
-      <Group title="Changed" count={affected.length}>
-        {affected.length === 0 ? (
-          <p className="max-w-measure text-sm text-muted-foreground">
-            No change recorded for a published material. A change is listed when
-            both the earlier position and this amendment&rsquo;s are on record.
-          </p>
-        ) : (
+      {affected.length === 0 ? null : (
+        <Group title="Changed" count={affected.length}>
           <ul className="space-y-10">
             {affected.map((entry) => (
               <li key={entry.material.slug}>
@@ -251,8 +256,8 @@ function AmendmentReport({
               </li>
             ))}
           </ul>
-        )}
-      </Group>
+        </Group>
+      )}
 
       {/* Only what changed stands open. The rest is one line each, with its
           count, so a reader sees that it is there and how much of it. */}
@@ -359,6 +364,49 @@ function AmendmentReport({
         </div>
       )}
     </>
+  )
+}
+
+/**
+ * The lead when this amendment changed nothing recorded here. It claims no
+ * more than the record holds: a material not checked against the amendment,
+ * or whose earlier position is not on record, may still have changed.
+ */
+function NoChangeLead({
+  version,
+  unknown,
+  issued,
+}: {
+  version: string
+  /** Not checked against this amendment, or nothing recorded at all. */
+  unknown: number
+  /** Issued by this amendment with no earlier position to compare. */
+  issued: number
+}) {
+  const open = [
+    unknown > 0
+      ? `${unknown} ${unknown === 1 ? 'is' : 'are'} not checked against it yet`
+      : null,
+    issued > 0
+      ? `${issued} ${issued === 1 ? 'has' : 'have'} no earlier position on record to compare`
+      : null,
+  ].filter((part) => part !== null)
+
+  return (
+    <div className="mt-6 max-w-measure space-y-2">
+      <p className="text-lg">
+        {open.length === 0
+          ? `No published material’s limit changed in the ${version} Amendment.`
+          : `No change is recorded for a published material in the ${version} Amendment.`}
+      </p>
+      <p className="text-sm text-muted-foreground">
+        {open.length === 0
+          ? 'Each was checked against it; the lists below say how.'
+          : `Of the materials published here, ${open.join(', and ')}: those are listed below.`}{' '}
+        A change is listed when both the earlier position and this
+        amendment&rsquo;s are on record.
+      </p>
+    </div>
   )
 }
 

@@ -2,11 +2,58 @@ import { SprayCan } from 'lucide-react'
 
 import { EmptyState } from '@/components/empty-state'
 import { Badge } from '@/components/ui/badge'
-import type { Citation, OlfactiveDescription } from '@/lib/types'
+import type { Citation, CitedOdor, OlfactiveDescription } from '@/lib/types'
 
 import { Cite } from './cite'
+import { CitedOdorsPanel } from './cited-odors'
 import { humanize } from './format'
 import { Field, FieldList, PanelSection } from './section'
+
+/**
+ * The Olfactive section: the maker's description, then what sources say,
+ * quoted. Two visibly separate blocks (AGENTS.md).
+ *
+ * Until the maker has written a description, the section leads with what
+ * sources say, and the unwritten description is one short line after it:
+ * opening on "No olfactive description yet" above a list of quotes read as
+ * though the section were empty.
+ */
+export function OlfactiveSection({
+  slug,
+  olfactive,
+  citedOdors,
+  sources,
+}: {
+  slug: string
+  olfactive: OlfactiveDescription | null
+  citedOdors: CitedOdor[]
+  sources: Citation[]
+}) {
+  const cited = (
+    <CitedOdorsPanel slug={slug} citedOdors={citedOdors} sources={sources} />
+  )
+  if (olfactive === null) {
+    return (
+      <>
+        {cited}
+        <section className="mt-10">
+          <EmptyState
+            compact
+            headingLevel={2}
+            title="No olfactive description yet"
+            description="The maker writes these by hand, from the bench. This one hasn't been written."
+          />
+        </section>
+      </>
+    )
+  }
+  return (
+    <>
+      <OlfactivePanel olfactive={olfactive} sources={sources} />
+      {cited}
+    </>
+  )
+}
 
 /**
  * Olfactive tab: the human-written description and its measured-by-nose
