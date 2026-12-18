@@ -50,7 +50,7 @@ What sets this one apart:
 | Arbitrary SMARTS search (`/structure`)                                                 | Built                                                               |
 | Volatility map: molecular weight against computed logP (`/volatility`)                 | Built                                                               |
 | What sources say: cited odor descriptors, quoted and combined (migration 0015)         | Built; live since 2026-12-14                                        |
-| Where a mixture comes from, and the restricted molecules in it (migration 0016)        | Built; migration and data not live yet                              |
+| Where a mixture comes from, and the restricted molecules in it (migration 0016)        | Built; migration live (2026-12-18), data not seeded yet             |
 | Odor map: materials placed by the words their sources share (`/odor-map`)              | Built; groups appear as more materials are published                |
 | IFRA amendments compared, with the reader's saved materials (`/ifra`)                  | Built; the first comparison appears with the 52nd Amendment's rows  |
 | Two to four materials side by side, each figure and word cited (`/compare`)            | Built                                                               |
