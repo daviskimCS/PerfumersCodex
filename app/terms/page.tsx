@@ -100,8 +100,8 @@ export default function TermsPage() {
           Davis Kim. Its cited facts are researched from primary sources with
           the help of AI agents and checked against those sources, and I review
           every page before it is published; the{' '}
-          <Link href="/about" className={LEGAL_LINK_CLASSNAME}>
-            about page
+          <Link href="/about/sources#review" className={LEGAL_LINK_CLASSNAME}>
+            page on sources
           </Link>{' '}
           says how. It is free to read, needs no account, and is published as
           open source. An account adds two things and nothing else: saved

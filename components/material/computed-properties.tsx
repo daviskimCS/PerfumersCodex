@@ -76,7 +76,7 @@ export function ComputedPropertiesModule({
             This one is the Crippen estimate, added up from the molecule&rsquo;s
             atoms, and a laboratory value can differ by half a unit or more.{' '}
             <Link
-              href="/about#logp"
+              href="/about/reading#logp"
               className="text-brand underline underline-offset-4 hover:no-underline"
             >
               More about logP
