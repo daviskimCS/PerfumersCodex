@@ -1,7 +1,7 @@
 import { Skeleton } from '@/components/ui/skeleton'
 
 /**
- * The `/about` loading boundary (docs/architecture.md D4). The page's one
+ * The `/about/reading` loading boundary (docs/architecture.md D4). The page's one
  * database read streams behind its own fallback, so this shows only while a
  * navigation waits for the server's first byte. It claims the page's real
  * layout: title and lead, the "On this page" column (a single row on a
@@ -17,6 +17,7 @@ export default function AboutLoading() {
         <Skeleton className="mt-8 h-8 w-full" />
         <Skeleton className="mt-1.5 h-8 w-full" />
         <Skeleton className="mt-1.5 h-8 w-2/3" />
+        <Skeleton className="mt-8 h-5 w-80 max-w-full" />
       </div>
 
       <div className="md:grid md:grid-cols-[9rem_minmax(0,1fr)] md:gap-12">

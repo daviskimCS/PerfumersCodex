@@ -22,6 +22,7 @@ describe('sectionFor', () => {
     ['/families/woody', '/materials'],
     ['/volatility', '/volatility'],
     ['/odor-map', '/odor-map'],
+    ['/about/safety', '/about'],
     ['/', null],
     ['/materialsish', null],
     ['/account', null],
@@ -56,6 +57,12 @@ describe('trailFor', () => {
       'Materials',
       'Woody',
     ])
+  })
+
+  it('puts an About page under About', () => {
+    const trail = trailFor('/about/safety')
+    expect(trail.parents.map((crumb) => crumb.href)).toEqual(['/', '/about'])
+    expect(trail.current).toBe('Safety and standards')
   })
 
   it('names a fixed page by itself', () => {
