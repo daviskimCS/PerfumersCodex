@@ -254,10 +254,10 @@ export default function PrivacyPage() {
             <code className="font-mono text-sm">
               perfumers-codex:ifra-category
             </code>{' '}
-            — the IFRA product category you chose on a material page or while
-            comparing materials, so that every material opens on the limit for
-            your kind of product. Fine fragrance is the default and is not
-            stored.
+            — the IFRA product category you chose on a material page, while
+            comparing materials or on the IFRA amendments page, so that each of
+            them opens on the limits for your kind of product. Fine fragrance is
+            the default and is not stored.
           </li>
           <li>
             <code className="font-mono text-sm">
@@ -577,6 +577,12 @@ export default function PrivacyPage() {
           The date at the top of this page changes with it, and anything that
           alters what is collected or who sees it will be described here rather
           than folded in quietly.
+        </p>
+        <p>
+          <strong className="font-medium">17 December 2026:</strong> the product
+          category kept in your browser can now also be chosen while comparing
+          materials and on the IFRA amendments page. Nothing new is kept, and
+          nothing is sent to the server.
         </p>
         <p>
           <strong className="font-medium">16 December 2026:</strong> added the

@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import Link from 'next/link'
 
+import { PageCategory } from '@/components/ifra/page-category'
 import {
   GhsValue,
   IfraLimitValue,
@@ -24,7 +25,6 @@ import {
 import type { MaterialDetail } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-import { CompareCategory } from './compare-category'
 import { CELLS, columnCount, PAGE, ROW } from './layout'
 import { RemoveLink } from './remove-link'
 
@@ -99,7 +99,7 @@ export function Comparison({ materials }: { materials: MaterialDetail[] }) {
             title="IFRA limit"
             control={
               categories.length === 0 ? null : (
-                <CompareCategory options={categories} />
+                <PageCategory options={categories} />
               )
             }
             entries={entries}
