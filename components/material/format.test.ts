@@ -5,6 +5,7 @@ import type { SourceType, SynonymType } from '@/lib/types'
 import {
   SOURCE_TYPE_LABELS,
   SYNONYM_TYPE_LABELS,
+  formatLogP,
   humanize,
   moleculeInSentence,
   sharedProvenance,
@@ -144,5 +145,17 @@ describe('moleculeInSentence', () => {
     ['Cresol (unspecified)', 'cresol (unspecified)'],
   ])('%s reads as %s', (name, inSentence) => {
     expect(moleculeInSentence(name)).toBe(inSentence)
+  })
+})
+
+describe('formatLogP', () => {
+  it.each([
+    [4.5183, '4.52'],
+    [3.2, '3.20'],
+    [0, '0.00'],
+    [-0.001, '0.00'],
+    [-1.2349, '-1.23'],
+  ])('%d prints as %s', (logp, text) => {
+    expect(formatLogP(logp)).toBe(text)
   })
 })
