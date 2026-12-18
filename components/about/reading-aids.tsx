@@ -16,7 +16,10 @@ import { SIMILARITY_BAND_LABELS } from '@/components/material/format'
  */
 export function WorkedExample() {
   return (
-    <div className="rounded-lg border border-border bg-card p-4">
+    <div
+      id="worked-example"
+      className="rounded-lg border border-border bg-card p-4"
+    >
       <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
         Worked example
       </p>

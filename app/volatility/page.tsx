@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/empty-state'
 import { About } from '@/components/fold'
 import { VolatilityChart } from '@/components/volatility-chart'
 import { getVolatilityMap } from '@/lib/db/volatility'
-import { formatLogp } from '@/lib/volatility/chart'
+import { formatLogP } from '@/components/material/format'
 
 /**
  * The volatility map: every published material with a structure, placed by
@@ -197,7 +197,7 @@ export default async function VolatilityPage({
                         {point.molecularWeight}
                       </td>
                       <td className="py-2.5 text-right font-mono text-sm tabular-nums">
-                        {formatLogp(point.logp)}
+                        {formatLogP(point.logp)}
                       </td>
                     </tr>
                   )

@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  formatLogp,
-  hitRadii,
-  niceTicks,
-  placeLabels,
-  scale,
-} from '@/lib/volatility/chart'
+import { hitRadii, niceTicks, placeLabels, scale } from '@/lib/volatility/chart'
 
 describe('niceTicks', () => {
   it('frames the data in whole steps of 1, 2 or 5 × 10^k', () => {
@@ -210,14 +204,5 @@ describe('hitRadii', () => {
     ]
     const radii = hitRadii(points, 14)
     expect(radii).toEqual([5, 5, 10])
-  })
-})
-
-describe('formatLogp', () => {
-  it('prints two decimals, keeping trailing zeros so the column aligns', () => {
-    expect(formatLogp(4.5183)).toBe('4.52')
-    expect(formatLogp(3.1)).toBe('3.10')
-    expect(formatLogp(-1.256)).toBe('-1.26')
-    expect(formatLogp(-0.004)).toBe('0.00')
   })
 })
