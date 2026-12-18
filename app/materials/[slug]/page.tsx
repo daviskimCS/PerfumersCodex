@@ -332,7 +332,12 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
                   sources={material.sources}
                 />
               ),
-              sources: <SourcesPanel sources={material.sources} />,
+              sources: (
+                <SourcesPanel
+                  sources={material.sources}
+                  materialName={material.canonicalName}
+                />
+              ),
             }}
           >
             {/* Structure-derived context. After the sections, not among them: none
