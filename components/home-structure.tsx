@@ -4,6 +4,14 @@ import { MaterialStructure } from '@/components/material/structure'
 import { StructurePlate } from '@/components/material/structure-plate'
 import { getMaterialBySlug } from '@/lib/db/materials'
 
+/*
+ * One box for the figure and for its placeholder. From `md` it stands beside
+ * the text and needs a width of its own, because an empty plate has none: the
+ * text took all the room, then narrowed when the drawing arrived. 75 is the
+ * 300px an SVG takes by itself.
+ */
+const BOX = 'shrink-0 md:w-75'
+
 /**
  * The homepage's structure plate: one published material's 2D structure,
  * drawing itself in, with its name linking to its page. A different material
@@ -21,7 +29,7 @@ export async function HomeStructure({ slug }: { slug: string }) {
   if (material === null || material.structure === null) return null
 
   return (
-    <figure className="shrink-0">
+    <figure className={BOX}>
       <MaterialStructure
         smiles={material.smiles}
         structure={material.structure}
@@ -45,7 +53,7 @@ export async function HomeStructure({ slug }: { slug: string }) {
 /** The same box, empty, while the drawing streams in: no layout shift. */
 export function HomeStructureFallback() {
   return (
-    <div aria-hidden="true" className="shrink-0">
+    <div aria-hidden="true" className={BOX}>
       <StructurePlate>{null}</StructurePlate>
       <p className="mt-2 font-mono text-xs">&nbsp;</p>
     </div>

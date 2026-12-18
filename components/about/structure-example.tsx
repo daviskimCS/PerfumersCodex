@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 
 import { LEGAL_LINK_CLASSNAME } from '@/components/legal/legal-page'
@@ -26,6 +27,16 @@ import { getMaterialBySlug } from '@/lib/db/materials'
  */
 const EXAMPLE_SLUG = 'iso-e-super'
 
+/*
+ * One frame for the figure and for its placeholder, so that nothing under it
+ * moves when the drawing arrives. From `lg` the drawing stands beside the
+ * text and needs a width of its own, because an empty plate has none. 75 is
+ * the 300px an SVG takes by itself.
+ */
+const FRAME = 'flex flex-col gap-6 lg:flex-row lg:items-center'
+const DRAWING = 'shrink-0 lg:w-75'
+const TEXT = 'min-w-0 space-y-4'
+
 export async function AboutStructure() {
   const material = await getMaterialBySlug(EXAMPLE_SLUG)
 
@@ -49,8 +60,8 @@ export async function AboutStructure() {
   }
 
   return (
-    <figure className="flex flex-col gap-6 lg:flex-row lg:items-center">
-      <div className="shrink-0">
+    <figure className={FRAME}>
+      <div className={DRAWING}>
         <MaterialStructure
           smiles={material.smiles}
           structure={material.structure}
@@ -60,51 +71,61 @@ export async function AboutStructure() {
           name={material.canonicalName}
         />
       </div>
-      <figcaption className="min-w-0 space-y-4">
+      <figcaption className={TEXT}>
         <div>
           <p className="text-sm text-muted-foreground">SMILES</p>
           <p className="mt-1 font-mono text-sm break-all">{material.smiles}</p>
         </div>
-        <p className="text-sm text-muted-foreground">
-          The structure drawing of{' '}
-          <Link
-            href={`/materials/${material.slug}`}
-            className={LEGAL_LINK_CLASSNAME}
-          >
-            {material.canonicalName}
-          </Link>
-          , and its SMILES: a line of text that spells out a molecule’s
-          structure so software can read it. The RDKit chemistry software draws
-          the picture from it, and the computed values and the similarity scores
-          are worked out from it too. The drawing is a picture of the chemistry,
-          not a cited fact. On a material page the SMILES is under Names and
-          identifiers.
-        </p>
+        <Caption
+          name={
+            <Link
+              href={`/materials/${material.slug}`}
+              className={LEGAL_LINK_CLASSNAME}
+            >
+              {material.canonicalName}
+            </Link>
+          }
+        />
       </figcaption>
     </figure>
   )
 }
 
-/** The figure's shape while the drawing streams in: no layout shift. */
+function Caption({ name }: { name: ReactNode }) {
+  return (
+    <p className="text-sm text-muted-foreground">
+      The structure drawing of {name}, and its SMILES: a line of text that
+      spells out a molecule’s structure so software can read it. The RDKit
+      chemistry software draws the picture from it, and the computed values and
+      the similarity scores are worked out from it too. The drawing is a picture
+      of the chemistry, not a cited fact. On a material page the SMILES is under
+      Names and identifiers.
+    </p>
+  )
+}
+
+/**
+ * The figure's shape while the drawing streams in: no layout shift. The
+ * caption holds its own place, unseen, because the number of lines it takes
+ * changes with the screen and with its wording. The SMILES is not known yet
+ * and is given one line.
+ */
 export function AboutStructureFallback() {
   return (
-    <div
-      aria-hidden="true"
-      className="flex flex-col gap-6 lg:flex-row lg:items-center"
-    >
-      <div className="shrink-0">
+    <div aria-hidden="true" className={FRAME}>
+      <div className={DRAWING}>
         <StructurePlate>{null}</StructurePlate>
       </div>
-      <div className="min-w-0 flex-1 space-y-4">
+      <div className={TEXT}>
         <div>
           <Skeleton className="h-5 w-16" />
           <Skeleton className="mt-1 h-5 w-full" />
         </div>
-        <div>
-          <Skeleton className="h-5 w-full" />
-          <Skeleton className="mt-1.5 h-5 w-full" />
-          <Skeleton className="mt-1.5 h-5 w-2/3" />
-        </div>
+        <Skeleton>
+          <div className="invisible">
+            <Caption name="Iso E Super" />
+          </div>
+        </Skeleton>
       </div>
     </div>
   )
