@@ -128,13 +128,6 @@ export function limitPhrase(limit: UsageLimit): string {
 }
 
 /**
- * IFRA Category 4, fine fragrance: the category shown until a reader chooses
- * their own, on every page that follows it. Defined beside the rest of that
- * logic and passed on here for the panels that already import it.
- */
-export { FINE_FRAGRANCE_CATEGORY } from '@/lib/ifra/product'
-
-/**
  * A molecule's name as it reads inside a sentence: "Coumarin" → "coumarin",
  * "p-Methoxybenzaldehyde" → "p-methoxybenzaldehyde". The capital is the first
  * one that starts a word, after any locant or prefix.
