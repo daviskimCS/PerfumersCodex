@@ -277,6 +277,7 @@ function MapFrame({
     // frame's edge rather than trailing past the next dot.
     { clearance: layout.labelFont * 0.75, shiftIntoBounds: true }
   )
+  const hiddenNames = names.filter(({ visible }) => !visible).length
   const hoveredIndex = map.points.findIndex(({ slug }) => slug === hovered)
   const isDimmed = (group: number | null) =>
     focused !== null && group !== focused
@@ -489,6 +490,16 @@ function MapFrame({
           </Button>
         </div>
       </div>
+
+      {hiddenNames === 0 ? null : (
+        // A phone has no hover, so a dot without a label has no name until
+        // the reader zooms. Say so rather than leave unnamed dots.
+        <p className="mt-2 text-sm text-muted-foreground">
+          {hiddenNames === 1 ? '1 name is' : `${hiddenNames} names are`} hidden
+          for room. Zoom in or pick a group to see{' '}
+          {hiddenNames === 1 ? 'it' : 'them'}.
+        </p>
+      )}
     </div>
   )
 }
