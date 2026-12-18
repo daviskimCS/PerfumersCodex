@@ -194,7 +194,8 @@ async function withRefs(
       .from(materialFamilies)
       .innerJoin(families, eq(materialFamilies.familyId, families.id))
       .where(inArray(materialFamilies.materialId, ids))
-      .orderBy(asc(families.name)),
+      // The order of the material's data file, as on its own page.
+      .orderBy(asc(materialFamilies.position), asc(families.name)),
     // Curated order, matching the filter row and `listChemicalClasses` — the
     // reader meets these classes in one order everywhere or in none.
     db
@@ -580,7 +581,10 @@ export async function loadMaterialForReview(
       .from(materialFamilies)
       .innerJoin(families, eq(materialFamilies.familyId, families.id))
       .where(eq(materialFamilies.materialId, material.id))
-      .orderBy(asc(families.name)),
+      // The order of the material's data file: the first family leads the
+      // page and gives it its color. Rows written before migration 0017 all
+      // sit at 0 and fall back to the name.
+      .orderBy(asc(materialFamilies.position), asc(families.name)),
     db
       .select({
         kind: materialOriginSteps.kind,
