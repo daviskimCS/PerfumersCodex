@@ -882,16 +882,14 @@ async function writeMaterial(
 
     if (material.families.length > 0) {
       await tx.insert(materialFamilies).values(
-        // The file's order is data: the first family leads the page and
-        // gives it its color (migration 0017).
-        material.families.map((slug, position) => {
+        material.families.map((slug) => {
           const familyId = familyIdBySlug.get(slug)
           if (familyId === undefined) {
             throw new Error(
               `seed: ${material.slug}: family "${slug}" did not resolve`
             )
           }
-          return { materialId: id, familyId, position }
+          return { materialId: id, familyId }
         })
       )
       childRows += material.families.length

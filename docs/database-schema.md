@@ -62,14 +62,13 @@ Olfactive families and sub-families.
 
 ### `material_families`
 
-Many-to-many join, in the order of the material's data file. The first family leads: it is the producer's own (data decision D20), and a material page takes its color from it. Read one material's families by `position`, then by name; family pages, counts and filters do not use it.
+Many-to-many join.
 
-| Column                               | Type                         | Notes                                                                                                                                                                                                                        |
-| ------------------------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| material_id                          | uuid FK → materials NOT NULL |                                                                                                                                                                                                                              |
-| family_id                            | uuid FK → families NOT NULL  |                                                                                                                                                                                                                              |
-| position                             | smallint NOT NULL DEFAULT 0  | The family's index in the file's `families` list, written by the seed (migration `0017`). CHECK `>= 0`. Rows written before `0017`, or by a seed from an older checkout, all hold 0 and read alphabetically, hence no UNIQUE |
-| PRIMARY KEY (material_id, family_id) |                              |                                                                                                                                                                                                                              |
+| Column                               | Type                         | Notes |
+| ------------------------------------ | ---------------------------- | ----- |
+| material_id                          | uuid FK → materials NOT NULL |       |
+| family_id                            | uuid FK → families NOT NULL  |       |
+| PRIMARY KEY (material_id, family_id) |                              |       |
 
 ### `usage_categories`
 

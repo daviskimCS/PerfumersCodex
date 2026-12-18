@@ -276,20 +276,7 @@ export const families = pgTable('families', {
   ),
 }).enableRLS()
 
-/**
- * Many-to-many join, in the order of the material's data file.
- *
- * `position` is the family's index in the file's `families` list (migration
- * 0017). The first is the lead family: the producer's own (data decision
- * D20), and the one a material page takes its color from. Read a material's
- * families by `position`, then by name.
- *
- * It has a default, and no UNIQUE (material_id, position) like the other
- * position columns, on purpose. The migration goes live before the code that
- * writes the column, and a seed run from an older checkout inserts no
- * position: its rows all get 0 and read alphabetically, as every row did
- * before, instead of the seed failing on a material with two families.
- */
+/** Many-to-many join. */
 export const materialFamilies = pgTable(
   'material_families',
   {
@@ -299,14 +286,12 @@ export const materialFamilies = pgTable(
     familyId: uuid('family_id')
       .notNull()
       .references(() => families.id),
-    position: smallint('position').notNull().default(0),
   },
   (t) => [
     primaryKey({
       name: 'material_families_pk',
       columns: [t.materialId, t.familyId],
     }),
-    check('material_families_position_check', sql`${t.position} >= 0`),
   ]
 ).enableRLS()
 
