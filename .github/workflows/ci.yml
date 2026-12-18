@@ -27,6 +27,8 @@ jobs:
       # client component, two routes claiming one URL). Without this step the
       # first build is Vercel's, after merge. It needs no env vars: lib/env.ts
       # reads each one on first use, and no page fetches data at build time.
+      # The migration check in front of it (scripts/check-migrations.ts) only
+      # acts on Vercel.
       - run: npm run build
 
   # Accounts and auth, for real: a local Supabase stack (auth server, database,
