@@ -116,6 +116,24 @@ describe('the data loader', { timeout: 150_000 }, () => {
       select slug from families where parent_family_id is not null`
     expect(children).toEqual([{ slug: 'test-subfamily' }])
 
+    // A material's families keep the order of its file, which is what its
+    // page leads with. Gamma lists its two against alphabetical order.
+    const familyOrder = await database`
+      select m.slug, array_agg(f.slug order by mf.position) as families,
+        array_agg(mf.position::int order by mf.position) as positions
+      from material_families mf
+      join materials m on m.id = mf.material_id
+      join families f on f.id = mf.family_id
+      group by m.slug
+      order by m.slug`
+    expect(familyOrder).toEqual(
+      files.map((file) => ({
+        slug: file.slug,
+        families: file.families,
+        positions: file.families.map((_: string, index: number) => index),
+      }))
+    )
+
     const second = load()
     expect(second.status, second.output).toBe(0)
     expect(await stored()).toEqual(rows)

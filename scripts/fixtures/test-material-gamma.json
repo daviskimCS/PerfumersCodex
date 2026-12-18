@@ -8,7 +8,7 @@
   "molecular_formula": null,
   "molecular_weight": null,
   "identity_source_key": "test-source-4",
-  "families": ["test-family", "test-subfamily"],
+  "families": ["test-subfamily", "test-family"],
   "sources": [
     {
       "key": "test-source-4",
