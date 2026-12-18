@@ -48,7 +48,10 @@ export function LocationBar() {
           <ol className="flex min-w-0 items-center gap-2 text-muted-foreground">
             {parents.map((crumb) => (
               <li key={crumb.href} className="flex shrink-0 items-center gap-2">
-                <Link href={crumb.href} className={LINK_CLASSNAME}>
+                <Link
+                  href={crumb.href}
+                  className={`inline-flex ${LINK_CLASSNAME}`}
+                >
                   {crumb.label}
                 </Link>
                 <span aria-hidden="true">/</span>
@@ -77,8 +80,10 @@ export function LocationBar() {
   )
 }
 
+/** `min-h-10` makes each link as tall as the bar, so a tap above or below
+ * its words still lands on it. */
 const LINK_CLASSNAME =
-  'rounded-sm underline-offset-4 outline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring'
+  'min-h-10 items-center rounded-sm underline-offset-4 outline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring'
 
 /**
  * A real link to the previous page's address, so it can be opened in a new
