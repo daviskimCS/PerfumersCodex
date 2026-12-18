@@ -13,6 +13,7 @@ import { listFamilies } from '@/lib/db/families'
 import {
   countMaterials,
   getRandomDrawnMaterialSlug,
+  hasPublishedNatural,
   listMaterials,
 } from '@/lib/db/materials'
 
@@ -63,17 +64,19 @@ const PRINCIPLES = [
 ]
 
 export default async function HomePage() {
-  const [materialCount, families, structureSlug, latest] = await Promise.all([
-    countMaterials(),
-    listFamilies(),
-    getRandomDrawnMaterialSlug(),
-    listMaterials({
-      sort: 'recently-updated',
-      page: 1,
-      pageSize: 3,
-      withThumbnails: true,
-    }),
-  ])
+  const [materialCount, families, structureSlug, latest, anyNatural] =
+    await Promise.all([
+      countMaterials(),
+      listFamilies(),
+      getRandomDrawnMaterialSlug(),
+      listMaterials({
+        sort: 'recently-updated',
+        page: 1,
+        pageSize: 3,
+        withThumbnails: true,
+      }),
+      hasPublishedNatural(),
+    ])
 
   return (
     <div className="mx-auto w-full max-w-page px-gutter py-section md:px-gutter-lg">
@@ -83,7 +86,9 @@ export default async function HomePage() {
 
           <p className="mt-6 text-lg text-muted-foreground">
             A curated, cited reference for working perfumers: identity, IFRA
-            limits, odor and sources for each aromachemical and natural, on one
+            limits, odor and sources for each{' '}
+            {/* Naturals are promised only once one is published. */}
+            {anyNatural ? 'aromachemical and natural' : 'aromachemical'}, on one
             page.
           </p>
 
