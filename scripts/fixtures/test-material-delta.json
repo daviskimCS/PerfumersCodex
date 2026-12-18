@@ -8,6 +8,43 @@
   "molecular_formula": null,
   "molecular_weight": null,
   "identity_source_key": "test-source-1",
+  "origin": [
+    {
+      "kind": "plant",
+      "value": "Testus fictus",
+      "source_key": "test-source-1"
+    },
+    { "kind": "part", "value": "Test part", "source_key": "test-source-1" },
+    {
+      "kind": "product",
+      "value": "Test extract",
+      "source_key": "test-source-1"
+    },
+    {
+      "kind": "carrier",
+      "value": "In test solvent",
+      "source_key": "test-source-5"
+    }
+  ],
+  "constituents": [
+    {
+      "name": "Test constituent alpha",
+      "cas_number": "00-00-0",
+      "share_pct": 12.5,
+      "source_key": "test-source-5",
+      "reported_max_pct": 20,
+      "reported_max_source_key": "test-source-1",
+      "smiles": "CC(=O)OCCO",
+      "structure_source_key": "test-source-1"
+    },
+    {
+      "name": "Test constituent (unspecified)",
+      "cas_number": "00-00-2",
+      "share_pct": 0.05,
+      "source_key": "test-source-5",
+      "smiles": null
+    }
+  ],
   "synonyms": [
     {
       "name": "Test Common Name Delta",

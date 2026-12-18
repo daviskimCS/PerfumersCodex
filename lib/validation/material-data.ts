@@ -502,6 +502,65 @@ export const odorPredictionRecordSchema = z.strictObject({
   model_version: textSchema,
 })
 
+/** `material_origin_steps.kind`, in the order the page draws the steps. */
+export const originKindSchema = z.enum(['plant', 'part', 'product', 'carrier'])
+
+/**
+ * A `material_origin_steps` row: one step of where a mixture comes from. Short
+ * by rule, because the same words go on a list card.
+ */
+export const originStepRecordSchema = z.strictObject({
+  kind: originKindSchema,
+  value: textSchema.max(40, 'must be at most 40 characters'),
+  source_key: slugSchema,
+})
+
+/**
+ * A `material_constituents` row: a molecule IFRA restricts, at the share its
+ * annex assumes. `smiles` is required-but-nullable: the author writes the
+ * null for a name that covers several molecules, so "nothing to draw" is a
+ * recorded decision. A reported maximum is only worth printing when it is
+ * higher than IFRA's figure.
+ */
+export const constituentRecordSchema = z
+  .strictObject({
+    name: textSchema.max(80, 'must be at most 80 characters'),
+    cas_number: casNumberSchema,
+    share_pct: pctSchema.positive('must be above 0: leave out a zero share'),
+    source_key: slugSchema,
+    reported_max_pct: pctSchema.nullable().default(null),
+    reported_max_source_key: slugSchema.nullable().default(null),
+    smiles: z
+      .string()
+      .regex(/^\S+$/, 'SMILES cannot contain whitespace')
+      .nullable(),
+    structure_source_key: slugSchema.nullable().default(null),
+  })
+  .refine(
+    (row) =>
+      (row.reported_max_pct === null) ===
+      (row.reported_max_source_key === null),
+    {
+      message: 'a reported maximum and its source go together',
+      path: ['reported_max_source_key'],
+    }
+  )
+  .refine(
+    (row) =>
+      row.reported_max_pct === null || row.reported_max_pct > row.share_pct,
+    {
+      message: 'must be higher than share_pct, or left out',
+      path: ['reported_max_pct'],
+    }
+  )
+  .refine(
+    (row) => (row.smiles === null) === (row.structure_source_key === null),
+    {
+      message: 'a structure and its source go together',
+      path: ['structure_source_key'],
+    }
+  )
+
 /**
  * One material JSON file.
  *
@@ -528,6 +587,8 @@ export const materialFileSchema = z
     // whose identity came from nowhere is not a material this reference
     // publishes (docs/database-schema.md `identity_source_id` NOT NULL).
     identity_source_key: slugSchema,
+    origin: z.array(originStepRecordSchema).default([]),
+    constituents: z.array(constituentRecordSchema).default([]),
     synonyms: z.array(materialSynonymSchema).default([]),
     families: z.array(slugSchema).default([]),
     sources: z.array(materialSourceSchema).default([]),
@@ -576,6 +637,64 @@ export const materialFileSchema = z
           path: ['similarity'],
         })
       }
+    } else {
+      // The other way round: a single molecule shows its structure, and has
+      // neither a makeup nor an origin line to put in its place.
+      for (const field of ['origin', 'constituents'] as const) {
+        if (material[field].length > 0) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `${field} is for mixtures — this material has a SMILES`,
+            path: [field],
+          })
+        }
+      }
+    }
+
+    // PRIMARY KEY (material_id, kind), and a line with no plant or no product
+    // would say nothing a reader could use.
+    const kinds = material.origin.map((step) => step.kind)
+    kinds.forEach((kind, index) => {
+      if (kinds.indexOf(kind) !== index) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `duplicate origin step "${kind}"`,
+          path: ['origin', index, 'kind'],
+        })
+      }
+    })
+    if (
+      kinds.length > 0 &&
+      !(kinds.includes('plant') && kinds.includes('product'))
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'origin needs at least a plant and a product',
+        path: ['origin'],
+      })
+    }
+
+    // UNIQUE (material_id, cas_number).
+    const casNumbers = material.constituents.map((row) => row.cas_number)
+    casNumbers.forEach((cas, index) => {
+      if (casNumbers.indexOf(cas) !== index) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `duplicate constituent CAS ${cas}`,
+          path: ['constituents', index, 'cas_number'],
+        })
+      }
+    })
+    const total = material.constituents.reduce(
+      (sum, row) => sum + row.share_pct,
+      0
+    )
+    if (total > 100) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `constituent shares add up to ${total}, over 100`,
+        path: ['constituents'],
+      })
     }
   })
 
@@ -591,6 +710,8 @@ export type MaterialHazardRecord = z.infer<typeof materialHazardRecordSchema>
 export type DescriptionRecord = z.infer<typeof descriptionRecordSchema>
 export type CitedOdorRecord = z.infer<typeof citedOdorRecordSchema>
 export type UsageGuidanceRecord = z.infer<typeof usageGuidanceRecordSchema>
+export type OriginStepRecord = z.infer<typeof originStepRecordSchema>
+export type ConstituentRecord = z.infer<typeof constituentRecordSchema>
 export type LandmarkUseRecord = z.infer<typeof landmarkUseRecordSchema>
 export type ComputedPropertiesRecord = z.infer<
   typeof computedPropertiesRecordSchema
@@ -1146,6 +1267,15 @@ function checkMaterial(
   }
 
   requireSource(material.identity_source_key, 'identity_source_key')
+  material.origin.forEach((step, index) =>
+    requireSource(step.source_key, `origin[${index}].source_key`)
+  )
+  material.constituents.forEach((row, index) => {
+    const at = `constituents[${index}]`
+    requireSource(row.source_key, `${at}.source_key`)
+    requireSource(row.reported_max_source_key, `${at}.reported_max_source_key`)
+    requireSource(row.structure_source_key, `${at}.structure_source_key`)
+  })
   material.synonyms.forEach((synonym, index) =>
     requireSource(synonym.source_key, `synonyms[${index}].source_key`)
   )

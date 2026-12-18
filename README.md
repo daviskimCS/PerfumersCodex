@@ -103,7 +103,7 @@ Seeding validates the whole data directory first, then replaces each material's 
 
 ### Deploying
 
-- **Migrations do not run on deploy.** Apply them with `npm run db:migrate` before merging code that reads a new table or column; material pages fail until every migration they read (currently through `0014`) is applied.
+- **Migrations do not run on deploy.** Apply them with `npm run db:migrate` before merging code that reads a new table or column; material pages fail until every migration they read (currently through `0016`) is applied.
 - **Old preview deployments.** Branches cut before October 17, 2026 still carry the removed pre-launch password gate, and their Vercel previews read the live database, so keep `SITE_GATE_PASSWORD` set on the Preview environment.
 
 ## Licensing

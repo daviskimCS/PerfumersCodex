@@ -88,6 +88,22 @@ function printDetail(detail: MaterialDetail, unpublished: Set<string>): void {
     detail.families.map((f) => `${f.name}  (${f.slug})`)
   )
   section(
+    'Where it comes from',
+    detail.origin.map(
+      (step) => `${step.kind}: ${step.value}${cite(step.sourceId)}`
+    )
+  )
+  section(
+    'Restricted molecules in it (the shares IFRA assumes)',
+    detail.constituents.map(
+      (row) =>
+        `${row.name}  CAS ${row.casNumber}: ${row.sharePct} %${cite(row.sourceId)}` +
+        `${row.reportedMax ? `, reported up to ${row.reportedMax.pct} %${cite(row.reportedMax.sourceId)}` : ''}` +
+        `, ${row.structureSourceId === null ? 'no drawing' : `drawn${cite(row.structureSourceId)}`}` +
+        `${row.slug === null ? '' : `, links to ${row.slug}${unpublished.has(row.slug) ? ' once it is published' : ''}`}`
+    )
+  )
+  section(
     'Structural classes (computed)',
     detail.chemicalClasses.map((c) => {
       // The atoms its chip tints on the page, as RDKit numbers them.
@@ -266,7 +282,7 @@ async function main(): Promise<void> {
           `${command.slug}: no live material with that slug`
         )
       }
-      printDetail(loaded.detail, loaded.unpublishedNeighbors)
+      printDetail(loaded.detail, loaded.unpublishedLinks)
       const fingerprint = materialFingerprint(loaded.detail)
       const live = loaded.reviewedHash === fingerprint
       console.log(

@@ -12,11 +12,13 @@ import {
   ComputedPropertiesModule,
   hasComputedProperties,
 } from '@/components/material/computed-properties'
+import { Constituents } from '@/components/material/constituents'
 import { humanize } from '@/components/material/format'
 import { MaterialIdentity } from '@/components/material/identity'
 import { fieldStyle } from '@/components/material/odor-styles'
 import { OdorPredictionsModule } from '@/components/material/odor-predictions'
 import { OlfactivePanel } from '@/components/material/olfactive-panel'
+import { OriginPlate } from '@/components/material/origin-plate'
 import { PinnedBar } from '@/components/material/pinned-bar'
 import { SafetyPanel } from '@/components/material/safety-panel'
 import { ScentBands } from '@/components/material/scent-bands'
@@ -70,6 +72,7 @@ interface MaterialRouteProps {
  */
 function metaDescription(material: MaterialDetail): string {
   const parts = ['identifiers']
+  if (material.origin.length > 0) parts.push('botanical origin')
   if (material.usageLimits.length > 0) parts.push('IFRA limits')
   else if (material.ifraAbsences.length > 0) parts.push('IFRA status')
   if (material.hazards.length > 0) parts.push('GHS hazards')
@@ -169,7 +172,7 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
             <div
               className={cn(
                 'grid gap-8 md:gap-12',
-                material.smiles !== null &&
+                (material.smiles !== null || material.origin.length > 0) &&
                   'md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]'
               )}
             >
@@ -264,6 +267,23 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
                   button when the seed stored a conformer; nothing renders at
                   all when the material has no SMILES. */}
               <MaterialStructureFigure material={material} />
+
+              {/* A mixture has no structure, so its origin takes the column,
+                  then the molecules IFRA restricts in it. Only one of the two
+                  ever renders: validation refuses an origin beside a SMILES. */}
+              {material.origin.length > 0 ? (
+                <div className="flex w-full max-w-xl min-w-0 flex-col justify-center gap-8 md:justify-self-end">
+                  <OriginPlate
+                    origin={material.origin}
+                    sources={material.sources}
+                    alone={material.constituents.length === 0}
+                  />
+                  <Constituents
+                    constituents={material.constituents}
+                    sources={material.sources}
+                  />
+                </div>
+              ) : null}
             </div>
           </div>
         </div>

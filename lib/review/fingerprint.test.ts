@@ -30,6 +30,27 @@ function detail(): MaterialDetail {
     molecularFormula: 'C3H6O2',
     molecularWeight: 74.08,
     identitySourceId: 's1',
+    // No real material has a SMILES beside these two; the fingerprint does
+    // not care, and one fixture covers every field.
+    origin: [
+      { kind: 'plant', value: 'Testus fictus', sourceId: 's1' },
+      { kind: 'product', value: 'Test extract', sourceId: 's2' },
+    ],
+    constituents: [
+      {
+        name: 'Test constituent',
+        casNumber: '00-00-1',
+        sharePct: 12.5,
+        sourceId: 's1',
+        reportedMax: { pct: 20, sourceId: 's2' },
+        structure: {
+          svg: '<svg viewBox="0 0 1 1"></svg>',
+          rdkitVersion: 'test',
+        },
+        structureSourceId: 's2',
+        slug: 'test-material-beta',
+      },
+    ],
     synonyms: [
       { name: 'Test Alpha One', type: 'trade_name', sourceId: 's1' },
       { name: 'Test Alpha Two', type: 'common', sourceId: 's2' },
@@ -167,6 +188,27 @@ describe('materialFingerprint', () => {
     )
   })
 
+  // Migration 0016 added both, under the same rule.
+  it('hashes a material with no origin or constituents as if neither field existed', () => {
+    const without = detail()
+    without.origin = []
+    without.constituents = []
+    const legacy: Partial<MaterialDetail> = { ...without }
+    delete legacy.origin
+    delete legacy.constituents
+    expect(materialFingerprint(without)).toBe(
+      materialFingerprint(legacy as MaterialDetail)
+    )
+  })
+
+  // The link appears when the molecule's own page is published, which must
+  // not send this page back for review.
+  it('ignores whether a constituent has a page of its own', () => {
+    const unlinked = detail()
+    unlinked.constituents[0].slug = null
+    expect(materialFingerprint(unlinked)).toBe(materialFingerprint(detail()))
+  })
+
   it('ignores key order', () => {
     const reordered = Object.fromEntries(
       Object.entries(detail()).reverse()
@@ -243,6 +285,19 @@ describe('materialFingerprint', () => {
     ],
     ['cited line order', (d) => d.citedOdors.reverse()],
     ['cited lines going missing', (d) => (d.citedOdors = [])],
+    ['an origin step', (d) => (d.origin[0].value = 'Testus alter')],
+    ['the source of an origin step', (d) => (d.origin[0].sourceId = 's2')],
+    ['the origin going missing', (d) => (d.origin = [])],
+    ['a constituent share', (d) => (d.constituents[0].sharePct = 13)],
+    ['a reported maximum', (d) => (d.constituents[0].reportedMax!.pct = 21)],
+    [
+      'the source of a constituent share',
+      (d) => (d.constituents[0].sourceId = 's2'),
+    ],
+    [
+      'a constituent drawing (derived)',
+      (d) => (d.constituents[0].structure = null),
+    ],
   ]
 
   it.each(changes)('changes when %s changes', (_name, mutate) => {

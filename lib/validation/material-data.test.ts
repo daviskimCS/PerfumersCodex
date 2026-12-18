@@ -248,6 +248,8 @@ describe('validateMaterialData — fixture set', () => {
     expect(gamma.landmark_uses).toEqual([])
     expect(gamma.description).toBeNull()
     expect(gamma.cited_odors).toEqual([])
+    expect(gamma.origin).toEqual([])
+    expect(gamma.constituents).toEqual([])
     expect(gamma.usage_guidance).toBeNull()
     expect(gamma.computed_properties).toBeNull()
   })
@@ -295,6 +297,30 @@ describe('validateMaterialData — fixture set', () => {
     ])
     expect(alpha.cited_odors[0].context).toBeNull()
     expect(alpha.cited_odors[1].context).toBe('at 1.00 % in test solvent')
+  })
+
+  /**
+   * Delta, a mixture, carries every origin step and two constituents: one
+   * drawn with a reported maximum, one whose name covers several molecules.
+   */
+  it('carries an origin and constituents on delta', () => {
+    const result = validateMaterialData(makeInput())
+    expect(result.ok, JSON.stringify(!result.ok && result.errors)).toBe(true)
+    if (!result.ok) return
+    const delta = result.bundle.materials.find(
+      (entry) => entry.slug === 'test-material-delta'
+    )
+    expect(delta?.origin.map((step) => step.kind)).toEqual([
+      'plant',
+      'part',
+      'product',
+      'carrier',
+    ])
+    expect(delta?.constituents.map((row) => row.reported_max_pct)).toEqual([
+      20,
+      null,
+    ])
+    expect(delta?.constituents[1].structure_source_key).toBeNull()
   })
 
   it('carries one verified IFRA absence, on delta', () => {
@@ -510,6 +536,126 @@ const failureCases: FailureCase[] = [
     },
     at: { file: ALPHA, path: 'cited_odors[2].quote' },
     message: /duplicate cited odour line/,
+  },
+  {
+    name: 'an origin on a material with a SMILES',
+    mutate: (input) => {
+      material(input, ALPHA).origin = [
+        { kind: 'plant', value: 'Testus fictus', source_key: 'test-source-1' },
+        { kind: 'product', value: 'Extract', source_key: 'test-source-1' },
+      ]
+    },
+    at: { file: ALPHA, path: 'origin' },
+    message: /for mixtures/,
+  },
+  {
+    name: 'constituents on a material with a SMILES',
+    mutate: (input) => {
+      material(input, ALPHA).constituents = structuredClone(
+        material(input, DELTA).constituents
+      )
+    },
+    at: { file: ALPHA, path: 'constituents' },
+    message: /for mixtures/,
+  },
+  {
+    // PRIMARY KEY (material_id, kind).
+    name: 'two origin steps of one kind',
+    mutate: (input) => {
+      rows(material(input, DELTA).origin)[1].kind = 'plant'
+    },
+    at: { file: DELTA, path: 'origin[1].kind' },
+    message: /duplicate origin step/,
+  },
+  {
+    name: 'an origin with no plant',
+    mutate: (input) => {
+      rows(material(input, DELTA).origin).shift()
+    },
+    at: { file: DELTA, path: 'origin' },
+    message: /at least a plant and a product/,
+  },
+  {
+    // The same words go on a list card.
+    name: 'an origin value too long for a card',
+    mutate: (input) => {
+      rows(material(input, DELTA).origin)[1].value = 'x'.repeat(41)
+    },
+    at: { file: DELTA, path: 'origin[1].value' },
+    message: /at most 40 characters/,
+  },
+  {
+    name: 'unknown source_key on an origin step',
+    mutate: (input) => {
+      rows(material(input, DELTA).origin)[0].source_key = 'test-source-none'
+    },
+    at: { file: DELTA, path: 'origin[0].source_key' },
+    message: /matches no source declared in this file/,
+  },
+  {
+    name: 'missing source_key on a constituent',
+    mutate: (input) => {
+      delete rows(material(input, DELTA).constituents)[0].source_key
+    },
+    at: { file: DELTA, path: 'constituents[0].source_key' },
+  },
+  {
+    name: 'a constituent share of zero',
+    mutate: (input) => {
+      rows(material(input, DELTA).constituents)[1].share_pct = 0
+    },
+    at: { file: DELTA, path: 'constituents[1].share_pct' },
+    message: /above 0/,
+  },
+  {
+    name: 'constituent shares over 100 together',
+    mutate: (input) => {
+      rows(material(input, DELTA).constituents)[1].share_pct = 90
+    },
+    at: { file: DELTA, path: 'constituents' },
+    message: /add up to 102.5/,
+  },
+  {
+    // UNIQUE (material_id, cas_number).
+    name: 'one constituent twice',
+    mutate: (input) => {
+      rows(material(input, DELTA).constituents)[1].cas_number = '00-00-0'
+    },
+    at: { file: DELTA, path: 'constituents[1].cas_number' },
+    message: /duplicate constituent CAS/,
+  },
+  {
+    name: 'a reported maximum with no source',
+    mutate: (input) => {
+      delete rows(material(input, DELTA).constituents)[0]
+        .reported_max_source_key
+    },
+    at: { file: DELTA, path: 'constituents[0].reported_max_source_key' },
+    message: /go together/,
+  },
+  {
+    name: 'a reported maximum no higher than the share',
+    mutate: (input) => {
+      rows(material(input, DELTA).constituents)[0].reported_max_pct = 12.5
+    },
+    at: { file: DELTA, path: 'constituents[0].reported_max_pct' },
+    message: /higher than share_pct/,
+  },
+  {
+    name: 'a constituent structure with no source',
+    mutate: (input) => {
+      rows(material(input, DELTA).constituents)[0].structure_source_key = null
+    },
+    at: { file: DELTA, path: 'constituents[0].structure_source_key' },
+    message: /go together/,
+  },
+  {
+    // Required but nullable: "nothing to draw" is written down, not forgotten.
+    name: 'a constituent with no smiles key',
+    mutate: (input) => {
+      delete rows(material(input, DELTA).constituents)[1].smiles
+    },
+    at: { file: DELTA, path: 'constituents[1].smiles' },
   },
   {
     name: 'unknown family slug',

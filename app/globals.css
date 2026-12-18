@@ -807,6 +807,73 @@
   }
 
   /* ==========================================================================
+     ORIGIN — where a mixture comes from, in place of a molecule
+
+     components/material/origin-plate.tsx and the thumbnail box of
+     components/material-card.tsx. A ring for each step and a line between
+     them, in the ink and weight of the molecule's bonds, so the two kinds of
+     page look like one set. Decoration only: the steps are a list of words.
+
+     The two sizes differ only in these properties. Each line runs from its
+     own ring to the next one, however far a step wraps. `.origin-alone` is
+     the plate with nothing under it, spread out to fill the column.
+     ========================================================================== */
+
+  .origin {
+    --origin-gap: 1.5rem;
+    --ring-size: 0.875rem;
+    --ring-top: 0.1rem;
+    --line: 3.5px;
+    --origin-ink: var(--swatch-line, currentColor);
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--origin-gap);
+  }
+
+  @media (min-width: 64rem) {
+    .origin-alone {
+      --origin-gap: 2.75rem;
+    }
+  }
+
+  .origin-card {
+    --origin-gap: 0.5rem;
+    --ring-size: 0.4375rem;
+    --ring-top: 0.2rem;
+    --line: 1.5px;
+    --origin-ink: currentColor;
+  }
+
+  /* Beside type this large, a citation's usual lift leaves it on the line. */
+  .origin-step sup {
+    top: -1.2em;
+  }
+
+  .origin-step::before,
+  .origin-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+  }
+
+  .origin-step::before {
+    top: var(--ring-top);
+    left: 0;
+    width: var(--ring-size);
+    height: var(--ring-size);
+    border: var(--line) solid var(--origin-ink);
+    border-radius: 50%;
+  }
+
+  .origin-step:not(:last-child)::after {
+    top: calc(var(--ring-top) + var(--ring-size));
+    left: calc((var(--ring-size) - var(--line)) / 2);
+    width: var(--line);
+    height: calc(100% + var(--origin-gap) - var(--ring-size));
+    background: var(--origin-ink);
+  }
+
+  /* ==========================================================================
      MATERIAL COLOURS — the family's field and the source words' bands
 
      The one place on the site where colour is not the brand brown. Fills and
@@ -919,6 +986,25 @@
     .structure-draw
     path[class^='bond-'][style*='stroke-width:0.7px'] {
     stroke-width: 2px !important;
+  }
+
+  /* The molecules listed under an origin: small, still, and inked like the
+     plate's. Not `.structure-draw`, which draws itself in. */
+  .material-field .constituent-structure {
+    color: var(--swatch-line);
+
+    path[class^='bond-'] {
+      stroke-width: 8px !important;
+      stroke-linecap: round !important;
+    }
+
+    path[class^='bond-']:not([style*='stroke:currentColor']) {
+      stroke: var(--swatch-ink) !important;
+    }
+
+    path:not([class^='bond-']) {
+      fill: var(--swatch-ink) !important;
+    }
   }
 
   @media screen and (prefers-reduced-motion: no-preference) {
