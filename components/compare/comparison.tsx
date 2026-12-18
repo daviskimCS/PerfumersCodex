@@ -87,7 +87,7 @@ export function Comparison({ materials }: { materials: MaterialDetail[] }) {
             note={
               <>
                 Calculated from the structure, not measured.{' '}
-                <Link href="/about#logp" className={LINK}>
+                <Link href="/about/reading#logp" className={LINK}>
                   What logP means
                 </Link>
               </>

@@ -52,7 +52,7 @@ NULL-SMILES material rather than erroring.
   volatility-adjacent context (never presented as measured fact). The page
   hides matches below 0.3 as noise and says so, and drops neighbours that are
   not published, so a page with no published neighbour at 0.3 or above has no
-  section at all. What logP means is explained once, at `/about#logp`; the
+  section at all. What logP means is explained once, at `/about/reading#logp`; the
   material page's info panel and the volatility map summarize it and link
   there.
 - **Volatility map.** `/volatility` plots every published material with a
