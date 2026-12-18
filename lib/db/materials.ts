@@ -473,6 +473,20 @@ export async function countMaterials(): Promise<number> {
 }
 
 /**
+ * Whether any published material is a natural, so the homepage promises
+ * naturals only once the reference has one.
+ */
+export async function hasPublishedNatural(): Promise<boolean> {
+  const rows = await db
+    .select({ id: materials.id })
+    .from(materials)
+    .where(and(materialIsPublished(), eq(materials.materialType, 'natural')))
+    .limit(1)
+
+  return rows.length > 0
+}
+
+/**
  * The slug of one published material with a stored structure drawing, picked
  * at random, for the homepage's structure plate; null when none exists.
  *
