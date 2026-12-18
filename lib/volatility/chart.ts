@@ -68,6 +68,16 @@ export function scale(
   return r0 + ((value - d0) / (d1 - d0)) * (r1 - r0)
 }
 
+/**
+ * A computed logP as the page prints it: two decimals. The stored value has
+ * four, a precision a calculated partition coefficient does not have.
+ */
+export function formatLogp(value: number): string {
+  const fixed = value.toFixed(2)
+  // A value that rounds to zero from below is zero, not "-0.00".
+  return fixed === '-0.00' ? '0.00' : fixed
+}
+
 export interface Box {
   x0: number
   y0: number

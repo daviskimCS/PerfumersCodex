@@ -3,8 +3,10 @@ import Link from 'next/link'
 import { ScatterChart } from 'lucide-react'
 
 import { EmptyState } from '@/components/empty-state'
+import { About } from '@/components/fold'
 import { VolatilityChart } from '@/components/volatility-chart'
 import { getVolatilityMap } from '@/lib/db/volatility'
+import { formatLogp } from '@/lib/volatility/chart'
 
 /**
  * The volatility map: every published material with a structure, placed by
@@ -68,28 +70,38 @@ export default async function VolatilityPage({
         </p>
       )}
       <h1 className="text-3xl">Volatility map</h1>
+      {/* "A proxy, not a measurement" limits what the figure claims, so it
+          stays in view (AGENTS.md, Folded context). How to read the axes and
+          where the numbers come from are folded. */}
       <p className="mt-3 max-w-measure text-muted-foreground">
-        Every published material with a known structure, placed by molecular
-        weight and computed logP. Lighter molecules tend to evaporate sooner, so
-        the left of the map leans toward top notes and the right toward base
-        notes. Height is logP, how strongly a molecule prefers oil to water:
-        each step of 1 up is ten times more oil-loving.{' '}
-        <Link href="/about#logp" className={LINK_CLASSNAME}>
-          What logP means
-        </Link>
+        Published materials by molecular weight and computed logP: a rough
+        guide to which lift first and which linger. A proxy, not a measurement.
       </p>
-      <p className="mt-3 max-w-measure text-sm text-muted-foreground">
-        A proxy, not a measurement. Vapour pressure, odour threshold and the
-        rest of the formula decide how long a material actually lasts on a
-        blotter or on skin, and polar molecules that hydrogen-bond can linger
-        far longer than their weight suggests. Molecular weight comes from each
-        material&rsquo;s cited identity record; logP is calculated from the
-        structure
-        {rdkitVersions.length === 0 ? null : (
-          <> with RDKit {rdkitVersions.join(', ')}</>
-        )}
-        , so it is context rather than a cited fact.
-      </p>
+      <About label="How to read it" className="mt-2">
+        <p>
+          Lighter molecules tend to evaporate sooner, so the left of the map
+          leans toward top notes and the right toward base notes. Height is
+          logP, how strongly a molecule prefers oil to water: each step of 1 up
+          is ten times more oil-loving.{' '}
+          <Link href="/about#logp" className={LINK_CLASSNAME}>
+            What logP means
+          </Link>
+        </p>
+        <p>
+          Vapour pressure, odour threshold and the rest of the formula decide
+          how long a material actually lasts on a blotter or on skin, and polar
+          molecules that hydrogen-bond can linger far longer than their weight
+          suggests.
+        </p>
+        <p>
+          Molecular weight comes from each material&rsquo;s cited identity
+          record; logP is calculated from the structure
+          {rdkitVersions.length === 0 ? null : (
+            <> with RDKit {rdkitVersions.join(', ')}</>
+          )}
+          , so it is context rather than a cited fact.
+        </p>
+      </About>
 
       {requested !== null && highlighted === undefined ? (
         <p
@@ -185,7 +197,7 @@ export default async function VolatilityPage({
                         {point.molecularWeight}
                       </td>
                       <td className="py-2.5 text-right font-mono text-sm tabular-nums">
-                        {point.logp}
+                        {formatLogp(point.logp)}
                       </td>
                     </tr>
                   )
