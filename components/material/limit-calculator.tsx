@@ -155,7 +155,7 @@ function LimitAnswer({
               How much of the product is your fragrance blend, also called the
               fragrance load.{' '}
               <Link
-                href="/about#ifra"
+                href="/about#worked-example"
                 className="text-brand underline underline-offset-4 hover:no-underline"
               >
                 See a worked example
