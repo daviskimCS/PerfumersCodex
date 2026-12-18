@@ -89,6 +89,12 @@ function overlaps(a: Box, b: Box): boolean {
   return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
 }
 
+function inflate(box: Box, by: number): Box {
+  return by === 0
+    ? box
+    : { x0: box.x0 - by, y0: box.y0 - by, x1: box.x1 + by, y1: box.y1 + by }
+}
+
 export interface LabelInput {
   /** Point centre, in pixels. */
   x: number
@@ -111,6 +117,20 @@ export interface PlacedLabel {
   short?: { x: number; y: number; anchor: 'start' | 'middle' | 'end' }
 }
 
+export interface PlaceLabelOptions {
+  /**
+   * How far a label should keep from any other point's dot, where it can.
+   * Zero (the default) only keeps it off the dots themselves.
+   */
+  clearance?: number
+  /**
+   * Also try above and below the dot with the label slid sideways into
+   * `bounds`, still spanning the dot: a point by the edge of the plot then
+   * keeps its name centred near it instead of trailing over a neighbour.
+   */
+  shiftIntoBounds?: boolean
+}
+
 /**
  * Greedy placement in input order, so the caller decides priority (the
  * highlighted material first). Each label tries right, left, above and
@@ -123,14 +143,22 @@ export interface PlacedLabel {
  * A point with a `shortText` then gets a second try with that, after every
  * full label has its place: touch has no hover, so on a phone a dot without
  * any label would have no name at all.
+ *
+ * With `clearance`, every label first looks for a spot that also keeps that
+ * far from every other dot and a little apart from other labels: a name
+ * printed hard by a neighbour's dot reads as the neighbour's. Only the labels
+ * that find no such spot are then placed as without it, so the margin is a
+ * preference, not a reason to hide a name.
  */
 export function placeLabels(
   points: readonly LabelInput[],
   fontSize: number,
   bounds: Box,
   /** Anything else drawn there that a label must not cover. */
-  obstacles: readonly Box[] = []
+  obstacles: readonly Box[] = [],
+  options: PlaceLabelOptions = {}
 ): PlacedLabel[] {
+  const { clearance = 0, shiftIntoBounds = false } = options
   const charWidth = fontSize * 0.6
   const gap = 4
   // Cap height and descender, near enough for a monospaced face.
@@ -199,6 +227,35 @@ export function placeLabels(
           y1: point.y + point.r + gap + ascent + descent,
         },
       },
+      ...(shiftIntoBounds
+        ? (['above', 'below'] as const).flatMap((side) => {
+            const baseline =
+              side === 'above'
+                ? point.y - point.r - gap - descent
+                : point.y + point.r + gap + ascent
+            const x0 = Math.max(
+              bounds.x0,
+              Math.min(bounds.x1 - width, point.x - width / 2)
+            )
+            // Centred already, or slid so far that it no longer spans the dot.
+            if (x0 === point.x - width / 2) return []
+            if (x0 > point.x || x0 + width < point.x) return []
+            return [
+              {
+                x: x0,
+                y: baseline,
+                anchor: 'start' as const,
+                visible: true,
+                box: {
+                  x0,
+                  y0: baseline - ascent,
+                  x1: x0 + width,
+                  y1: baseline + descent,
+                },
+              },
+            ]
+          })
+        : []),
       // Above and below again, flush to one side of the dot instead of
       // centred: what lets a point near the plot's edge keep its label.
       ...(['above', 'below'] as const).flatMap((side) => {
@@ -270,7 +327,11 @@ export function placeLabels(
 
   const firstFit = (
     candidates: Array<PlacedLabel & { box: Box }>,
-    index: number
+    index: number,
+    /** Kept from other dots. */
+    margin = 0,
+    /** Kept from labels already placed. */
+    spacing = 0
   ) =>
     candidates.find(
       (candidate) =>
@@ -278,19 +339,40 @@ export function placeLabels(
         candidate.box.x1 <= bounds.x1 &&
         candidate.box.y0 >= bounds.y0 &&
         candidate.box.y1 <= bounds.y1 &&
-        !taken.some((box) => overlaps(box, candidate.box)) &&
+        !taken.some((box) => overlaps(box, inflate(candidate.box, spacing))) &&
         !dots.some(
-          (dot, other) => other !== index && overlaps(dot, candidate.box)
+          (dot, other) =>
+            other !== index && overlaps(dot, inflate(candidate.box, margin))
         )
     )
 
-  const placed = points.map((point, index): PlacedLabel => {
-    const candidates = candidatesFor(point, point.text)
-    const fits = firstFit(candidates, index)
-    if (fits !== undefined) {
+  // With a clearance, first every label that fits with it, in order; then
+  // the rest as they would fit without it.
+  const passes = clearance > 0 ? [clearance, 0] : [0]
+  const found: Array<(PlacedLabel & { box: Box }) | undefined> = points.map(
+    () => undefined
+  )
+  for (const margin of passes) {
+    points.forEach((point, index) => {
+      if (found[index] !== undefined) return
+      const fits = firstFit(
+        candidatesFor(point, point.text),
+        index,
+        margin,
+        margin > 0 ? gap / 2 : 0
+      )
+      if (fits === undefined) return
+      found[index] = fits
       taken.push(fits.box)
+    })
+  }
+
+  const placed = points.map((point, index): PlacedLabel => {
+    const fits = found[index]
+    if (fits !== undefined) {
       return { x: fits.x, y: fits.y, anchor: fits.anchor, visible: true }
     }
+    const candidates = candidatesFor(point, point.text)
 
     // Hover-only. Keep it inside the frame: flip left when it would run off.
     const right = candidates[0]!
