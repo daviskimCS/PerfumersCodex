@@ -382,7 +382,6 @@ export function SafetyPanel({
                   from={from}
                   to={to}
                   sources={sources}
-                  tint="reader"
                 />
               </div>
             ))}

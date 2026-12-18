@@ -20,7 +20,9 @@ import { cn } from '@/lib/utils'
  * material's field those are the field's.
  *
  * 16px on the select: iOS zooms the page when a control under that takes
- * focus (components/ui/input.tsx).
+ * focus (components/ui/input.tsx). `overflow-hidden` on it: Safari on a Mac
+ * lays the chosen name out on one line past the select's own box, and the
+ * whole page then scrolls sideways.
  */
 export function CategoryPicker({
   id,
@@ -78,7 +80,7 @@ export function CategoryPicker({
         autoComplete="off"
         value={category}
         onChange={(event) => chooseCategory(event.target.value)}
-        className="absolute inset-0 size-full cursor-pointer appearance-none bg-popover text-base text-popover-foreground opacity-0"
+        className="absolute inset-0 size-full cursor-pointer appearance-none overflow-hidden bg-popover text-base text-popover-foreground opacity-0"
       >
         {chosen ? null : (
           // A category chosen on another material that this Standard does

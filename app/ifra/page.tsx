@@ -5,15 +5,15 @@ import { ShieldCheck } from 'lucide-react'
 
 import { EmptyState } from '@/components/empty-state'
 import { LimitChanges } from '@/components/ifra/limit-changes'
+import { PageCategory } from '@/components/ifra/page-category'
+import { StandardLimit } from '@/components/ifra/standard-limit'
+import { categoryLimits } from '@/components/material/category-limits'
 import { Cite, CiteAll } from '@/components/material/cite'
-import {
-  FINE_FRAGRANCE_CATEGORY,
-  limitPhrase,
-} from '@/components/material/format'
 import { SourcesPanel } from '@/components/material/sources-panel'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getCurrentUserId, getSavedMaterialIds } from '@/lib/db/bookmarks'
 import { getIfraOverview, type IfraMaterial } from '@/lib/db/ifra'
+import { categoriesOf, type IfraCategory } from '@/lib/ifra/categories'
 import {
   isAffected,
   outcomeOf,
@@ -88,6 +88,19 @@ function sourceIdsOf(outcome: AmendmentOutcome): string[] {
     case 'unrecorded':
       return []
   }
+}
+
+/**
+ * The categories an outcome prints a limit by, for the picker above the
+ * lists. A changed Standard counts whole, though its table leaves out what
+ * stayed the same: a reader in one of those categories has to be able to say
+ * so.
+ */
+function categoriesShown(outcome: AmendmentOutcome): IfraCategory[] {
+  if (outcome.kind === 'revised') {
+    return isAffected(outcome) ? outcome.changes : []
+  }
+  return 'limits' in outcome ? outcome.limits : []
 }
 
 export default async function IfraPage({
@@ -168,6 +181,9 @@ function AmendmentReport({
       )
     ),
   ].flatMap((id) => sourcesById.get(id) ?? [])
+  const categories = categoriesOf(
+    entries.flatMap(({ outcome }) => categoriesShown(outcome))
+  )
   const { version, notifiedAt } = amendment
 
   return (
@@ -198,6 +214,12 @@ function AmendmentReport({
       <Suspense fallback={<Skeleton className="mt-6 h-24 w-full" />}>
         <SavedMaterials version={version} entries={entries} />
       </Suspense>
+
+      {categories.length === 0 ? null : (
+        <div className="mt-8">
+          <PageCategory label="Product category" options={categories} />
+        </div>
+      )}
 
       <Group title="Changed" count={affected.length}>
         {affected.length === 0 ? (
@@ -389,7 +411,10 @@ function MaterialList<E extends Entry>({
   )
 }
 
-/** A Standard in one line: its fine-fragrance limit, the one looked up most. */
+/**
+ * A Standard in one line: its limit for the reader's product category. Which
+ * one that is, only their browser knows, so it gets the limit for each.
+ */
 function StandardSummary({
   limits,
   issuedBy,
@@ -399,25 +424,18 @@ function StandardSummary({
   issuedBy?: string
   sources: Citation[]
 }) {
-  const fine = limits.find(
-    (limit) => limit.categoryId === FINE_FRAGRANCE_CATEGORY
-  )
   return (
-    <>
-      {fine === undefined ? (
-        `${limits.length} ${limits.length === 1 ? 'category' : 'categories'}`
-      ) : (
-        <>
-          Fine fragrance (Category 4):{' '}
-          <span className="text-foreground">{limitPhrase(fine)}</span>
-        </>
+    <StandardLimit
+      rows={categoryLimits(limits, sources).map(
+        ({ categoryId, phrase, citation, notes }) => ({
+          categoryId,
+          phrase,
+          citation,
+          hasNote: notes !== null,
+        })
       )}
-      <Cite
-        sources={sources}
-        sourceId={(fine ?? limits[0])?.sourceId ?? null}
-      />
-      {issuedBy === undefined ? null : ` · issued by the ${issuedBy}`}
-    </>
+      issuedBy={issuedBy}
+    />
   )
 }
 

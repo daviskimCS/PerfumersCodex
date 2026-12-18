@@ -1,8 +1,9 @@
 import { combineCitedOdors, type CombinedOdorTerm } from '@/lib/cited-odors'
 import { dosageRange } from '@/lib/dosage-range'
+import { categoriesOf, type IfraCategory } from '@/lib/ifra/categories'
 import { ifraStanding } from '@/lib/ifra/product'
 import { wordOf } from '@/lib/odor-words'
-import type { Citation, MaterialDetail, UsageLimit } from '@/lib/types'
+import type { Citation, MaterialDetail } from '@/lib/types'
 
 /**
  * What /compare works out from the materials it stands side by side. Pure and
@@ -93,9 +94,6 @@ export function splitWords(
   }
 }
 
-/** "4", "5A", "10B": by the number, then the letter. */
-const CODE_ORDER = new Intl.Collator('en', { numeric: true })
-
 /**
  * Every category that any of the materials' Standards in force lists, once,
  * in IFRA's order: the choices of the page's one picker. Empty when none of
@@ -103,18 +101,13 @@ const CODE_ORDER = new Intl.Collator('en', { numeric: true })
  */
 export function categoriesIn(
   materials: readonly Pick<MaterialDetail, 'usageLimits' | 'ifraAbsences'>[]
-): Pick<UsageLimit, 'categoryId' | 'categoryName'>[] {
-  const names = new Map<string, string>()
-  for (const { usageLimits, ifraAbsences } of materials) {
-    const standing = ifraStanding(usageLimits, ifraAbsences)
-    if (standing.kind !== 'standard') continue
-    for (const { categoryId, categoryName } of standing.limits) {
-      names.set(categoryId, categoryName)
-    }
-  }
-  return [...names]
-    .map(([categoryId, categoryName]) => ({ categoryId, categoryName }))
-    .sort((a, b) => CODE_ORDER.compare(a.categoryId, b.categoryId))
+): IfraCategory[] {
+  return categoriesOf(
+    materials.flatMap(({ usageLimits, ifraAbsences }) => {
+      const standing = ifraStanding(usageLimits, ifraAbsences)
+      return standing.kind === 'standard' ? standing.limits : []
+    })
+  )
 }
 
 /**

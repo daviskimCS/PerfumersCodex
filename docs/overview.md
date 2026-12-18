@@ -52,7 +52,7 @@ What sets this one apart:
 | What sources say: cited odor descriptors, quoted and combined (migration 0015)         | Built; live since 2026-12-14                                        |
 | Where a mixture comes from, and the restricted molecules in it (migration 0016)        | Built; migration and data not live yet                              |
 | Odor map: materials placed by the words their sources share (`/odor-map`)              | Built; groups appear as more materials are published                |
-| IFRA amendments compared, with the reader's saved materials (`/ifra`)                  | Built; the first comparison appears with the 52nd Amendment's rows  |
+| IFRA amendments compared, by the reader's category and saved materials (`/ifra`)       | Built; the first comparison appears with the 52nd Amendment's rows  |
 | Two to four materials side by side, each figure and word cited (`/compare`)            | Built                                                               |
 | Accounts: bookmarks, private notes, export, change email/password, deletion            | Built                                                               |
 | Google sign-in                                                                         | Built, dormant until the provider is configured                     |

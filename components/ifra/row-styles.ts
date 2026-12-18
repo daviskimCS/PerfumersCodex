@@ -1,8 +1,7 @@
 /**
- * A category's row in a limit table, tinted when it is the one being
- * followed: the reader's own category on a material page
- * (`category-row.tsx`), fine fragrance on /ifra (`limit-changes.tsx`). One
- * set of classes for both, so the two cannot drift.
+ * A category's row in a limit table, tinted when it is the reader's own
+ * (`category-row.tsx`). The row is client code and its header cell is not, so
+ * the two halves of the tint are kept together here.
  *
  * A plain module: a `'use client'` file can hand a server component its
  * components, not its strings.

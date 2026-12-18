@@ -16,6 +16,7 @@ import {
   type MaterialList,
 } from '@/lib/db/materials'
 import { materialIsPublished } from '@/lib/db/published'
+import type { IfraCategory } from '@/lib/ifra/categories'
 import {
   amendmentNumber,
   type Amendment,
@@ -27,12 +28,7 @@ import {
   type LimitGroup,
 } from '@/lib/ifra/limit-order'
 import { FINE_FRAGRANCE_CATEGORY } from '@/lib/ifra/product'
-import type {
-  Citation,
-  MaterialDetail,
-  MaterialSummary,
-  UsageLimit,
-} from '@/lib/types'
+import type { Citation, MaterialDetail, MaterialSummary } from '@/lib/types'
 
 /**
  * IFRA rows read across materials: the amendments page (`app/ifra/page.tsx`)
@@ -118,9 +114,6 @@ async function listIfraMaterials(
   }
   return [...byId.values()]
 }
-
-/** One of IFRA's product categories, as a limit row names it. */
-export type IfraCategory = Pick<UsageLimit, 'categoryId' | 'categoryName'>
 
 /**
  * The categories a published material has a limit for, in IFRA's own order.
