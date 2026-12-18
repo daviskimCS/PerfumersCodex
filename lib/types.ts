@@ -84,6 +84,20 @@ export interface ChemicalClass extends ChemicalClassRef {
   materialCount: number
 }
 
+/** In the order the page draws them. */
+export type OriginKind = 'plant' | 'part' | 'product' | 'carrier'
+
+/**
+ * One step of where a mixture comes from (migration 0016): the plant, the part
+ * used, what it is made into, and what it is sold in when it is sold diluted.
+ * Each step carries its own source.
+ */
+export interface OriginStep {
+  kind: OriginKind
+  value: string // "Dipteryx odorata", "Bean", "Absolute"
+  sourceId: string
+}
+
 export interface MaterialSummary {
   id: string
   slug: string
@@ -93,6 +107,12 @@ export interface MaterialSummary {
   families: FamilyRef[]
   /** Empty for NULL-SMILES materials: a mixture has no single structure. */
   chemicalClasses: ChemicalClassRef[]
+  /**
+   * Shown where a molecule's drawing goes. Plant, part, product, carrier, in
+   * that order. Empty for a material with a SMILES, and for a mixture whose
+   * origin has not been recorded.
+   */
+  origin: OriginStep[]
 }
 
 export interface UsageLimit {
@@ -210,6 +230,27 @@ export interface ChemicalClassMatch {
   rdkitVersion: string // provenance — computed, not a cited fact
 }
 
+/**
+ * A molecule IFRA restricts that a mixture contains (migration 0016), with the
+ * share IFRA's annex on contributions from other sources assumes. Not a
+ * measurement, and a material's constituents are never its full makeup: the
+ * page must say both.
+ */
+export interface Constituent {
+  name: string // as IFRA's annex prints it
+  casNumber: string
+  sharePct: number
+  sourceId: string
+  /** A higher figure another source prints, or null. */
+  reportedMax: { pct: number; sourceId: string } | null
+  /** null where the name covers several molecules: "Cresol (unspecified)". */
+  structure: StructureDrawing | null
+  /** Where the drawn structure comes from; null exactly when it is. */
+  structureSourceId: string | null
+  /** Its own page, matched by CAS number; null when readers cannot open one. */
+  slug: string | null
+}
+
 export interface SimilarMaterial {
   slug: string
   canonicalName: string
@@ -230,6 +271,8 @@ export interface MaterialDetail extends MaterialSummary {
   molecularWeight: number | null
   /** The record the identity scalars come from — one source, cited once. */
   identitySourceId: string
+  /** The restricted molecules IFRA lists in a mixture. Empty when it lists none. */
+  constituents: Constituent[]
   synonyms: { name: string; type: SynonymType; sourceId: string }[]
   usageLimits: UsageLimit[]
   ifraAbsences: IfraAbsence[]
@@ -263,8 +306,8 @@ export interface MaterialDetail extends MaterialSummary {
    * Every sourceId above resolves here. Citation superscript number =
    * index in this array + 1, so ordering is part of the contract: sources
    * are ordered by first reference, walking the fields above in declaration
-   * order (identity → synonyms → usageLimits → ifraAbsences → hazards →
-   * olfactive → citedOdors → …),
+   * order (identity → origin → constituents → synonyms → usageLimits →
+   * ifraAbsences → hazards → olfactive → citedOdors → …),
    * which is also the page's visual order.
    */
   sources: Citation[]

@@ -69,6 +69,14 @@ export const materialTypeEnum = pgEnum('material_type', [
   'isolate',
 ])
 
+/** In the order the page draws the steps; `material_origin_steps` sorts by it. */
+export const originKindEnum = pgEnum('origin_kind', [
+  'plant',
+  'part',
+  'product',
+  'carrier',
+])
+
 export const synonymTypeEnum = pgEnum('synonym_type', [
   'trade_name',
   'iupac',
@@ -610,6 +618,102 @@ export const materialCitedOdors = pgTable(
       sql`cardinality(${t.descriptors}) > 0`
     ),
     check('material_cited_odors_position_check', sql`${t.position} >= 0`),
+  ]
+).enableRLS()
+
+/**
+ * Where a material with no single structure comes from (migration 0016): the
+ * plant, the part used, what it is made into and, when it is sold diluted,
+ * what it is sold in. It stands where a molecule's drawing stands, on the
+ * page and on a card. One row per kind, each with its own source, because the
+ * plant and the dilution are often printed in different documents. Editorial
+ * table: RLS enabled, no policies.
+ */
+export const materialOriginSteps = pgTable(
+  'material_origin_steps',
+  {
+    materialId: uuid('material_id')
+      .notNull()
+      .references(() => materials.id),
+    /** Postgres sorts an enum as declared, which is the order of the steps. */
+    kind: originKindEnum('kind').notNull(),
+    value: text('value').notNull(),
+    sourceId: uuid('source_id')
+      .notNull()
+      .references(() => sources.id),
+  },
+  (t) => [
+    primaryKey({
+      name: 'material_origin_steps_pk',
+      columns: [t.materialId, t.kind],
+    }),
+    check(
+      'material_origin_steps_value_check',
+      sql`char_length(${t.value}) BETWEEN 1 AND 40`
+    ),
+  ]
+).enableRLS()
+
+/**
+ * The molecules IFRA restricts in a mixture, with the share its annex on
+ * contributions from other sources assumes (migration 0016). Never the full
+ * makeup, and the page says so. `reported_max_pct` is a higher figure another
+ * source prints. `smiles` is null where the name covers several molecules
+ * ("Cresol (unspecified)"); otherwise the seed draws it into `svg`. No
+ * foreign key to the molecule's own page: that is matched by CAS number when
+ * the page is read. Editorial table: RLS enabled, no policies.
+ */
+export const materialConstituents = pgTable(
+  'material_constituents',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    materialId: uuid('material_id')
+      .notNull()
+      .references(() => materials.id),
+    /** The data file's order. The page and the fingerprint both follow it. */
+    position: smallint('position').notNull(),
+    name: text('name').notNull(),
+    casNumber: text('cas_number').notNull(),
+    sharePct: numeric('share_pct').notNull(),
+    sourceId: uuid('source_id')
+      .notNull()
+      .references(() => sources.id),
+    reportedMaxPct: numeric('reported_max_pct'),
+    reportedMaxSourceId: uuid('reported_max_source_id').references(
+      () => sources.id
+    ),
+    smiles: text('smiles'),
+    structureSourceId: uuid('structure_source_id').references(() => sources.id),
+    /** Drawn by the seed from `smiles`, like `material_structure_drawings`. */
+    svg: text('svg'),
+    rdkitVersion: text('rdkit_version'),
+  },
+  (t) => [
+    unique('material_constituents_material_position_uniq').on(
+      t.materialId,
+      t.position
+    ),
+    unique('material_constituents_material_cas_uniq').on(
+      t.materialId,
+      t.casNumber
+    ),
+    check('material_constituents_position_check', sql`${t.position} >= 0`),
+    check(
+      'material_constituents_share_check',
+      sql`${t.sharePct} > 0 AND ${t.sharePct} <= 100`
+    ),
+    check(
+      'material_constituents_reported_check',
+      sql`(${t.reportedMaxPct} IS NULL) = (${t.reportedMaxSourceId} IS NULL) AND (${t.reportedMaxPct} IS NULL OR (${t.reportedMaxPct} > ${t.sharePct} AND ${t.reportedMaxPct} <= 100))`
+    ),
+    check(
+      'material_constituents_structure_check',
+      sql`(${t.smiles} IS NULL) = (${t.structureSourceId} IS NULL) AND (${t.smiles} IS NULL) = (${t.svg} IS NULL) AND (${t.svg} IS NULL) = (${t.rdkitVersion} IS NULL)`
+    ),
+    check(
+      'material_constituents_svg_check',
+      sql`${t.svg} LIKE '<svg %' AND ${t.svg} LIKE '%</svg>'`
+    ),
   ]
 ).enableRLS()
 
