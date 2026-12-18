@@ -19,13 +19,12 @@
  * `--flags` typed without a separating `--`, which once turned a revoke into
  * a publish.
  *
- * Operator tool: it imports the Drizzle client and review operations from
- * lib/db, like the seed.
+ * Operator tool: it calls lib/db directly, like the seed.
  */
 import { config as loadEnvFile } from 'dotenv'
 
 import { combineCitedOdors } from '@/lib/cited-odors'
-import { db } from '@/lib/db'
+import { closeConnections } from '@/lib/db'
 import {
   assertReviewGateMigrated,
   listReviewStatus,
@@ -86,6 +85,22 @@ function printDetail(detail: MaterialDetail, unpublished: Set<string>): void {
   section(
     'Families (names are shared reference data)',
     detail.families.map((f) => `${f.name}  (${f.slug})`)
+  )
+  section(
+    'Where it comes from',
+    detail.origin.map(
+      (step) => `${step.kind}: ${step.value}${cite(step.sourceId)}`
+    )
+  )
+  section(
+    'Restricted molecules in it (the shares IFRA assumes)',
+    detail.constituents.map(
+      (row) =>
+        `${row.name}  CAS ${row.casNumber}: ${row.sharePct} %${cite(row.sourceId)}` +
+        `${row.reportedMax ? `, reported up to ${row.reportedMax.pct} %${cite(row.reportedMax.sourceId)}` : ''}` +
+        `, ${row.structureSourceId === null ? 'no drawing' : `drawn${cite(row.structureSourceId)}`}` +
+        `${row.slug === null ? '' : `, links to ${row.slug}${unpublished.has(row.slug) ? ' once it is published' : ''}`}`
+    )
   )
   section(
     'Structural classes (computed)',
@@ -233,23 +248,12 @@ function printDetail(detail: MaterialDetail, unpublished: Set<string>): void {
   console.log(lines.join('\n'))
 }
 
-let connectionOpened = false
-
-async function closeConnection(): Promise<void> {
-  if (!connectionOpened) return
-  // Same reach as scripts/seed.ts: without ending the pool the process hangs.
-  const client = (db as unknown as { $client?: { end?: () => Promise<void> } })
-    .$client
-  if (client && typeof client.end === 'function') await client.end()
-}
-
 async function main(): Promise<void> {
   const command = parseReviewArgs(process.argv.slice(2), process.env)
   // tsx is not Next.js: load .env.local the same way the seed does.
   loadEnvFile({ path: '.env.local', quiet: true })
   loadEnvFile({ quiet: true })
 
-  connectionOpened = true
   await assertReviewGateMigrated()
 
   switch (command.verb) {
@@ -266,7 +270,7 @@ async function main(): Promise<void> {
           `${command.slug}: no live material with that slug`
         )
       }
-      printDetail(loaded.detail, loaded.unpublishedNeighbors)
+      printDetail(loaded.detail, loaded.unpublishedLinks)
       const fingerprint = materialFingerprint(loaded.detail)
       const live = loaded.reviewedHash === fingerprint
       console.log(
@@ -297,7 +301,7 @@ async function main(): Promise<void> {
 }
 
 main()
-  .then(closeConnection)
+  .then(closeConnections)
   .catch(async (error: unknown) => {
     if (error instanceof ReviewUsageError || error instanceof ReviewError) {
       console.error(`review: ${error.message}`)
@@ -305,7 +309,7 @@ main()
       console.error(error)
     }
     process.exitCode = 1
-    await closeConnection()
+    await closeConnections()
   })
 
 /** The atom count from a V2000 molfile's counts line (line 4). */

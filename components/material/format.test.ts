@@ -6,6 +6,7 @@ import {
   SOURCE_TYPE_LABELS,
   SYNONYM_TYPE_LABELS,
   humanize,
+  moleculeInSentence,
   sharedProvenance,
   similarityBand,
   sourceTypeLabel,
@@ -131,5 +132,17 @@ describe('sharedProvenance', () => {
     ['no rows', []],
   ])('keeps the per-row columns for %s', (_label, rows) => {
     expect(sharedProvenance(rows)).toBeNull()
+  })
+})
+
+describe('moleculeInSentence', () => {
+  it.each([
+    ['Coumarin', 'coumarin'],
+    ['p-Methoxybenzaldehyde', 'p-methoxybenzaldehyde'],
+    ['2-Methyl-2-pentenal', '2-methyl-2-pentenal'],
+    ['alpha-Bisabolol', 'alpha-bisabolol'],
+    ['Cresol (unspecified)', 'cresol (unspecified)'],
+  ])('%s reads as %s', (name, inSentence) => {
+    expect(moleculeInSentence(name)).toBe(inSentence)
   })
 })

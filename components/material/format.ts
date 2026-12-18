@@ -133,3 +133,17 @@ export function limitPhrase(limit: UsageLimit): string {
  * logic and passed on here for the panels that already import it.
  */
 export { FINE_FRAGRANCE_CATEGORY } from '@/lib/ifra/product'
+
+/**
+ * A molecule's name as it reads inside a sentence: "Coumarin" → "coumarin",
+ * "p-Methoxybenzaldehyde" → "p-methoxybenzaldehyde". The capital is the first
+ * one that starts a word, after any locant or prefix.
+ */
+export function moleculeInSentence(name: string): string {
+  return name.replace(/[A-Z](?=[a-z])/, (letter) => letter.toLowerCase())
+}
+
+/** "coumarin", "coumarin and dihydrocoumarin", "a, b, and c". */
+export function listInSentence(items: string[]): string {
+  return new Intl.ListFormat('en-US').format(items)
+}

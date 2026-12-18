@@ -7,6 +7,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  ne,
   sql,
 } from 'drizzle-orm'
 
@@ -19,10 +20,12 @@ import {
   materialCitedOdors,
   materialComputedProperties,
   materialConformers,
+  materialConstituents,
   materialDescriptions,
   materialFamilies,
   materialHazards,
   materialIfraAbsences,
+  materialOriginSteps,
   materialSimilarity,
   materialStructureDrawings,
   materialSynonyms,
@@ -42,10 +45,12 @@ import type {
   ChemicalClassRef,
   Citation,
   CitedOdor,
+  Constituent,
   FamilyRef,
   IfraAbsence,
   MaterialDetail,
   MaterialSummary,
+  OriginStep,
   StructureConformer,
   StructureDrawing,
 } from '@/lib/types'
@@ -179,7 +184,7 @@ async function withRefs(
 
   const ids = rows.map((row) => row.id)
 
-  const [familyRows, classRows, drawingRows] = await Promise.all([
+  const [familyRows, classRows, originRows, drawingRows] = await Promise.all([
     db
       .select({
         materialId: materialFamilies.materialId,
@@ -205,6 +210,18 @@ async function withRefs(
       )
       .where(inArray(materialChemicalClasses.materialId, ids))
       .orderBy(asc(chemicalClasses.sortOrder), asc(chemicalClasses.slug)),
+    // What a mixture's card shows where a molecule's shows its structure. The
+    // enum sorts as declared, which is the order of the steps.
+    db
+      .select({
+        materialId: materialOriginSteps.materialId,
+        kind: materialOriginSteps.kind,
+        value: materialOriginSteps.value,
+        sourceId: materialOriginSteps.sourceId,
+      })
+      .from(materialOriginSteps)
+      .where(inArray(materialOriginSteps.materialId, ids))
+      .orderBy(asc(materialOriginSteps.kind)),
     // The cards' structure thumbnails, in the same batch so they cost no
     // extra round trip. `rows` already passed the review gate, and the
     // stored `content_hash` covers the drawing (through the fingerprint), so
@@ -228,6 +245,11 @@ async function withRefs(
     classRows,
     (row): ChemicalClassRef => ({ slug: row.slug, name: row.name })
   )
+  const originByMaterial = bucketByMaterial(originRows, (row): OriginStep => ({
+    kind: row.kind,
+    value: row.value,
+    sourceId: row.sourceId,
+  }))
 
   const summaries = rows.map((row) => ({
     id: row.id,
@@ -239,6 +261,7 @@ async function withRefs(
     // Empty for a NULL-SMILES material by construction: a mixture has no
     // single structure, so the seed derives no membership rows for it.
     chemicalClasses: classesByMaterial.get(row.id) ?? [],
+    origin: originByMaterial.get(row.id) ?? [],
   }))
 
   return {
@@ -475,7 +498,7 @@ export async function getRandomDrawnMaterialSlug(): Promise<string | null> {
 /**
  * One material exactly as its page would render it, IGNORING the review gate
  * (soft-deleted rows are still excluded). `similar` lists every live
- * neighbor; `unpublishedNeighbors` names the ones readers cannot see.
+ * neighbor; `unpublishedLinks` names the ones readers cannot see.
  *
  * OPERATOR USE ONLY: the review tooling fingerprints and prints this, and
  * `getMaterialBySlug` verifies it. App code must call `getMaterialBySlug`,
@@ -523,6 +546,8 @@ export async function loadMaterialForReview(
 
   const [
     familyRows,
+    originRows,
+    constituentRows,
     classRows,
     synonymRows,
     usageLimitRows,
@@ -542,6 +567,43 @@ export async function loadMaterialForReview(
       .innerJoin(families, eq(materialFamilies.familyId, families.id))
       .where(eq(materialFamilies.materialId, material.id))
       .orderBy(asc(families.name)),
+    db
+      .select({
+        kind: materialOriginSteps.kind,
+        value: materialOriginSteps.value,
+        sourceId: materialOriginSteps.sourceId,
+      })
+      .from(materialOriginSteps)
+      .where(eq(materialOriginSteps.materialId, material.id))
+      .orderBy(asc(materialOriginSteps.kind)),
+    // Each with its own page, if the corpus has one: matched by CAS, which is
+    // unique among live materials that are not naturals (migration 0011), so
+    // the join never doubles a row. Published or not, as for `similar` below.
+    db
+      .select({
+        name: materialConstituents.name,
+        casNumber: materialConstituents.casNumber,
+        sharePct: materialConstituents.sharePct,
+        sourceId: materialConstituents.sourceId,
+        reportedMaxPct: materialConstituents.reportedMaxPct,
+        reportedMaxSourceId: materialConstituents.reportedMaxSourceId,
+        structureSourceId: materialConstituents.structureSourceId,
+        svg: materialConstituents.svg,
+        rdkitVersion: materialConstituents.rdkitVersion,
+        slug: materials.slug,
+        published: sql<boolean>`${materialIsPublished()}`,
+      })
+      .from(materialConstituents)
+      .leftJoin(
+        materials,
+        and(
+          eq(materials.casNumber, materialConstituents.casNumber),
+          ne(materials.materialType, 'natural'),
+          isNull(materials.deletedAt)
+        )
+      )
+      .where(eq(materialConstituents.materialId, material.id))
+      .orderBy(asc(materialConstituents.position)),
     // Structural classes — the same shape the summary lists carry, in the
     // same curated order. Membership is computed, so nothing here is cited
     // and nothing here joins the citation walk below.
@@ -755,8 +817,9 @@ export async function loadMaterialForReview(
    *
    * Walk order = declaration order of the sourceId-bearing fields, which is
    * also the page's visual order:
-   * identity → synonyms → usageLimits → ifraAbsences → hazards → olfactive
-   * → citedOdors → usageGuidance → landmarkUses.
+   * identity → origin → constituents → synonyms → usageLimits →
+   * ifraAbsences → hazards → olfactive → citedOdors → usageGuidance →
+   * landmarkUses.
    */
   const orderedSourceIds: string[] = []
   const seen = new Set<string>()
@@ -767,6 +830,12 @@ export async function loadMaterialForReview(
     }
   }
   reference(identitySourceId)
+  for (const row of originRows) reference(row.sourceId)
+  for (const row of constituentRows) {
+    reference(row.sourceId)
+    reference(row.structureSourceId)
+    reference(row.reportedMaxSourceId)
+  }
   for (const row of synonyms) reference(row.sourceId)
   for (const row of usageLimitRows) reference(row.sourceId)
   for (const row of ifraAbsenceRows) reference(row.sourceId)
@@ -813,11 +882,31 @@ export async function loadMaterialForReview(
       slug: row.slug,
       name: row.name,
     })),
+    origin: originRows,
     iupacName: material.iupacName,
     smiles: material.smiles,
     molecularFormula: material.molecularFormula,
     molecularWeight: toNumber(material.molecularWeight),
     identitySourceId,
+    constituents: constituentRows.map((row): Constituent => ({
+      name: row.name,
+      casNumber: row.casNumber,
+      sharePct: toNumber(row.sharePct),
+      sourceId: row.sourceId,
+      reportedMax:
+        row.reportedMaxPct !== null && row.reportedMaxSourceId !== null
+          ? {
+              pct: toNumber(row.reportedMaxPct),
+              sourceId: row.reportedMaxSourceId,
+            }
+          : null,
+      structure:
+        row.svg !== null && row.rdkitVersion !== null
+          ? { svg: row.svg, rdkitVersion: row.rdkitVersion }
+          : null,
+      structureSourceId: row.structureSourceId,
+      slug: row.slug,
+    })),
     synonyms,
     usageLimits: usageLimitRows.map((row) => ({
       categoryId: row.categoryId,
@@ -897,8 +986,10 @@ export async function loadMaterialForReview(
 
   return {
     detail,
-    unpublishedNeighbors: new Set(
-      similarRows.filter((row) => !row.published).map((row) => row.slug)
+    unpublishedLinks: new Set(
+      [...similarRows, ...constituentRows].flatMap((row) =>
+        row.slug !== null && !row.published ? [row.slug] : []
+      )
     ),
     contentHash: material.contentHash,
     reviewedHash: material.reviewedHash,
@@ -910,8 +1001,8 @@ export async function loadMaterialForReview(
 export interface MaterialForReview {
   /** Exactly what the page renders, before unpublished neighbors are dropped. */
   detail: MaterialDetail
-  /** Slugs in `detail.similar` that readers cannot see. */
-  unpublishedNeighbors: Set<string>
+  /** Slugs in `detail.similar` and `detail.constituents` readers cannot see. */
+  unpublishedLinks: Set<string>
   contentHash: string | null
   reviewedHash: string | null
   reviewedAt: Date | null
@@ -940,7 +1031,14 @@ export async function getMaterialBySlug(
   return {
     ...loaded.detail,
     similar: loaded.detail.similar.filter(
-      (neighbor) => !loaded.unpublishedNeighbors.has(neighbor.slug)
+      (neighbor) => !loaded.unpublishedLinks.has(neighbor.slug)
+    ),
+    // The constituent stays: it is this material's own cited fact. Only the
+    // link to a page readers cannot open goes.
+    constituents: loaded.detail.constituents.map((constituent) =>
+      constituent.slug !== null && loaded.unpublishedLinks.has(constituent.slug)
+        ? { ...constituent, slug: null }
+        : constituent
     ),
   }
 }

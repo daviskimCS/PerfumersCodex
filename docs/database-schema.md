@@ -223,6 +223,40 @@ What published sources say a material smells like, in their own words (migration
 
 Constraints: `UNIQUE (material_id, position)`, which also serves the per-page read, and `UNIQUE (material_id, source_id, quote)`. That every descriptor is printed in its quote, as a whole term and in order, is checked by `lib/validation/material-data.ts` before the seed writes; that the quote is on the cited page is checked by the data repo's `tools/check-citations.py`. The page combines the terms with `lib/cited-odors.ts`, merging only spellings that differ in case or spacing.
 
+### `material_origin_steps`
+
+Where a material with no single structure comes from (migration `0016`, the maker's decision of 2026-12-16). Shown where a molecule shows its drawing, on the page and on list cards.
+
+| Column      | Type                         | Notes                                                                                 |
+| ----------- | ---------------------------- | ------------------------------------------------------------------------------------- |
+| material_id | uuid FK → materials NOT NULL | PK with `kind`                                                                        |
+| kind        | enum NOT NULL                | plant / part / product / carrier; the enum's order is the order the page draws        |
+| value       | text NOT NULL                | e.g. "Dipteryx odorata", "Bean", "Absolute"; CHECK 1–40 characters, so it fits a card |
+| source_id   | uuid FK → sources NOT NULL   | Each step its own: the plant and the dilution are often in different documents        |
+
+Checked by `lib/validation/material-data.ts` before the seed writes: only on a material with a NULL SMILES, and never without a plant and a product.
+
+### `material_constituents`
+
+The molecules IFRA restricts in a mixture, at the share IFRA's annex on contributions from other sources assumes (migration `0016`). Never a full composition and never a measurement; the page says both.
+
+| Column                 | Type                         | Notes                                                                                       |
+| ---------------------- | ---------------------------- | ------------------------------------------------------------------------------------------- |
+| id                     | uuid PK                      |                                                                                             |
+| material_id            | uuid FK → materials NOT NULL |                                                                                             |
+| position               | smallint NOT NULL            | The data file's order; CHECK ≥ 0                                                            |
+| name                   | text NOT NULL                | As the annex prints it                                                                      |
+| cas_number             | text NOT NULL                | Also how the page finds the molecule's own page, when it is read; no FK, nothing stored     |
+| share_pct              | numeric NOT NULL             | CHECK above 0, up to 100                                                                    |
+| source_id              | uuid FK → sources NOT NULL   | The annex                                                                                   |
+| reported_max_pct       | numeric NULLABLE             | A higher figure another source prints; CHECK above `share_pct`, and present with its source |
+| reported_max_source_id | uuid FK → sources NULLABLE   |                                                                                             |
+| smiles                 | text NULLABLE                | NULL when the name covers several molecules, e.g. "Cresol (unspecified)"                    |
+| structure_source_id    | uuid FK → sources NULLABLE   | CHECK present exactly when `smiles` is                                                      |
+| svg / rdkit_version    | text NULLABLE                | Drawn by the seed from `smiles`, like `material_structure_drawings`                         |
+
+Constraints: `UNIQUE (material_id, position)` and `UNIQUE (material_id, cas_number)`. Both tables are left out of the review fingerprint when a material has no rows, and the link to a constituent's own page always is.
+
 ### `material_usage_guidance`
 
 Practical usage guidance — backs the Usage section beyond IFRA limits. A recommended maximum that is not an IFRA limit goes in `threshold_note`, never in `typical_pct_max` (data repo DATA-DECISIONS D15a).

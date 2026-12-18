@@ -58,7 +58,9 @@
  *   be idempotent. The delete and the reinsert share one transaction, so a
  *   material is never briefly missing its synonyms. `material_cited_odors`
  *   (what sources say it smells like, quoted) rides along, its `position`
- *   taken from the file's order.
+ *   taken from the file's order. So do `material_origin_steps` and
+ *   `material_constituents`; a constituent's drawing is computed here, like a
+ *   material's, and its link to a page of its own is not stored at all.
  *
  * - **`material_descriptions` is the one exception to that.** Editorial
  *   content is soft-deleted, never hard-deleted (AGENTS.md), and the schema's
@@ -126,11 +128,13 @@ import {
   materialChemicalClasses,
   materialCitedOdors,
   materialComputedProperties,
+  materialConstituents,
   materialConformers,
   materialDescriptions,
   materialFamilies,
   materialHazards,
   materialIfraAbsences,
+  materialOriginSteps,
   materialSimilarity,
   materialStructureDrawings,
   materialSynonyms,
@@ -141,7 +145,7 @@ import {
   sources,
   usageCategories,
 } from '@/db/schema'
-import { db } from '@/lib/db'
+import { closeConnections, db } from '@/lib/db'
 import {
   assertReviewGateMigrated,
   refreshFingerprints,
@@ -303,7 +307,7 @@ function readInput(directory: string): MaterialDataInput {
 
 /**
  * A pre-validation peek at the raw JSON: does any material file carry a
- * SMILES at all?
+ * SMILES at all, its own or one of its constituents'?
  *
  * It decides one thing only — whether this run pays for RDKit. Deliberately
  * lenient: a `smiles` that is present but malformed is caught by
@@ -315,11 +319,14 @@ function readInput(directory: string): MaterialDataInput {
  */
 function inputHasSmiles(input: MaterialDataInput): boolean {
   return input.materials.some((file) => {
-    const data = file.data
+    const data = file.data as {
+      smiles?: unknown
+      constituents?: unknown
+    } | null
     return (
-      typeof data === 'object' &&
-      data !== null &&
-      typeof (data as { smiles?: unknown }).smiles === 'string'
+      typeof data?.smiles === 'string' ||
+      (Array.isArray(data?.constituents) &&
+        data.constituents.some((row) => typeof row?.smiles === 'string'))
     )
   })
 }
@@ -331,6 +338,15 @@ function inputHasSmiles(input: MaterialDataInput): boolean {
 /** Drizzle maps `numeric` to string (exact, never rounded — db/schema.ts). */
 function numericValue(value: number | null): string | null {
   return value === null ? null : String(value)
+}
+
+/**
+ * A constituent's name in `drawMaterials`' map, and in its error messages: a
+ * molecule drawn for two materials is two drawings. The space keeps it apart
+ * from every material slug.
+ */
+function constituentKey(materialSlug: string, casNumber: string): string {
+  return `${materialSlug} constituent ${casNumber}`
 }
 
 /** Compares a stored `numeric` (string) against an input number. */
@@ -792,6 +808,7 @@ async function writeMaterial(
   familyIdBySlug: Map<string, string>,
   classification: MaterialClassification | null,
   drawings: MaterialDrawings | null,
+  constituentDrawings: MaterialDrawings | null,
   properties: MaterialProperties | null,
   conformers: ReadonlyMap<string, StoredConformer>
 ): Promise<MaterialWriteReport> {
@@ -818,6 +835,12 @@ async function writeMaterial(
       .where(eq(materialIfraAbsences.materialId, id))
     await tx.delete(materialHazards).where(eq(materialHazards.materialId, id))
     await tx.delete(landmarkUses).where(eq(landmarkUses.materialId, id))
+    await tx
+      .delete(materialOriginSteps)
+      .where(eq(materialOriginSteps.materialId, id))
+    await tx
+      .delete(materialConstituents)
+      .where(eq(materialConstituents.materialId, id))
     await tx
       .delete(materialCitedOdors)
       .where(eq(materialCitedOdors.materialId, id))
@@ -924,6 +947,52 @@ async function writeMaterial(
         }))
       )
       childRows += material.landmark_uses.length
+    }
+
+    if (material.origin.length > 0) {
+      await tx.insert(materialOriginSteps).values(
+        material.origin.map((step) => ({
+          materialId: id,
+          kind: step.kind,
+          value: step.value,
+          sourceId: source(step.source_key),
+        }))
+      )
+      childRows += material.origin.length
+    }
+
+    if (material.constituents.length > 0) {
+      await tx.insert(materialConstituents).values(
+        material.constituents.map((row, position) => {
+          const svg = constituentDrawings?.svgByMaterial.get(
+            constituentKey(material.slug, row.cas_number)
+          )
+          return {
+            materialId: id,
+            position,
+            name: row.name,
+            casNumber: row.cas_number,
+            sharePct: String(row.share_pct),
+            sourceId: source(row.source_key),
+            reportedMaxPct: numericValue(row.reported_max_pct),
+            reportedMaxSourceId:
+              row.reported_max_source_key === null
+                ? null
+                : source(row.reported_max_source_key),
+            smiles: row.smiles,
+            structureSourceId:
+              row.structure_source_key === null
+                ? null
+                : source(row.structure_source_key),
+            svg: svg ?? null,
+            rdkitVersion:
+              svg === undefined
+                ? null
+                : (constituentDrawings?.rdkitVersion ?? null),
+          }
+        })
+      )
+      childRows += material.constituents.length
     }
 
     // Quoted, not written: validation has proved every descriptor is printed
@@ -1079,18 +1148,6 @@ async function writeSimilarity(
  * Run
  * ---------------------------------------------------------------------- */
 
-let connectionOpened = false
-
-async function closeConnection(): Promise<void> {
-  if (!connectionOpened) return
-  // `$client` is added by drizzle()'s return type, not by PostgresJsDatabase,
-  // so lib/db's exported type does not carry it. Reached for defensively:
-  // without ending the pool the process hangs after the last query.
-  const client = (db as unknown as { $client?: { end?: () => Promise<void> } })
-    .$client
-  if (client && typeof client.end === 'function') await client.end()
-}
-
 async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2))
   const startedAt = Date.now()
@@ -1144,6 +1201,7 @@ async function main(): Promise<void> {
   // structure RDKit cannot read is one this seed refuses to write at all.
   let classification: MaterialClassification | null = null
   let drawings: MaterialDrawings | null = null
+  let constituentDrawings: MaterialDrawings | null = null
   let properties: MaterialProperties | null = null
   if (rdkit === null) {
     log(
@@ -1176,6 +1234,15 @@ async function main(): Promise<void> {
 
     try {
       drawings = drawMaterials(rdkit, bundle.materials)
+      constituentDrawings = drawMaterials(
+        rdkit,
+        bundle.materials.flatMap((material) =>
+          material.constituents.map((row) => ({
+            slug: constituentKey(material.slug, row.cas_number),
+            smiles: row.smiles,
+          }))
+        )
+      )
     } catch (cause) {
       if (cause instanceof DrawingError) {
         throw new SeedAbort(`${cause.message}; nothing was written.`)
@@ -1183,7 +1250,9 @@ async function main(): Promise<void> {
       throw cause
     }
     log(
-      `drew ${plural(drawings.svgByMaterial.size, 'structure diagram')} with RDKit ${drawings.rdkitVersion}`
+      `drew ${plural(drawings.svgByMaterial.size, 'structure diagram')} and ` +
+        `${plural(constituentDrawings.svgByMaterial.size, 'constituent')} ` +
+        `with RDKit ${drawings.rdkitVersion}`
     )
 
     try {
@@ -1206,7 +1275,6 @@ async function main(): Promise<void> {
     )
   }
 
-  connectionOpened = true
   // Before any write: a database without the review gate's columns would
   // otherwise take the reference-table writes and then fail mid-run.
   await assertReviewGateMigrated()
@@ -1256,6 +1324,7 @@ async function main(): Promise<void> {
       familyIdBySlug,
       classification,
       drawings,
+      constituentDrawings,
       properties,
       conformers
     )
@@ -1323,7 +1392,7 @@ async function main(): Promise<void> {
 }
 
 main()
-  .then(closeConnection)
+  .then(closeConnections)
   .catch(async (error: unknown) => {
     if (error instanceof SeedAbort || error instanceof ReviewError) {
       console.error(`seed: ${error.message}`)
@@ -1331,5 +1400,5 @@ main()
       console.error(error)
     }
     process.exitCode = 1
-    await closeConnection()
+    await closeConnections()
   })

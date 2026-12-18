@@ -24,7 +24,8 @@ drizzle.config.ts     Reads DIRECT_URL (port 5432). Migrations only.
 lib/
   db/                 ALL data access, one file per domain (materials.ts,
                       search.ts, bookmarks.ts, …). index.ts is the pooled
-                      Drizzle client (DATABASE_URL, port 6543, prepare: false).
+                      Drizzle client (DATABASE_URL, port 6543, prepare: false)
+                      and a second one for transactions.
   supabase/           @supabase/ssr factories: client.ts (browser), server.ts,
                       proxy.ts (session refresh), admin.ts (secret key, server only)
   search/             The search pipeline (D2)

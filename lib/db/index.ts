@@ -21,6 +21,13 @@ import { env } from '@/lib/env'
 // against the live pooler. `max_pipeline` works but is missing from the
 // package's types, hence the variable rather than an inline literal.
 //
+// Transactions (the data loader's) run on a client of their own. With
+// `max_pipeline` at 0, postgres.js never claims the connection its `begin`
+// went to and refuses every transaction with UNSAFE_TRANSACTION; 1 is the
+// least that works. Nothing is sent ahead there either: a transaction keeps
+// its connection to itself until it ends, and the loader waits for each
+// statement's answer.
+//
 // Connected LAZILY, on first query rather than at import. `next build`
 // imports every route module to read its segment config (`export const
 // dynamic`), so a module-scope `postgres(env.DATABASE_URL)` would demand a
@@ -28,22 +35,46 @@ import { env } from '@/lib/env'
 // absent, which is every CI runner and any preview deploy without them
 // configured. Route modules must stay importable without credentials;
 // only actually querying needs them.
-const POOL_OPTIONS = { prepare: false, max_pipeline: 0 }
+const QUERY_OPTIONS = { prepare: false, max_pipeline: 0 }
+const TRANSACTION_OPTIONS = { prepare: false, max_pipeline: 1 }
 
 type Db = PostgresJsDatabase<typeof schema>
 
-let instance: Db | undefined
+const opened: postgres.Sql[] = []
 
-function connect(): Db {
-  if (!instance) {
-    instance = drizzle(postgres(env.DATABASE_URL, POOL_OPTIONS), { schema })
+function connectLazily(options: typeof QUERY_OPTIONS): () => Db {
+  let instance: Db | undefined
+  return () => {
+    if (!instance) {
+      const client = postgres(env.DATABASE_URL, options)
+      opened.push(client)
+      instance = drizzle(client, { schema })
+    }
+    return instance
   }
-  return instance
 }
+
+const forQueries = connectLazily(QUERY_OPTIONS)
+const forTransactions = connectLazily(TRANSACTION_OPTIONS)
 
 // A Proxy so callers keep writing `db.select(...)` — the connection is opened
 // on the first property access, not when this module is imported.
 export const db = new Proxy({} as Db, {
-  get: (_target, property, receiver) =>
-    Reflect.get(connect(), property, receiver),
+  get: (_target, property, receiver) => {
+    if (property === 'transaction') {
+      // Bound, because Drizzle reads `this.session`, which through this Proxy
+      // is the other client's.
+      const own = forTransactions()
+      return own.transaction.bind(own)
+    }
+    return Reflect.get(forQueries(), property, receiver)
+  },
 })
+
+/**
+ * Ends every connection this process opened. For the scripts: one left open
+ * keeps the process running after its last query.
+ */
+export async function closeConnections(): Promise<void> {
+  await Promise.all(opened.map((client) => client.end()))
+}
