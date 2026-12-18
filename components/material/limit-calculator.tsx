@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useState } from 'react'
+import Link from 'next/link'
 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -89,6 +90,7 @@ function LimitAnswer({
   const text = typed ?? storedLoad
   const fieldId = useId()
   const errorId = useId()
+  const hintId = useId()
 
   const load = parseLoad(text)
   const invalid = text.trim() !== '' && load === null
@@ -143,6 +145,22 @@ function LimitAnswer({
             <Label htmlFor={fieldId} className="leading-5">
               Fragrance concentrate in the finished product (%)
             </Label>
+            {/* Soap and candle makers call it the fragrance load. The worked
+                example sits in /about's IFRA section, which has no anchor of
+                its own. */}
+            <p
+              id={hintId}
+              className="max-w-measure text-sm text-muted-foreground"
+            >
+              How much of the product is your fragrance blend, also called the
+              fragrance load.{' '}
+              <Link
+                href="/about#ifra"
+                className="text-brand underline underline-offset-4 hover:no-underline"
+              >
+                See a worked example
+              </Link>
+            </p>
             <Input
               id={fieldId}
               type="text"
@@ -155,7 +173,7 @@ function LimitAnswer({
                 rememberLoad(limit.categoryId, event.target.value)
               }}
               aria-invalid={invalid || undefined}
-              aria-describedby={invalid ? errorId : undefined}
+              aria-describedby={invalid ? `${hintId} ${errorId}` : hintId}
               className="w-28"
             />
           </div>
