@@ -1,6 +1,7 @@
 import { BookOpen } from 'lucide-react'
 
 import { EmptyState } from '@/components/empty-state'
+import { LEGAL_CONTACT_EMAIL } from '@/components/legal/legal-page'
 import type { MaterialColumn } from '@/lib/compare/columns'
 import type { Citation } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -17,7 +18,17 @@ import { PanelSection } from './section'
  * order — so entry N is the entry superscript N means, by construction rather
  * than by agreement.
  */
-export function SourcesPanel({ sources }: { sources: Citation[] }) {
+export function SourcesPanel({
+  sources,
+  materialName,
+}: {
+  sources: Citation[]
+  /**
+   * On a material page, the material's name: the section then ends with a
+   * link to report an error, the subject naming the page.
+   */
+  materialName?: string
+}) {
   return (
     <PanelSection title="Sources" icon={BookOpen}>
       {sources.length === 0 ? (
@@ -34,6 +45,18 @@ export function SourcesPanel({ sources }: { sources: Citation[] }) {
             <SourceEntry key={source.id} source={source} number={index + 1} />
           ))}
         </ol>
+      )}
+      {materialName === undefined ? null : (
+        <p className="mt-8 text-sm">
+          <a
+            href={`mailto:${LEGAL_CONTACT_EMAIL}?subject=${encodeURIComponent(
+              `Error on ${materialName}`
+            )}`}
+            className="text-brand underline underline-offset-4 hover:no-underline"
+          >
+            Report an error on this page
+          </a>
+        </p>
       )}
     </PanelSection>
   )

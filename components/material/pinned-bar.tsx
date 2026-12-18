@@ -69,7 +69,7 @@ export function PinnedBar({
       <div
         style={style}
         className={cn(
-          'swatch material-field h-11 border-b border-foreground/25 transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none',
+          'swatch material-field h-9 border-b border-foreground/25 transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none sm:h-11',
           shown ? 'visible translate-y-0' : 'invisible -translate-y-full'
         )}
       >

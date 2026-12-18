@@ -32,6 +32,7 @@ export function MaterialCard({
   material,
   structureSvg,
   detail,
+  showType = true,
 }: {
   material: MaterialSummary
   /**
@@ -46,6 +47,12 @@ export function MaterialCard({
    * Text only, because the card is one link and cannot hold another.
    */
   detail?: ReactNode
+  /**
+   * Whether to print the type line ("Synthetic", "Natural"). A list whose
+   * materials are all of one type passes `typesDiffer(list)`, which is false
+   * there: the same word on every card says nothing about any of them.
+   */
+  showType?: boolean
 }) {
   const withThumbnail = structureSvg !== undefined
   return (
@@ -63,11 +70,13 @@ export function MaterialCard({
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Same label treatment as the detail page's hero, so a material reads
           the same in a list as it does on its own page. */}
-        <p className="font-mono text-2xs tracking-widest text-muted-foreground uppercase">
-          {humanize(material.materialType)}
-        </p>
+        {showType ? (
+          <p className="mb-2 font-mono text-2xs tracking-widest text-muted-foreground uppercase">
+            {humanize(material.materialType)}
+          </p>
+        ) : null}
 
-        <h3 className="mt-2 text-base leading-snug font-medium underline-offset-4 group-hover:underline">
+        <h3 className="text-base leading-snug font-medium underline-offset-4 group-hover:underline">
           {material.canonicalName}
         </h3>
 
@@ -101,6 +110,16 @@ export function MaterialCard({
       </div>
     </Link>
   )
+}
+
+/**
+ * Whether a list holds more than one type of material, and so whether its
+ * cards print their type (`showType`).
+ */
+export function typesDiffer(
+  list: readonly Pick<MaterialSummary, 'materialType'>[]
+): boolean {
+  return new Set(list.map(({ materialType }) => materialType)).size > 1
 }
 
 /**

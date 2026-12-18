@@ -12,8 +12,8 @@ import type { PageSection } from '@/components/on-this-page'
  * search, prints whole, and lets a citation superscript be a plain link to
  * its entry under Sources, like a footnote.
  *
- * The order: the maker's olfactive description first (the part only he can
- * write), then safety (what someone at the bench checks), then usage, and the
+ * The order: olfactive first (the maker's description, the part only he can
+ * write, or what sources say until he has: `OlfactiveSection`), then safety (what someone at the bench checks), then usage, and the
  * reference list last.
  *
  * Server component. The list and the layout around it are the shared

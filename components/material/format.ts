@@ -48,6 +48,16 @@ export function sourceTypeLabel(type: SourceType): string {
   return SOURCE_TYPE_LABELS[type]
 }
 
+/**
+ * A computed logP as it reads on the page: two decimals. RDKit's Crippen
+ * estimate is good to about half a unit, so "4.5183" claimed precision the
+ * method does not have. Rounding never prints "-0.00".
+ */
+export function formatLogP(logp: number): string {
+  const text = logp.toFixed(2)
+  return text === '-0.00' ? '0.00' : text
+}
+
 /** ISO timestamp → the date part. Verification dates are day-resolution facts. */
 export function datePart(iso: string): string {
   return iso.slice(0, 10)
