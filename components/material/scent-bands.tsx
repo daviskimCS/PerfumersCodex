@@ -1,5 +1,6 @@
 import Link from 'next/link'
 
+import { About } from '@/components/fold'
 import { wordHref } from '@/lib/browse'
 import { combineCitedOdors } from '@/lib/cited-odors'
 import type { Citation, CitedOdor } from '@/lib/types'
@@ -90,17 +91,25 @@ export function ScentBands({
         </ul>
       </ScentBandsFold>
 
-      <p className="mx-auto w-full max-w-page px-gutter pt-3 text-xs text-muted-foreground md:px-gutter-lg">
-        What published sources say it smells like, in their words, not this
-        site&apos;s.{' '}
-        <span className="md:hidden">
-          Taller bands: more sources use the word.
-        </span>
-        <span className="max-md:hidden">
-          Wider bands: more sources use the word.
-        </span>{' '}
-        Choose a word to see every material whose sources use it.
-      </p>
+      {/* Whose words these are stays in view; how to read the bands folds
+          (components/fold.tsx). */}
+      <div className="mx-auto flex w-full max-w-page flex-wrap items-baseline gap-x-4 px-gutter pt-3 md:px-gutter-lg">
+        <p className="text-xs text-muted-foreground">
+          What published sources say it smells like, in their words, not this
+          site&apos;s.
+        </p>
+        <About label="How to read the bands">
+          <p>
+            <span className="md:hidden">
+              Taller bands: more sources use the word.
+            </span>
+            <span className="max-md:hidden">
+              Wider bands: more sources use the word.
+            </span>{' '}
+            Choose a word to see every material whose sources use it.
+          </p>
+        </About>
+      </div>
     </div>
   )
 }

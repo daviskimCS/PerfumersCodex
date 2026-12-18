@@ -187,7 +187,12 @@ export function SafetyPanel({
         title="IFRA usage limits"
         icon={ShieldCheck}
         info={
-          usageLimits.length > 0 ? (
+          usageLimits.length === 0 && ifraAbsences.length === 0 ? (
+            <p>
+              Category limits are hand-entered from the published standard and
+              stamped with the amendment they were verified against.
+            </p>
+          ) : usageLimits.length > 0 ? (
             // Without this, a Standard issued under an older amendment (Iso E
             // Super's 49th) reads as stale beside materials checked against
             // the latest index.
@@ -210,12 +215,14 @@ export function SafetyPanel({
       >
         {usageLimits.length === 0 && ifraAbsences.length === 0 ? (
           // Neither a limit nor a verified absence: nobody has looked yet.
+          // How limits are entered sits behind the heading's info button;
+          // what the empty state means stays in view.
           <EmptyState
             compact
             icon={ShieldAlert}
             headingLevel={3}
             title="No IFRA limits recorded yet"
-            description="Category limits are hand-entered from the published standard and stamped with the amendment they were verified against. None have been entered for this material."
+            description="None have been entered for this material."
           />
         ) : usageLimits.length === 0 ? (
           // Looked, and found no Standard: a cited fact, not an empty state.
@@ -400,7 +407,12 @@ export function SafetyPanel({
               differently; this list is not every code any of them has used.
               Each code links to the source that states it.
             </p>
-          ) : undefined
+          ) : (
+            <p>
+              Hazard codes are recorded only when a cited safety data sheet or
+              majority classification states them.
+            </p>
+          )
         }
       >
         {hazards.length === 0 ? (
@@ -409,7 +421,7 @@ export function SafetyPanel({
             icon={TriangleAlert}
             headingLevel={3}
             title="No GHS hazard codes recorded"
-            description="Hazard codes are recorded only when a cited safety data sheet or majority classification states them. Check a current supplier SDS before use."
+            description="Check a current supplier SDS before use."
           />
         ) : (
           <ul className="divide-y divide-border/60">

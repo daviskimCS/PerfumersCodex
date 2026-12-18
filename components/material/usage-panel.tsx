@@ -72,28 +72,51 @@ export function UsagePanel({
 }) {
   return (
     <div>
-      <PanelSection title="Usage guidance" icon={Pipette}>
+      {/* With nothing recorded, what a section holds sits behind its info
+          button and the empty state says only that it is empty
+          (components/fold.tsx). */}
+      <PanelSection
+        title="Usage guidance"
+        icon={Pipette}
+        info={
+          usageGuidance === null ? (
+            <p>
+              Typical dosage, detection threshold, and dilution notes are
+              entered per material.
+            </p>
+          ) : undefined
+        }
+      >
         {usageGuidance === null ? (
           <EmptyState
             compact
             icon={Droplet}
             headingLevel={3}
             title="No usage guidance recorded yet"
-            description="Typical dosage, detection threshold, and dilution notes are entered per material. None have been entered for this one."
+            description="None have been entered for this material."
           />
         ) : (
           <GuidanceFields guidance={usageGuidance} sources={sources} />
         )}
       </PanelSection>
 
-      <PanelSection title="Landmark uses" icon={Library}>
+      <PanelSection
+        title="Landmark uses"
+        icon={Library}
+        info={
+          <p>
+            Documented uses come from interviews, books, and perfumer
+            disclosures, and each one is cited.
+          </p>
+        }
+      >
         {landmarkUses.length === 0 ? (
           <EmptyState
             compact
             icon={Library}
             headingLevel={3}
             title="No landmark uses recorded yet"
-            description="Documented uses come from interviews, books, and perfumer disclosures, and each one is cited. None have been recorded for this material."
+            description="None have been recorded for this material."
           />
         ) : (
           <ul className="divide-y divide-border/60">
