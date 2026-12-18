@@ -34,10 +34,14 @@ export const SECTIONS: readonly (Crumb & { short?: string })[] = [
 
 const HOME: Crumb = { label: 'Home', href: '/' }
 const MATERIALS: Crumb = SECTIONS[0]
+const ABOUT: Crumb = SECTIONS[5]
 
 /** Every page with a fixed name. */
 const PAGE_LABELS: ReadonlyMap<string, string> = new Map([
   ...[HOME, ...SECTIONS].map(({ href, label }) => [href, label] as const),
+  ['/about/reading', 'Reading a page'],
+  ['/about/safety', 'Safety and standards'],
+  ['/about/sources', 'Sources'],
   ['/search', 'Search'],
   ['/compare', 'Compare'],
   ['/saved', 'Saved'],
@@ -80,8 +84,14 @@ export function trailFor(
   named?: PageName
 ): { parents: Crumb[]; current: string | null } {
   const isEntry = /^\/(materials|families)\/./.test(pathname)
+  const isAboutPage = pathname.startsWith(`${ABOUT.href}/`)
   return {
-    parents: [HOME, ...(isEntry ? [MATERIALS] : []), ...(named?.parents ?? [])],
+    parents: [
+      HOME,
+      ...(isEntry ? [MATERIALS] : []),
+      ...(isAboutPage ? [ABOUT] : []),
+      ...(named?.parents ?? []),
+    ],
     current: named?.name ?? PAGE_LABELS.get(pathname) ?? null,
   }
 }

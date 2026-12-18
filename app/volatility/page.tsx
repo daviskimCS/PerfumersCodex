@@ -83,7 +83,7 @@ export default async function VolatilityPage({
           leans toward top notes and the right toward base notes. Height is
           logP, how strongly a molecule prefers oil to water: each step of 1 up
           is ten times more oil-loving.{' '}
-          <Link href="/about#logp" className={LINK_CLASSNAME}>
+          <Link href="/about/reading#logp" className={LINK_CLASSNAME}>
             What logP means
           </Link>
         </p>
