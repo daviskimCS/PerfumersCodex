@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { hitRadii, niceTicks, placeLabels, scale } from '@/lib/volatility/chart'
+import {
+  formatLogp,
+  hitRadii,
+  niceTicks,
+  placeLabels,
+  scale,
+} from '@/lib/volatility/chart'
 
 describe('niceTicks', () => {
   it('frames the data in whole steps of 1, 2 or 5 × 10^k', () => {
@@ -140,6 +146,49 @@ describe('placeLabels', () => {
   })
 })
 
+describe('placeLabels with a clearance', () => {
+  // The odor map on a phone: Iso E Super's dot by the frame's left edge with
+  // Ambroxan's 54px to its right (review of 17 Dec 2026).
+  const frame = { x0: 4, y0: 4, x1: 336, y1: 436 }
+  const points = [
+    { x: 34, y: 200, r: 6.5, text: 'Iso E Super' },
+    { x: 88, y: 200, r: 6.5, text: 'Ambroxan' },
+  ]
+  const charWidth = 11 * 0.6
+
+  it('without one, leaves a name trailing under the neighbour', () => {
+    const [iso] = placeLabels(points, 11, frame)
+    expect(iso).toMatchObject({ anchor: 'start', visible: true })
+    expect(iso!.x + 'Iso E Super'.length * charWidth).toBeGreaterThan(88)
+  })
+
+  it('slides the name in from the edge, short of the neighbour’s dot', () => {
+    const [iso, ambroxan] = placeLabels(points, 11, frame, [], {
+      clearance: 8,
+      shiftIntoBounds: true,
+    })
+    expect(iso).toMatchObject({ x: 4, anchor: 'start', visible: true })
+    const end = iso!.x + 'Iso E Super'.length * charWidth
+    expect(end).toBeGreaterThan(34)
+    expect(end).toBeLessThan(88 - 6.5)
+    expect(ambroxan).toMatchObject({ visible: true })
+  })
+
+  it('does not cost a crowded row any of its labels', () => {
+    const crowded = Array.from({ length: 6 }, (_, index) => ({
+      x: 40 + index * 30,
+      y: 40,
+      r: 6.5,
+      text: `Material ${index}`,
+    }))
+    const plain = placeLabels(crowded, 11, frame)
+    const cleared = placeLabels(crowded, 11, frame, [], { clearance: 8 })
+    expect(cleared.filter((label) => label.visible).length).toBe(
+      plain.filter((label) => label.visible).length
+    )
+  })
+})
+
 describe('hitRadii', () => {
   it('uses the full radius for a point with room around it', () => {
     expect(
@@ -161,5 +210,14 @@ describe('hitRadii', () => {
     ]
     const radii = hitRadii(points, 14)
     expect(radii).toEqual([5, 5, 10])
+  })
+})
+
+describe('formatLogp', () => {
+  it('prints two decimals, keeping trailing zeros so the column aligns', () => {
+    expect(formatLogp(4.5183)).toBe('4.52')
+    expect(formatLogp(3.1)).toBe('3.10')
+    expect(formatLogp(-1.256)).toBe('-1.26')
+    expect(formatLogp(-0.004)).toBe('0.00')
   })
 })

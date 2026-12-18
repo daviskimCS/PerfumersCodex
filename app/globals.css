@@ -1126,11 +1126,13 @@
 
      Driven by the section's own position in the viewport (a view() scroll
      timeline), not by a timer or script. That is what makes it safe on a
-     page people jump around in. A section is fully in place once 60% of its
-     entry is done (for a section taller than the screen, once its top has
-     risen 60% of the screen's height), so whatever an "On this page" link, a
-     citation or a deep link lands on is already fully visible, and anything
-     wholly on screen always is. The cost of being position-driven:
+     page people jump around in. A section is fully in place once its top
+     has risen 7.5rem (120px) above the bottom of the screen, whatever its
+     height: a range in percent of the entry left text that was plainly in
+     view half faded, reading as disabled (review of 17 Dec 2026). So
+     whatever an "On this page" link, a citation or a deep link lands on is
+     already fully visible, and so is anything more than a few lines above
+     the bottom edge. The cost of being position-driven:
      scrolling back up, a section leaving through the bottom edge fades out
      the same way it came in.
 
@@ -1155,7 +1157,7 @@
       .reveal {
         animation: reveal-rise linear both;
         animation-timeline: view();
-        animation-range: entry 0% entry 60%;
+        animation-range: entry 0% entry 7.5rem;
       }
     }
   }
