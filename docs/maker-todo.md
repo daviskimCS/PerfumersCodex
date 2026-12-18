@@ -16,14 +16,21 @@ checklist; this file holds what the code depends on.
   pages are public: `npm run db:review list`. A seed that changes what one
   shows hides it until you run `show` and `publish` for it again. IFRA's 52nd
   Amendment forces a round for all of them in mid-January 2027.
-- **Apply migration 0017, then publish five pages again.** A page now leads
-  with the family its data file lists first, not the alphabetically first
-  (`material_families.position`). Back up, then run `npm run db:migrate`
-  before the code that reads the column merges. Nothing changes until the
-  next seed; that seed turns Javanol, Ebanol and Sandalore to Woody,
-  Sandalwood, Damascenone to Fruity, Floral and Black tea extract to Tea,
-  Leather & Tobacco, each on its first family's color, and hides all five
-  until you run `show` and `publish` for them.
+- **Publish five pages again after the next seed.** A page now leads with
+  the family its data file lists first, not the alphabetically first
+  (`material_families.position`, migration 0017, live since 2026-12-18).
+  Nothing changes until the next seed; that seed turns Javanol, Ebanol and
+  Sandalore to Woody, Sandalwood, Damascenone to Fruity, Floral and Black tea
+  extract to Tea, Leather & Tobacco, each on its first family's color, and
+  hides all five until you run `show` and `publish` for them.
+- **Apply a migration before you merge its pull request.** Back up, run
+  `npm run db:migrate`, then mark the pull request ready and merge. Until the
+  migration is live, the pull request's Vercel deployment fails
+  (`scripts/check-migrations.ts`), and so would the production deploy: the
+  site keeps serving the previous one. After the first deploy of that check,
+  look for a line starting `migrations:` in the Vercel build log; if it is not
+  there, the project's Build Command in Vercel is not `npm run build` and the
+  check is not running.
 - **Retire the PROPOSED families.** Fifteen `proposed-*` family rows remain
   in the live database. No live material sits in one (checked 2026-12-14),
   and `publish` refuses any material that does.
