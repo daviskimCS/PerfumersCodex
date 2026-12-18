@@ -146,7 +146,7 @@ function LimitAnswer({
               Fragrance concentrate in the finished product (%)
             </Label>
             {/* Soap and candle makers call it the fragrance load. The worked
-                example sits in /about's IFRA section, which has no anchor of
+                example sits in /about/safety's IFRA section, which has no anchor of
                 its own. */}
             <p
               id={hintId}
@@ -155,7 +155,7 @@ function LimitAnswer({
               How much of the product is your fragrance blend, also called the
               fragrance load.{' '}
               <Link
-                href="/about#ifra"
+                href="/about/safety#ifra"
                 className="text-brand underline underline-offset-4 hover:no-underline"
               >
                 See a worked example

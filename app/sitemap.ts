@@ -47,6 +47,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: url('/ifra'), changeFrequency: 'monthly', priority: 0.5 },
     { url: url('/compare'), changeFrequency: 'monthly', priority: 0.5 },
     { url: url('/about'), changeFrequency: 'monthly', priority: 0.4 },
+    {
+      url: url('/about/reading'),
+      changeFrequency: 'monthly',
+      priority: 0.4,
+    },
+    {
+      url: url('/about/safety'),
+      changeFrequency: 'monthly',
+      priority: 0.4,
+    },
+    {
+      url: url('/about/sources'),
+      changeFrequency: 'monthly',
+      priority: 0.4,
+    },
     { url: url('/privacy'), changeFrequency: 'yearly', priority: 0.2 },
     { url: url('/terms'), changeFrequency: 'yearly', priority: 0.2 },
   ]
