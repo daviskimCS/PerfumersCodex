@@ -1,6 +1,7 @@
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, ne, notInArray } from 'drizzle-orm'
 
 import {
+  materialHazards,
   materialIfraAbsences,
   materials,
   materialUsageLimits,
@@ -27,12 +28,13 @@ import {
   pageOfGroups,
   type LimitGroup,
 } from '@/lib/ifra/limit-order'
-import { FINE_FRAGRANCE_CATEGORY } from '@/lib/ifra/product'
+import { FINE_FRAGRANCE_CATEGORY, ifraStanding } from '@/lib/ifra/product'
 import type { Citation, MaterialDetail, MaterialSummary } from '@/lib/types'
 
 /**
  * IFRA rows read across materials: the amendments page (`app/ifra/page.tsx`)
- * and the materials index sorted by limit (`app/materials/page.tsx`).
+ * and the materials index, sorted by limit or narrowed to what the records
+ * hold (`app/materials/page.tsx`).
  *
  * Like the volatility map, both show only values that are already part of
  * each material's reviewed record (`usageLimits`, `ifraAbsences` and their
@@ -209,6 +211,49 @@ export async function listMaterialsByLimit({
     categories,
     category,
   }
+}
+
+/**
+ * The ids of every published material whose newest check found no IFRA
+ * Standard and that has no GHS hazard code stored
+ * (`/materials?recorded=no-standard-no-codes`).
+ *
+ * "No Standard" is `ifraStanding`'s, the one the hero and the limit order
+ * print, so a material nobody has looked up is not in the list, and neither
+ * is one whose Standard a newer index still carries. A natural is left out
+ * whatever its rows say: IFRA's limits on the molecules in it still apply,
+ * and its hero says so in the place of "No Standard".
+ *
+ * This is what the records hold. It is not a finding that a material is safe,
+ * and whatever lists by it has to say so.
+ */
+export async function listNoStandardNoCodeIds(): Promise<string[]> {
+  const [records, withoutCodes] = await Promise.all([
+    listIfraMaterials(),
+    db
+      .select({ id: materials.id })
+      .from(materials)
+      .where(
+        and(
+          materialIsPublished(),
+          ne(materials.materialType, 'natural'),
+          notInArray(
+            materials.id,
+            db
+              .select({ materialId: materialHazards.materialId })
+              .from(materialHazards)
+          )
+        )
+      ),
+  ])
+  const candidates = new Set(withoutCodes.map(({ id }) => id))
+  return records
+    .filter(
+      ({ id, usageLimits, ifraAbsences }) =>
+        candidates.has(id) &&
+        ifraStanding(usageLimits, ifraAbsences).kind === 'no-standard'
+    )
+    .map(({ id }) => id)
 }
 
 export interface IfraOverview {

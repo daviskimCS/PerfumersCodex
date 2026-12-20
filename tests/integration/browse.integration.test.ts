@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { indexOdorWords } from '@/lib/cited-odors'
 import { listChemicalClasses } from '@/lib/db/chemical-classes'
 import { listFamilies } from '@/lib/db/families'
-import { listMaterialsByLimit } from '@/lib/db/ifra'
+import { listMaterialsByLimit, listNoStandardNoCodeIds } from '@/lib/db/ifra'
 import { listMaterialIds, listMaterials } from '@/lib/db/materials'
 import { listQuotedWords } from '@/lib/db/odor-words'
 
@@ -12,8 +12,9 @@ import { sql } from './helpers'
 /**
  * The reads behind `/materials`, through real Postgres. Each of them leaves
  * out a material the maker has not reviewed as it stands now; the word, the
- * family and the class narrow one list together; and no ids at all match
- * nothing, not everything. Which words are one word, and what order limits
+ * family and the class narrow one list together; no ids at all match
+ * nothing, not everything; and "no Standard, no codes" is only what was
+ * looked up and found so. Which words are one word, and what order limits
  * come in, the unit suite proves without a database (lib/cited-odors.test.ts,
  * lib/ifra/limit-order.test.ts).
  *
@@ -40,6 +41,8 @@ const CLASS = `${PREFIX}class`
 /** Codes the column allows and IFRA does not use, so no real row has one. */
 const CATEGORY = '12C'
 const HIDDEN_CATEGORY = '12D'
+/** A code GHS does not have, so no real row carries it. */
+const HAZARD = 'H999'
 
 interface Fixture {
   name: string
@@ -47,6 +50,11 @@ interface Fixture {
   inClass: boolean
   /** Percentage by category; none at all means a verified "no Standard". */
   limits: Record<string, number>
+  /** No limits and no check either: nobody has looked. */
+  unchecked?: boolean
+  /** Carries one GHS code. */
+  coded?: boolean
+  natural?: boolean
   words: string[]
   contentHash?: string | null
   reviewedHash?: string | null
@@ -76,6 +84,21 @@ const PUBLISHED: Fixture[] = [
     limits: {},
     words: ['fixture-other'],
   },
+  // Three that "no Standard, no codes" must leave out, each for one reason.
+  // In the other family only, so the lists above stay three long.
+  ...[
+    { name: 'records-coded', coded: true },
+    { name: 'records-natural', natural: true },
+    { name: 'records-unchecked', unchecked: true },
+    // A Standard, and no code.
+    { name: 'records-limited', limits: { [CATEGORY]: 5 } },
+  ].map((state) => ({
+    families: [OTHER_FAMILY],
+    inClass: false,
+    limits: {},
+    words: ['fixture-records'],
+    ...state,
+  })),
 ]
 
 /** In every filter, first in every order, and not for readers. */
@@ -90,6 +113,15 @@ const HIDDEN: Fixture[] = [
   words: ['fixture-word', 'fixture-hidden'],
   ...state,
 }))
+// No Standard and no code, and not for readers either.
+HIDDEN.push({
+  name: 'hidden-records',
+  families: [OTHER_FAMILY],
+  inClass: false,
+  limits: {},
+  words: ['fixture-hidden'],
+  reviewedHash: null,
+})
 
 const slugOf = (name: string) => `${PREFIX}${name}`
 const slugs = (rows: { slug: string }[]) => rows.map(({ slug }) => slug)
@@ -98,6 +130,7 @@ async function removeFixtures(): Promise<void> {
   const ids = sql`select id from materials where slug like ${`${PREFIX}%`}`
   await sql`delete from material_cited_odors where material_id in (${ids})`
   await sql`delete from material_usage_limits where material_id in (${ids})`
+  await sql`delete from material_hazards where material_id in (${ids})`
   await sql`delete from material_ifra_absences where material_id in (${ids})`
   await sql`delete from material_families where material_id in (${ids})`
   await sql`delete from material_chemical_classes where material_id in (${ids})`
@@ -105,6 +138,7 @@ async function removeFixtures(): Promise<void> {
   await sql`delete from families where slug like ${`${PREFIX}%`}`
   await sql`delete from chemical_classes where slug like ${`${PREFIX}%`}`
   await sql`delete from usage_categories where id in (${CATEGORY}, ${HIDDEN_CATEGORY})`
+  await sql`delete from hazard_codes where code = ${HAZARD}`
   await sql`delete from sources where title like ${`${PREFIX}%`}`
 }
 
@@ -124,6 +158,9 @@ beforeAll(async () => {
       insert into usage_categories (id, name, sort_order)
       values (${CATEGORY}, 'Fixture category', 901),
              (${HIDDEN_CATEGORY}, 'Fixture category, hidden', 902)`
+    await tx`
+      insert into hazard_codes (code, description, category)
+      values (${HAZARD}, 'Fixture hazard', 'Health hazard')`
 
     for (const fixture of [...PUBLISHED, ...HIDDEN]) {
       const { name, reviewedHash = 'now', deleted = false } = fixture
@@ -133,7 +170,8 @@ beforeAll(async () => {
           content_hash, reviewed_hash, reviewed_at, deleted_at
         )
         values (
-          ${slugOf(name)}, ${slugOf(name)}, 'synthetic', ${source.id},
+          ${slugOf(name)}, ${slugOf(name)},
+          ${fixture.natural ? 'natural' : 'synthetic'}, ${source.id},
           'now', ${reviewedHash}, ${reviewedHash === null ? null : new Date()},
           ${deleted ? new Date() : null}
         )
@@ -159,7 +197,12 @@ beforeAll(async () => {
              ifra_amendment_version, verified_at)
           values (${id}, ${category}, ${pct}, ${source.id}, '51st', now())`
       }
-      if (Object.keys(fixture.limits).length === 0) {
+      if (fixture.coded) {
+        await tx`
+          insert into material_hazards (material_id, hazard_code, source_id)
+          values (${id}, ${HAZARD}, ${source.id})`
+      }
+      if (Object.keys(fixture.limits).length === 0 && !fixture.unchecked) {
         await tx`
           insert into material_ifra_absences
             (material_id, ifra_amendment_version, source_id, verified_at)
@@ -248,6 +291,31 @@ describe('the materials index', () => {
       familySlug: FAMILY,
     })
     expect(counted.find(({ slug }) => slug === CLASS)?.materialCount).toBe(1)
+  })
+
+  it('lists under "no Standard, no codes" only what was checked and found so', async () => {
+    const fixtures = await sql<{ id: string; slug: string }[]>`
+      select id, slug from materials where slug like ${`${PREFIX}%`}`
+    const slugById = new Map(fixtures.map(({ id, slug }) => [id, slug]))
+    const materialIds = await listNoStandardNoCodeIds()
+
+    // Not the one with a code, the natural, the one nobody looked up, the one
+    // with a Standard, or the one that is not published.
+    expect(materialIds.flatMap((id) => slugById.get(id) ?? [])).toEqual([
+      slugOf('none'),
+    ])
+
+    // It narrows with the other filters, and the counts follow.
+    const inFamily = await listMaterials({ materialIds, familySlug: FAMILY })
+    expect(slugs(inFamily.items)).toEqual([slugOf('none')])
+    const elsewhere = await listMaterials({
+      materialIds,
+      familySlug: OTHER_FAMILY,
+    })
+    expect(elsewhere.total).toBe(0)
+    const families = await listFamilies({ materialIds, classSlug: CLASS })
+    expect(families.find(({ slug }) => slug === FAMILY)?.materialCount).toBe(1)
+    expect(families.some(({ slug }) => slug === OTHER_FAMILY)).toBe(false)
   })
 
   it('lists nothing for a word that no source prints', async () => {

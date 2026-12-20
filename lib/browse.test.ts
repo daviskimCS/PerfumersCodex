@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { browseHref, readBrowseQuery, wordHref } from './browse'
+import {
+  browseHref,
+  NO_STANDARD_NO_CODES,
+  readBrowseQuery,
+  wordHref,
+} from './browse'
 
 /** What Next hands the page for an address. */
 function paramsOf(href: string): Record<string, string> {
@@ -14,6 +19,7 @@ describe('readBrowseQuery', () => {
       word: null,
       sort: 'name',
       category: '4',
+      recorded: null,
       family: null,
       class: null,
       page: 1,
@@ -26,6 +32,7 @@ describe('readBrowseQuery', () => {
         word: 'musk',
         sort: 'limit',
         category: '5A',
+        recorded: 'no-standard-no-codes',
         family: 'woody',
         class: 'ketone',
         page: '3',
@@ -34,6 +41,7 @@ describe('readBrowseQuery', () => {
       word: 'musk',
       sort: 'limit',
       category: '5A',
+      recorded: NO_STANDARD_NO_CODES,
       family: 'woody',
       class: 'ketone',
       page: 3,
@@ -83,6 +91,8 @@ describe('readBrowseQuery', () => {
     [{ family: ' ' }, { family: null }],
     // Unknown, but kept: it has to reach the empty state.
     [{ family: 'no-such-family' }, { family: 'no-such-family' }],
+    [{ recorded: 'nothing-at-all' }, { recorded: 'nothing-at-all' }],
+    [{ recorded: ' ' }, { recorded: null }],
   ])('reads %j as %j', (params, expected) => {
     expect(readBrowseQuery(params)).toMatchObject(expected)
   })
@@ -99,23 +109,28 @@ describe('browseHref', () => {
     [{ category: '9' }, '/materials'],
     [{ word: 'cedar wood' }, '/materials?word=cedar+wood'],
     [{ page: 2, family: 'woody' }, '/materials?family=woody&page=2'],
+    [
+      { recorded: NO_STANDARD_NO_CODES },
+      '/materials?recorded=no-standard-no-codes',
+    ],
   ] as const)('%j is %s', (changes, href) => {
     expect(browseHref({ ...PLAIN, ...changes })).toBe(href)
   })
 
   // app/robots.ts depends on this order.
-  it('puts the word and the limit sort before every other filter', () => {
+  it('puts the word, the limit sort and the records before the rest', () => {
     expect(
       browseHref({
         word: 'musk',
         sort: 'limit',
         category: '4',
+        recorded: NO_STANDARD_NO_CODES,
         family: 'musk',
         class: 'ester',
         page: 2,
       })
     ).toBe(
-      '/materials?word=musk&sort=limit&category=4&family=musk&class=ester&page=2'
+      '/materials?word=musk&sort=limit&category=4&recorded=no-standard-no-codes&family=musk&class=ester&page=2'
     )
   })
 
@@ -125,6 +140,7 @@ describe('browseHref', () => {
       { ...PLAIN, word: 'a&b=c #d+e%', page: 4 },
       { ...PLAIN, word: 'crème brûlée', class: 'ester' },
       { ...PLAIN, sort: 'limit' as const, category: '11B', family: 'green' },
+      { ...PLAIN, recorded: NO_STANDARD_NO_CODES, class: 'lactone', page: 2 },
     ]
     for (const view of views) {
       expect(readBrowseQuery(paramsOf(browseHref(view)))).toEqual(view)
