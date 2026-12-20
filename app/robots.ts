@@ -10,12 +10,12 @@ import { env } from '@/lib/env'
  * links, and /api answers JSON. Search result pages are left out too, since
  * every query string would otherwise be indexed as its own thin page.
  *
- * On /materials, the list for one odor word and the order for one IFRA
- * category are worth finding. What they combine into is not: the controls
- * there are plain links, so a crawler that followed them all would ask for
- * thousands of near-identical lists, each read from the database.
- * `browseHref` (lib/browse.ts) writes those two first, so an `&` after either
- * means a combination.
+ * On /materials, the list for one odor word, the order for one IFRA category
+ * and the list by what the IFRA and GHS records hold are worth finding. What
+ * they combine into is not: the controls there are plain links, so a crawler
+ * that followed them all would ask for thousands of near-identical lists,
+ * each read from the database. `browseHref` (lib/browse.ts) writes those
+ * three first, so an `&` after any of them means a combination.
  */
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -30,6 +30,7 @@ export default function robots(): MetadataRoute.Robots {
         '/auth/',
         '/materials?word=*&',
         '/materials?sort=limit&category=*&',
+        '/materials?recorded=*&',
       ],
     },
     sitemap: new URL('/sitemap.xml', env.NEXT_PUBLIC_SITE_URL).toString(),

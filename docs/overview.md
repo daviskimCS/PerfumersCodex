@@ -45,6 +45,7 @@ What sets this one apart:
 | The limit for the reader's own IFRA category, and what it allows in a concentrate      | Built; the choice stays in the browser                              |
 | Browse by odor word, olfactive family and structural class (`/materials`)              | Built; the words are the sources' own                               |
 | Materials in order of IFRA limit for one product category (`/materials?sort=limit`)    | Built; one without a percentage goes in a labelled group            |
+| Materials with no IFRA Standard and no GHS codes (`/materials?recorded=…`)             | Built; says it is not a statement that a material is safe           |
 | 2D structures, similar materials, computed properties                                  | Built                                                               |
 | Class highlights on the 2D drawing; View in 3D (conformer computed at seed time)       | Built                                                               |
 | Arbitrary SMARTS search (`/structure`)                                                 | Built                                                               |

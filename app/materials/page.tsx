@@ -7,6 +7,7 @@ import { FilterMenu } from '@/components/browse/filter-menu'
 import { FiltersFold } from '@/components/browse/filters-fold'
 import { LimitGroups } from '@/components/browse/limit-groups'
 import { EmptyState } from '@/components/empty-state'
+import { About } from '@/components/fold'
 import {
   MaterialCard,
   MaterialCardGrid,
@@ -17,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   browseHref,
+  NO_STANDARD_NO_CODES,
   readBrowseQuery,
   type BrowseQuery,
   type BrowseSort,
@@ -25,7 +27,7 @@ import {
 import { indexOdorWords, type IndexedOdorWord } from '@/lib/cited-odors'
 import { listChemicalClasses } from '@/lib/db/chemical-classes'
 import { getFamilyBySlug, listFamilies } from '@/lib/db/families'
-import { listMaterialsByLimit } from '@/lib/db/ifra'
+import { listMaterialsByLimit, listNoStandardNoCodeIds } from '@/lib/db/ifra'
 import {
   DEFAULT_PAGE_SIZE,
   listMaterialIds,
@@ -38,8 +40,9 @@ import { cn } from '@/lib/utils'
 /**
  * The browse index (W5-A / P2-H).
  *
- * **The URL is the state.** Sort, the three filters (odor word, olfactive
- * family and structural class, which compose) and page all live in
+ * **The URL is the state.** Sort, the four filters (odor word, olfactive
+ * family, structural class and what the IFRA and GHS records hold, which
+ * compose) and page all live in
  * `searchParams` and every control is a plain `<Link>`, so a filtered view is
  * a real address: sharable, bookmarkable, crawlable, and working with
  * scripting off. Nothing here fetches on the client. `lib/browse.ts` reads
@@ -151,46 +154,70 @@ async function Browse({
 }) {
   const requested = readBrowseQuery(await searchParams)
 
-  // The word asked for decides which materials every other read may count, so
-  // those wait for it. Without one, nothing waits.
-  const readingWords = listQuotedWords().then(indexOdorWords)
+  // The word and the records asked for decide which materials every other
+  // read may count, so those wait for them. With neither, nothing waits. One
+  // promise for the two, so neither can fail with nobody listening.
+  const reading = Promise.all([
+    listQuotedWords().then(indexOdorWords),
+    listNoStandardNoCodeIds(),
+  ])
   const activeWord =
     requested.word === null
       ? undefined
-      : (await readingWords).find(({ word }) => word === requested.word)
-  const materialIds =
+      : (await reading)[0].find(({ word }) => word === requested.word)
+  const wordIds =
     requested.word === null ? null : (activeWord?.materialIds ?? [])
+  // A value this page does not know lists nothing, like an unknown family.
+  const recordedIds =
+    requested.recorded === null
+      ? null
+      : requested.recorded === NO_STANDARD_NO_CODES
+        ? (await reading)[1]
+        : []
+  const materialIds = inBoth(wordIds, recordedIds)
   const filter = {
     familySlug: requested.family,
     classSlug: requested.class,
     materialIds,
   }
+  const narrowedByTaxonomy =
+    requested.family !== null || requested.class !== null
 
   // Each control counts within the other filters, so a number is always what
-  // choosing it will list. The words are counted here rather than in SQL, and
-  // need the ids the other two leave.
-  const [words, results, countedFamilies, allClasses, idsForWords] =
-    await Promise.all([
-      readingWords,
-      requested.sort === 'limit'
-        ? listMaterialsByLimit({
-            ...filter,
-            categoryId: requested.category,
-            page: requested.page,
-          })
-        : listMaterials({
-            ...filter,
-            sort: requested.sort,
-            page: requested.page,
-            withThumbnails: true,
-          }),
-      listFamilies({ classSlug: requested.class, materialIds }),
-      listChemicalClasses({ familySlug: requested.family, materialIds }),
-      requested.family === null && requested.class === null
-        ? null
-        : listMaterialIds({ ...filter, materialIds: null }),
-    ])
+  // choosing it will list. The words and the records are counted here rather
+  // than in SQL, and each needs the ids that the other filters leave.
+  const [
+    [words, noStandardNoCodes],
+    results,
+    countedFamilies,
+    allClasses,
+    idsForWords,
+    idsForRecorded,
+  ] = await Promise.all([
+    reading,
+    requested.sort === 'limit'
+      ? listMaterialsByLimit({
+          ...filter,
+          categoryId: requested.category,
+          page: requested.page,
+        })
+      : listMaterials({
+          ...filter,
+          sort: requested.sort,
+          page: requested.page,
+          withThumbnails: true,
+        }),
+    listFamilies({ classSlug: requested.class, materialIds }),
+    listChemicalClasses({ familySlug: requested.family, materialIds }),
+    narrowedByTaxonomy || recordedIds !== null
+      ? listMaterialIds({ ...filter, materialIds: recordedIds })
+      : null,
+    narrowedByTaxonomy
+      ? listMaterialIds({ ...filter, materialIds: wordIds })
+      : wordIds,
+  ])
   const byLimit = 'groups' in results ? results : null
+  const recordedCount = countWithin(noStandardNoCodes, idsForRecorded)
 
   // A category that no limit is for falls back to another, and the links
   // below follow the one that is shown.
@@ -227,6 +254,9 @@ async function Browse({
       {activeFamily === undefined ? null : <> in {activeFamily.name}</>}
       {activeClass === undefined ? null : <> · {activeClass.name}</>}
       {activeWord === undefined ? null : <> · “{activeWord.forms[0]}”</>}
+      {query.recorded === NO_STANDARD_NO_CODES ? (
+        <> · no IFRA Standard, no GHS codes recorded</>
+      ) : null}
       {byLimit === null || byLimit.category === null ? null : (
         <> · IFRA limit for category&nbsp;{byLimit.category.categoryId}</>
       )}
@@ -238,12 +268,44 @@ async function Browse({
     </>
   )
 
+  // Under the summary, outside the controls: on a phone those are folded, and
+  // the first line here is the one that limits what the list's heading
+  // claims, so it is never folded either. How the list is made is method, and
+  // waits behind `About` (components/fold.tsx).
+  const recordsNote =
+    query.recorded === NO_STANDARD_NO_CODES ? (
+      <>
+        <p className="mt-1 max-w-measure text-sm text-muted-foreground">
+          That is what the records hold, not a statement that any of these is
+          safe at any dose or free of hazards. Check the current IFRA Standard
+          and the supplier&rsquo;s safety data sheet before you formulate.
+        </p>
+        <About label="How this list is made" className="mt-1">
+          <p>
+            &ldquo;No IFRA Standard&rdquo; means IFRA&rsquo;s complete index of
+            Standards was checked and the material is not in it. A later
+            amendment can add one. A material nobody has looked up yet is not
+            listed.
+          </p>
+          <p>
+            A GHS hazard code is recorded only when a cited safety data sheet or
+            majority classification states it.
+          </p>
+          <p>
+            Naturals are left out, because IFRA&rsquo;s limits on the molecules
+            in them still apply.
+          </p>
+        </About>
+      </>
+    ) : null
+
   return (
     <>
       <Controls
         query={query}
         families={families}
         classes={allClasses}
+        recordedCount={recordedCount}
         words={wordChoices(words, idsForWords, query.word)}
         activeWord={activeWord}
         categories={byLimit?.categories ?? []}
@@ -274,6 +336,7 @@ async function Browse({
               Each limit is cited on its material&rsquo;s page. Check the
               current Standard before you formulate.
             </p>
+            {recordsNote}
             <LimitGroups groups={results.groups} thumbnails={thumbnails} />
             <Pagination query={query} pageCount={pageCount} />
           </div>
@@ -285,6 +348,7 @@ async function Browse({
             >
               {summary}
             </h2>
+            {recordsNote}
 
             <MaterialCardGrid className="mt-4">
               {results.items.map((material) => (
@@ -306,6 +370,25 @@ async function Browse({
   )
 }
 
+/** The ids in both lists. Null is no list at all: every material. */
+function inBoth(
+  one: readonly string[] | null,
+  other: readonly string[] | null
+): readonly string[] | null {
+  if (one === null) return other
+  if (other === null) return one
+  const kept = new Set(other)
+  return one.filter((id) => kept.has(id))
+}
+
+/** How many of `ids` the other filters leave, where null leaves them all. */
+function countWithin(
+  ids: readonly string[],
+  left: readonly string[] | null
+): number {
+  return inBoth(ids, left)?.length ?? 0
+}
+
 /** An odor word to filter by, and how many materials that will list. */
 interface WordChoice {
   word: string
@@ -320,7 +403,7 @@ interface WordChoice {
  */
 function wordChoices(
   words: IndexedOdorWord[],
-  materialIds: string[] | null,
+  materialIds: readonly string[] | null,
   active: string | null
 ): WordChoice[] {
   const counted = materialIds === null ? null : new Set(materialIds)
@@ -344,6 +427,7 @@ function Controls({
   query,
   families,
   classes,
+  recordedCount,
   words,
   activeWord,
   categories,
@@ -351,6 +435,8 @@ function Controls({
   query: BrowseQuery
   families: Awaited<ReturnType<typeof listFamilies>>
   classes: Awaited<ReturnType<typeof listChemicalClasses>>
+  /** How many materials the records filter lists, within the other filters. */
+  recordedCount: number
   words: WordChoice[]
   activeWord: IndexedOdorWord | undefined
   /** Empty for every sort but the limit's. */
@@ -361,9 +447,12 @@ function Controls({
       chemicalClass.materialCount > 0 || chemicalClass.slug === query.class
   )
 
-  const activeCount = [query.word, query.family, query.class].filter(
-    (value) => value !== null
-  ).length
+  const activeCount = [
+    query.word,
+    query.family,
+    query.class,
+    query.recorded,
+  ].filter((value) => value !== null).length
 
   return (
     <FiltersFold activeCount={activeCount}>
@@ -440,6 +529,33 @@ function Controls({
                 <Count value={chemicalClass.materialCount} />
               </FilterLink>
             ))}
+          </FilterRow>
+        ) : null}
+
+        {/* What the IFRA and GHS records hold, as their own words for it: "No
+          Standard" and "none recorded" are what a material's page prints.
+          Never "safe", "unrestricted" or "clean": the list's own line (under
+          its summary, outside this fold) says that it is none of those. Left
+          out when it would list nothing, like an empty family. */}
+        {recordedCount > 0 || query.recorded !== null ? (
+          <FilterRow label="Recorded">
+            <FilterLink
+              href={browseHref({ ...query, recorded: null, page: 1 })}
+              active={query.recorded === null}
+            >
+              All
+            </FilterLink>
+            <FilterLink
+              href={browseHref({
+                ...query,
+                recorded: NO_STANDARD_NO_CODES,
+                page: 1,
+              })}
+              active={query.recorded === NO_STANDARD_NO_CODES}
+            >
+              No IFRA Standard, no GHS codes
+              <Count value={recordedCount} />
+            </FilterLink>
           </FilterRow>
         ) : null}
       </div>
@@ -799,6 +915,26 @@ function EmptyResults({
     )
   }
 
+  // A value of `?recorded=` this page does not have. Reachable only by editing
+  // the URL, and never widened to the whole list.
+  if (query.recorded !== null && query.recorded !== NO_STANDARD_NO_CODES) {
+    return (
+      <EmptyState
+        className="mt-6"
+        icon={SearchX}
+        title="No such filter"
+        description="The address asks for a filter this page does not have. The ones it has are listed above."
+        action={
+          <Button asChild variant="outline" size="lg">
+            <Link href={browseHref({ ...query, recorded: null, page: 1 })}>
+              Clear it
+            </Link>
+          </Button>
+        }
+      />
+    )
+  }
+
   // A word that sources do print, about materials the other filters leave
   // out. Dropping those is what brings the list back.
   if (activeWord !== undefined) {
@@ -807,18 +943,39 @@ function EmptyResults({
         className="mt-6"
         icon={SearchX}
         title="No materials match every filter"
-        description={`Sources print “${activeWord.forms[0]}” about other published materials, but not about any in the family or class chosen above.`}
+        description={`Sources print “${activeWord.forms[0]}” about other published materials, but not about any that the other filters chosen above leave.`}
         action={
           <Button asChild variant="outline" size="lg">
             <Link
               href={browseHref({
                 ...query,
+                recorded: null,
                 family: null,
                 class: null,
                 page: 1,
               })}
             >
               Show every material with this word
+            </Link>
+          </Button>
+        }
+      />
+    )
+  }
+
+  // The records before the class and the family: clearing them drops back to
+  // the family and class the reader chose.
+  if (query.recorded !== null) {
+    return (
+      <EmptyState
+        className="mt-6"
+        icon={SearchX}
+        title="No materials match every filter"
+        description="No published material has both no IFRA Standard and no GHS hazard codes recorded, at least not with the other filters applied."
+        action={
+          <Button asChild variant="outline" size="lg">
+            <Link href={browseHref({ ...query, recorded: null, page: 1 })}>
+              Clear this filter
             </Link>
           </Button>
         }
@@ -894,9 +1051,9 @@ function BrowseSkeleton() {
         <Skeleton className="h-4 w-20" />
       </div>
       <div className="mt-8 flex flex-col gap-4 border-y border-border py-4 max-md:hidden">
-        {/* Four control rows — sort, word, family, class: a label (text-2xs →
-            1rem) plus buttons at h-9. */}
-        {Array.from({ length: 4 }, (_, row) => (
+        {/* Five control rows — sort, word, family, class, recorded: a label
+            (text-2xs → 1rem) plus buttons at h-9. */}
+        {Array.from({ length: 5 }, (_, row) => (
           <div key={row} className="flex flex-wrap items-center gap-3">
             <Skeleton className="h-4 w-12" />
             <Skeleton className="h-9 w-24" />
