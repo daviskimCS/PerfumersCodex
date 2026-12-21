@@ -28,7 +28,10 @@ export function MaterialStructureFigure({
     : []
 
   return (
-    <div className="w-full max-w-xl min-w-0 md:justify-self-end">
+    <div
+      data-part="figure"
+      className="w-full max-w-xl min-w-0 md:justify-self-end"
+    >
       <ClassHighlights classes={material.chemicalClasses} matches={matches}>
         <MaterialStructure
           smiles={material.smiles}
