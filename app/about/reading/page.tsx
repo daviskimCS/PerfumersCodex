@@ -303,13 +303,6 @@ export default function AboutReadingPage() {
             for one product category. A material with no percentage there is
             listed apart, under the reason.
           </li>
-          <li>
-            <Link href="/structure" className={LEGAL_LINK_CLASSNAME}>
-              Structure search
-            </Link>{' '}
-            matches a pattern written in SMARTS, a notation for parts of a
-            molecule. It is for readers who already know some chemistry.
-          </li>
         </LegalList>
       </LegalSection>
     </AboutShell>
