@@ -10,6 +10,10 @@
  * joining them would be describing the smell, which is the maker's alone
  * (AGENTS.md).
  *
+ * "Musk-like", "animal-like" and "ozonic" are here by the maker's decision of
+ * 2026-12-20: they are the headings IFRA's glossary defines those words
+ * under (`odor_word_definitions`).
+ *
  * THE MAKER OWNS THIS LIST. Nothing is matched by rule: a word in no line
  * stands by itself, so a new one is never joined by accident. Write words in
  * lower case. The first on each line is the one `lib/odor-colors.ts` colors;
@@ -33,6 +37,7 @@ export const WORD_FORMS: readonly (readonly string[])[] = [
   ['moss', 'mossy'],
   ['oakmoss', 'oak moss'],
   ['marine', 'marine-like'],
+  ['ozone', 'ozonic'],
   ['aldehydic', 'aldehyde'],
 
   // Wood, amber, sweet things
@@ -55,8 +60,8 @@ export const WORD_FORMS: readonly (readonly string[])[] = [
   ['smoky', 'smoke', 'smoked'],
 
   // Musk and animal
-  ['musk', 'musky'],
-  ['animal', 'animalic'],
+  ['musk', 'musky', 'musk-like'],
+  ['animal', 'animalic', 'animal-like'],
 ]
 
 /**
