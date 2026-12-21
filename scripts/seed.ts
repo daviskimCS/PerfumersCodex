@@ -23,7 +23,9 @@
  *      then the row, then its child rows;
  *   3. `material_similarity` — its FKs point at OTHER materials, so a one-pass
  *      per-material write dies on the first forward reference;
- *   4. optional pruning, then `REFRESH MATERIALIZED VIEW CONCURRENTLY`
+ *   4. the cited glossary, when the directory has `glossary/odor-words.json`
+ *      (what published sources say an odor word means, migration 0018);
+ *   5. optional pruning, then `REFRESH MATERIALIZED VIEW CONCURRENTLY`
  *      (outside every transaction — Postgres refuses it inside one).
  *
  * Five decisions worth knowing about:
@@ -36,6 +38,15 @@
  *   change to what a reviewed page shows (its own rows or a shared one)
  *   hides it until the maker reviews it again. It refuses to start when
  *   migration 0008 is missing, and ends with a review report.
+ *
+ * - **Nor does it publish a definition.** `odor_word_definitions` has a gate
+ *   of its own (`lib/review/definition-fingerprint.ts`). The seed updates a
+ *   row in place by its word and source, and never touches `reviewed_hash`,
+ *   which only `npm run db:review publish-word` writes: an unchanged
+ *   definition stays published through a re-seed, a changed one hides itself
+ *   because its fingerprint no longer matches, and a new one arrives hidden.
+ *   A definition the file no longer has is deleted. A directory with no
+ *   glossary file leaves the table alone, and needs no migration 0018.
  *
  * - **Source identity is the input's `key`, globally** (maker decision,
  *   2026-09-02, `sources.key` + `sources_key_uniq`). The same key in two
@@ -114,11 +125,11 @@
  * user-owned table. The seed never touches them.
  */
 
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 
 import { config as loadEnvFile } from 'dotenv'
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm'
 
 import {
   chemicalClasses,
@@ -142,18 +153,24 @@ import {
   materialUsageLimits,
   materials,
   odorPredictions,
+  odorWordDefinitions,
   sources,
   usageCategories,
 } from '@/db/schema'
+import { headWord } from '@/lib/cited-odors'
 import { closeConnections, db } from '@/lib/db'
 import {
+  assertGlossaryMigrated,
   assertReviewGateMigrated,
+  listDefinitionStatus,
   refreshFingerprints,
   ReviewError,
+  type DefinitionStatus,
 } from '@/lib/db/review'
 import {
   CHEMICAL_CLASSES_FILE,
   FAMILIES_FILE,
+  GLOSSARY_FILE,
   HAZARD_CODES_FILE,
   REFERENCE_FILES,
   IFRA_CATEGORY_CODES,
@@ -161,6 +178,7 @@ import {
   validateMaterialData,
   type ChemicalClassRecord,
   type FamilyRecord,
+  type GlossaryFile,
   type HazardCodeRecord,
   type MaterialDataBundle,
   type MaterialDataFile,
@@ -273,7 +291,8 @@ function readJsonFile(directory: string, filename: string): MaterialDataFile {
 
 /**
  * A flat directory: the four reference files by their fixed names, and every
- * other `.json` file is one material. Sorted, so log order and the order two
+ * other `.json` file is one material. The glossary, when there is one, sits
+ * in a folder of its own, which the listing below walks past. Sorted, so log order and the order two
  * materials contend for a shared source row are both stable across runs.
  */
 function readInput(directory: string): MaterialDataInput {
@@ -302,6 +321,9 @@ function readInput(directory: string): MaterialDataInput {
     hazardCodes: readJsonFile(directory, HAZARD_CODES_FILE),
     chemicalClasses: readJsonFile(directory, CHEMICAL_CLASSES_FILE),
     materials: materialFilenames.map((name) => readJsonFile(directory, name)),
+    glossary: existsSync(path.join(directory, GLOSSARY_FILE))
+      ? readJsonFile(directory, GLOSSARY_FILE)
+      : null,
   }
 }
 
@@ -1147,6 +1169,105 @@ async function writeSimilarity(
 }
 
 /* -------------------------------------------------------------------------
+ * The cited glossary
+ * ---------------------------------------------------------------------- */
+
+/**
+ * What published sources say an odor word means: the file's sources, then
+ * every definition, in one transaction.
+ *
+ * Upserted by (word, source), not replaced like a material's child rows: the
+ * row carries the maker's review (`reviewed_hash`), and delete-and-reinsert
+ * would take every definition down on every run. The update leaves that
+ * column alone; whether the review still stands is decided when the row is
+ * read, by its fingerprint. `position` is the file's order among one word's
+ * definitions. A row the file no longer has is deleted, review and all.
+ */
+async function writeGlossary(
+  glossary: GlossaryFile
+): Promise<{ written: number; removed: number }> {
+  return db.transaction(async (tx) => {
+    const sourceIdByKey = await writeSources(tx, glossary.sources)
+
+    const nextPosition = new Map<string, number>()
+    const kept: string[] = []
+    for (const definition of glossary.definitions) {
+      const position = nextPosition.get(definition.word) ?? 0
+      nextPosition.set(definition.word, position + 1)
+      const values = {
+        position,
+        term: definition.term,
+        quote: definition.quote,
+        attribution: definition.attribution,
+        credit: definition.credit,
+      }
+      const written = await tx
+        .insert(odorWordDefinitions)
+        .values({
+          word: definition.word,
+          sourceId: resolveSource(
+            sourceIdByKey,
+            definition.source_key,
+            GLOSSARY_FILE
+          ),
+          ...values,
+        })
+        .onConflictDoUpdate({
+          target: [odorWordDefinitions.word, odorWordDefinitions.sourceId],
+          set: values,
+        })
+        .returning({ id: odorWordDefinitions.id })
+      kept.push(firstRow(written, `definition of "${definition.word}"`).id)
+    }
+
+    const removed = await tx
+      .delete(odorWordDefinitions)
+      .where(
+        kept.length === 0 ? undefined : notInArray(odorWordDefinitions.id, kept)
+      )
+      .returning({ id: odorWordDefinitions.id })
+
+    return { written: kept.length, removed: removed.length }
+  })
+}
+
+/**
+ * Every stored definition and where it stands, for the report at the end of
+ * a run. A run with no glossary file may be writing to a database that has
+ * not had migration 0018 yet; there the table is missing, and there is
+ * nothing to report.
+ */
+async function storedDefinitions(
+  required: boolean
+): Promise<DefinitionStatus[]> {
+  try {
+    await assertGlossaryMigrated()
+  } catch (cause) {
+    if (cause instanceof ReviewError && !required) return []
+    throw cause
+  }
+  return listDefinitionStatus()
+}
+
+/**
+ * Words the glossary defines that no material in the input is described by:
+ * their definitions would sit in the table and show nowhere, because a
+ * word's list exists only for a word some source prints about a material.
+ * Usually a typo, or a definition collected ahead of its materials.
+ */
+function unusedGlossaryWords(bundle: MaterialDataBundle): string[] {
+  if (bundle.glossary === null) return []
+  const printed = new Set(
+    bundle.materials.flatMap((material) =>
+      material.cited_odors.flatMap((line) => line.descriptors.map(headWord))
+    )
+  )
+  return [
+    ...new Set(bundle.glossary.definitions.map(({ word }) => word)),
+  ].filter((word) => !printed.has(word))
+}
+
+/* -------------------------------------------------------------------------
  * Run
  * ---------------------------------------------------------------------- */
 
@@ -1193,8 +1314,16 @@ async function main(): Promise<void> {
       `${bundle.families.length} families, ` +
       `${bundle.usageCategories.length} usage categories, ` +
       `${plural(bundle.hazardCodes.length, 'hazard code')}, ` +
-      `${plural(bundle.chemicalClasses.length, 'chemical class', 'chemical classes')}`
+      `${plural(bundle.chemicalClasses.length, 'chemical class', 'chemical classes')}` +
+      (bundle.glossary === null
+        ? `; no ${GLOSSARY_FILE}, so stored definitions of odor words are left as they are`
+        : `, ${plural(bundle.glossary.definitions.length, 'definition')} of odor words`)
   )
+  for (const word of unusedGlossaryWords(bundle)) {
+    log(
+      `WARNING: ${GLOSSARY_FILE} defines "${word}", which no material in the input is described by; it will show nowhere`
+    )
+  }
   if (bundle.materials.length === 0) {
     log('WARNING: the input set contains no material files')
   }
@@ -1280,6 +1409,9 @@ async function main(): Promise<void> {
   // Before any write: a database without the review gate's columns would
   // otherwise take the reference-table writes and then fail mid-run.
   await assertReviewGateMigrated()
+  // Only when there is a glossary to write: a set without one seeds a
+  // database that has not had migration 0018 yet.
+  if (bundle.glossary !== null) await assertGlossaryMigrated()
 
   // Snapshot BEFORE writing: the prune guard has to weigh the input against
   // the corpus as it stands, not against the corpus this run just topped up.
@@ -1341,6 +1473,16 @@ async function main(): Promise<void> {
   const similarityRows = await writeSimilarity(bundle, materialIdBySlug)
   log(`similarity written (${plural(similarityRows, 'row')})`)
 
+  // After the materials, so a source row both cite ends as the glossary
+  // declares it, and before the fingerprints below read it.
+  if (bundle.glossary !== null) {
+    const glossary = await writeGlossary(bundle.glossary)
+    log(
+      `glossary written (${plural(glossary.written, 'definition')}` +
+        `${glossary.removed === 0 ? '' : `, ${glossary.removed} no longer in the file removed`})`
+    )
+  }
+
   if (options.prune) {
     if (absent.length === 0) {
       log('prune: no live material is absent from the input')
@@ -1388,6 +1530,26 @@ async function main(): Promise<void> {
   for (const status of hidden) log(`  hidden — ${status.slug}: ${status.state}`)
   if (hidden.length > 0) {
     log('  to review one: npm run db:review show <slug>')
+  }
+
+  // The glossary's own gate. Read after everything else has been written: a
+  // material file that rewrote a source a definition cites has hidden it,
+  // and that is worth a line even in a run that carried no glossary.
+  const definitions = await storedDefinitions(bundle.glossary !== null)
+  if (definitions.length > 0 || bundle.glossary !== null) {
+    const unseen = definitions.filter(({ state }) => state !== 'published')
+    log(
+      `glossary gate: ${definitions.length - unseen.length} of ` +
+        `${plural(definitions.length, 'definition')} published`
+    )
+    for (const { stored, state } of unseen) {
+      log(
+        `  hidden — ${stored.definition.word} (${stored.definition.attribution}): ${state}`
+      )
+    }
+    if (unseen.length > 0) {
+      log('  to read one: npm run db:review show-word <word>')
+    }
   }
 
   log(`done in ${((Date.now() - startedAt) / 1000).toFixed(1)}s`)
