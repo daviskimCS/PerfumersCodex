@@ -173,6 +173,27 @@ export interface CitedOdor {
   sourceId: string
 }
 
+/**
+ * What one published source says an odor word means, in that source's own
+ * words (migration 0018; accepted by the maker 2026-12-20). Shown above the
+ * word's list at `/materials?word=`, never on a material page, and never as
+ * this site's wording. Only a definition the maker published reaches this
+ * shape (`lib/db/odor-definitions.ts`).
+ */
+export interface OdorWordDefinition {
+  /** The head word of `lib/odor-words.ts`: "balsamic". */
+  word: string
+  /** The entry's heading as the source prints it: "BALSAMIC". */
+  term: string
+  /** The definition exactly as printed. */
+  quote: string
+  /** Who wrote it, as the source names them: "IFRA". */
+  attribution: string
+  /** The line the source's terms of use require beside it, or null. */
+  credit: string | null
+  source: Citation
+}
+
 export interface UsageGuidance {
   typicalPctMin: number | null
   typicalPctMax: number | null

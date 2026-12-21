@@ -637,6 +637,64 @@ export const materialCitedOdors = pgTable(
 ).enableRLS()
 
 /**
+ * What a published source says an odor word means, in its own words
+ * (migration 0018, the maker's decision of 2026-12-20,
+ * docs/proposals/cited-glossary.md). One row per source and word: `term` is
+ * the entry's heading as the source prints it, `quote` the definition exactly
+ * as printed, `attribution` who wrote it, and `credit` the line the source's
+ * terms of use require beside it, when they require one.
+ *
+ * `word` is a head word of `lib/odor-words.ts`: the word a band and
+ * `/materials?word=` call it by. Which printed forms are one word is that
+ * file's list and nothing in the database, so validation, not a constraint,
+ * holds `term` to `word` (`lib/validation/odor-glossary.ts`).
+ *
+ * A definition has a review gate of its own, apart from any material's
+ * (`lib/review/definition-fingerprint.ts`): it is public only while
+ * `reviewed_hash` equals the fingerprint of the row and its source as they
+ * are now. There is no stored copy of that fingerprint, because the one
+ * public read recomputes it (`lib/db/odor-definitions.ts`). The seed never
+ * writes `reviewed_hash`; only `npm run db:review publish-word` does.
+ *
+ * Never the maker's wording and never a description of a material. Editorial
+ * table: RLS enabled, no policies.
+ */
+export const odorWordDefinitions = pgTable(
+  'odor_word_definitions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    word: text('word').notNull(),
+    /** The data file's order among one word's definitions. */
+    position: smallint('position').notNull(),
+    term: text('term').notNull(),
+    quote: text('quote').notNull(),
+    attribution: text('attribution').notNull(),
+    credit: text('credit'),
+    /** A quotation — citation-mandatory. */
+    sourceId: uuid('source_id')
+      .notNull()
+      .references(() => sources.id),
+    reviewedHash: text('reviewed_hash'),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  },
+  (t) => [
+    // One definition of a word from one document. Leads with `word`, so it
+    // also serves the per-word read, and it is the seed's upsert key: a
+    // re-seed updates the row in place and keeps its review.
+    unique('odor_word_definitions_word_source_uniq').on(t.word, t.sourceId),
+    check(
+      'odor_word_definitions_word_check',
+      sql`${t.word} = lower(${t.word})`
+    ),
+    check('odor_word_definitions_position_check', sql`${t.position} >= 0`),
+    check(
+      'odor_word_definitions_review_check',
+      sql`(${t.reviewedHash} IS NULL) = (${t.reviewedAt} IS NULL)`
+    ),
+  ]
+).enableRLS()
+
+/**
  * Where a material with no single structure comes from (migration 0016): the
  * plant, the part used, what it is made into and, when it is sold diluted,
  * what it is sold in. It stands where a molecule's drawing stands, on the
