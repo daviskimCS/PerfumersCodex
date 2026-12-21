@@ -174,8 +174,8 @@ export default function AboutReadingPage() {
           The <strong>colored bands</strong> under a material’s name collect
           those words. A wider band (a taller one on a phone) means more of the
           sources use that word, not that the smell is stronger. The colors only
-          tell the words apart. Choose a word to see every material whose
-          sources use it.
+          tell the words apart. Choose a word to read the lines it comes from,
+          with a link to every material whose sources use it.
         </p>
       </LegalSection>
 

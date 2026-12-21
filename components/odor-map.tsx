@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Minus, Plus, RotateCcw } from 'lucide-react'
 
+import { termStyle } from '@/components/material/odor-styles'
 import { Button } from '@/components/ui/button'
 import type { OdorMap, OdorMapPoint } from '@/lib/odor-map/map'
 import {
@@ -29,8 +30,10 @@ import { hitRadii, placeLabels, type Box } from '@/lib/volatility/chart'
  * text is never scaled down to fit a phone. Zooming moves the dots apart but
  * leaves dots and text their size, which is what makes room for more names.
  *
- * No colour but the site's own (AGENTS.md: colour belongs to the material's
- * page): a group is told apart by its outline and its word.
+ * Colour (maker's decision 2026-12-20): a group's area takes the colour its
+ * word has on every material page, and the hovered material's words show in
+ * their band colours. Never a claim: a group is told apart by its outline
+ * and its printed word, and every coloured word in the card is printed.
  *
  * Accessibility: the SVG is one labelled image, and its dots stay out of the
  * tab order because the table under the map has the same links and words in
@@ -294,6 +297,11 @@ function MapFrame({
                 onClick={() => focusGroup(index)}
                 className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring aria-pressed:border-brand aria-pressed:bg-brand-subtle"
               >
+                <span
+                  aria-hidden="true"
+                  style={termStyle(label)}
+                  className="odor-group inline-block size-2.5 rounded-full bg-(--swatch) ring-1 ring-foreground"
+                />
                 {label}
                 <span className="font-mono text-xs text-muted-foreground">
                   {members.length}
@@ -343,18 +351,20 @@ function MapFrame({
                 key={label}
                 strokeLinejoin="round"
                 strokeLinecap="round"
-                className={isDimmed(index) ? 'opacity-40' : undefined}
+                style={termStyle(label)}
+                className={cn('odor-group', isDimmed(index) && 'opacity-40')}
               >
-                {/* A hairline edge, so two outlines that overlap stay two. */}
+                {/* An edge in the word's colour, so two outlines that overlap
+                    stay two. */}
                 <path
                   d={d}
                   strokeWidth={layout.outset * 2 + 2}
-                  className="fill-border-strong stroke-border-strong"
+                  className="group-edge"
                 />
                 <path
                   d={d}
                   strokeWidth={layout.outset * 2}
-                  className="fill-muted stroke-muted"
+                  className="group-area"
                 />
               </g>
             )
@@ -608,7 +618,18 @@ function Tooltip({
       }}
     >
       <p className="font-medium">{point.canonicalName}</p>
-      <p className="mt-1 text-muted-foreground">{point.terms.join(', ')}</p>
+      {/* Each word in its band colour, as on the material's page. */}
+      <ul className="mt-2 flex flex-wrap gap-1">
+        {point.terms.map((term) => (
+          <li
+            key={term}
+            style={termStyle(term)}
+            className="swatch rounded px-1.5 py-0.5 text-xs"
+          >
+            {term}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
