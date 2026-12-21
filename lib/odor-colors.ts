@@ -91,16 +91,27 @@ const NEUTRAL: Oklch = [0.84, 0.02, 70]
  */
 const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Citrus
-  [[0.88, 0.17, 96], ['citrus']],
+  [
+    [0.88, 0.17, 96],
+    ['fresh citrus', 'citrus', 'citrus peel'],
+  ],
   [
     [0.92, 0.16, 104],
-    ['lemon', 'lemon peel'],
+    ['lemon peel', 'lemon'],
   ],
   [[0.85, 0.17, 122], ['lime']],
   [[0.8, 0.12, 132], ['verbena']],
   [
     [0.82, 0.16, 82],
-    ['zesty citrus', 'bergamot', 'zesty-bergamot/mandarin'],
+    [
+      'zesty citrus',
+      'bergamot',
+      'zesty-bergamot/mandarin',
+      'kiwi',
+      'orange',
+      'orange peel',
+      'pineapple',
+    ],
   ],
   [
     [0.79, 0.15, 68],
@@ -110,19 +121,28 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Floral
   [
     [0.81, 0.1, 2],
-    ['floral', 'fresh floral', 'narcotic-floral', 'erogenic-floral'],
+    [
+      'floral',
+      'clean floral',
+      'fresh floral',
+      'narcotic-floral',
+      'erogenic-floral',
+      'erogenic',
+      'floral-orange',
+      'waxy-floral',
+    ],
   ],
   [
     [0.72, 0.14, 8],
     ['rose', 'red rose', 'rose petals', 'geranium'],
   ],
   [
-    [0.94, 0.04, 100],
+    [0.96, 0, 100],
     ['jasmine', 'tuberose'],
   ],
   [
-    [0.9, 0.06, 130],
-    ['muguet', 'floral-green', 'green floral'],
+    [0.9, 0.1, 130],
+    ['muguet', 'floral-green'],
   ],
   [[0.76, 0.1, 345], ['cyclamen']],
   [
@@ -132,11 +152,11 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
 
   // Fruit
   [
-    [0.76, 0.13, 25],
+    [0.7, 0.13, 25],
     ['fruity', 'tropical'],
   ],
   [
-    [0.83, 0.11, 60],
+    [0.83, 0.125, 60],
     ['peach', 'apricot'],
   ],
   [[0.84, 0.1, 52], ['melon']],
@@ -154,8 +174,8 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
     ],
   ],
   [
-    [0.5, 0.11, 330],
-    ['plum', 'grape', 'dried fruit'],
+    [0.49, 0.11, 330],
+    ['grape', 'plum', 'black currant', 'dried fruit', 'blackberry', 'cassis'],
   ],
   [
     [0.83, 0.14, 118],
@@ -176,7 +196,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
     [0.6, 0.12, 145],
     ['leafy', 'foliage', 'ivy', 'fig leaf', 'galbanum'],
   ],
-  [[0.8, 0.1, 145], ['cucumber']],
+  [[0.82, 0.105, 146], ['cucumber']],
   [
     [0.66, 0.08, 130],
     ['herbal', 'weedy', 'warm herbaceous', 'arnica', 'bay', 'aromatic'],
@@ -190,8 +210,8 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
     ['moss', 'oakmoss'],
   ],
   [
-    [0.72, 0.085, 112],
-    ['tea', 'green tea', 'slightly-vetiver'],
+    [0.71, 0.105, 112],
+    ['tea', 'green tea', 'vetiver'],
   ],
 
   // Water and air
@@ -210,7 +230,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   ],
   [
     [0.6, 0.11, 42],
-    ['cedar', 'cedar wood', 'guaiacwood'],
+    ['cedar', 'guaiacwood'],
   ],
   [
     [0.82, 0.065, 68],
@@ -226,14 +246,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Amber, resin and balsam
   [
     [0.77, 0.14, 72],
-    [
-      'amber',
-      'woody-ambery',
-      'amber woody',
-      'wood-amber',
-      'powdery amber',
-      'ambery/vanillic',
-    ],
+    ['amber', 'woody-ambery', 'powdery amber', 'ambery/vanillic'],
   ],
   [[0.8, 0.03, 85], ['ambergris']],
   [
@@ -276,7 +289,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Spice
   [
     [0.72, 0.11, 45],
-    ['spicy', 'cinnamon'],
+    ['spicy', 'cinnamon', 'cinnamyl'],
   ],
   [[0.7, 0.14, 14], ['pepper']],
   [
@@ -290,19 +303,19 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
     [0.54, 0.08, 62],
     ['tobacco', 'damp cigar tobacco', 'dry leafy'],
   ],
-  [[0.42, 0.06, 35], ['black tea']],
+  [[0.585, 0.2, 35], ['black tea']],
   [
-    [0.45, 0.012, 60],
+    [0.34, 0.012, 60],
     ['smoky', 'burnt', 'burnt wood', 'tar-like'],
   ],
 
   // Musk, animal and powder
   [
     [0.83, 0.05, 325],
-    ['musk', 'ambrette'],
+    ['musk', 'ambrette', 'ambrette seed', 'ambrette seeds oil'],
   ],
   [
-    [0.5, 0.07, 15],
+    [0.39, 0.065, 51],
     ['animal', 'fecal', 'castoreum'],
   ],
   [
