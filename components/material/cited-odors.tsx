@@ -27,11 +27,14 @@ export function CitedOdorsPanel({
   slug,
   citedOdors,
   sources,
+  familySlug,
 }: {
   /** Only for the link to the odor map, where this material is marked. */
   slug: string
   citedOdors: CitedOdor[]
   sources: Citation[]
+  /** The same family the bands were given, so a mark matches its band. */
+  familySlug: string | undefined
 }) {
   return (
     <PanelSection
@@ -92,7 +95,7 @@ export function CitedOdorsPanel({
                             <span
                               key={at}
                               className="swatch rounded-sm box-decoration-clone px-1 py-0.5"
-                              style={termStyle(segment.text)}
+                              style={termStyle(segment.text, familySlug)}
                             >
                               {segment.text}
                             </span>

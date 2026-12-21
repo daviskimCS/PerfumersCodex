@@ -15,6 +15,18 @@ import { wordOf } from '@/lib/odor-words'
  * they mean the same smell. Forms of one word (`lib/odor-words.ts`) share a
  * band, so they share one colour, listed under the first form.
  *
+ * ON A MATERIAL'S PAGE a word far in hue from the field loses part of its
+ * chroma (`beside`), so one brick-red band does not shout across a lemon
+ * page. It is the same word in the same hue, only quieter; everywhere else,
+ * and on a page whose family has no colour, a word has its one colour.
+ *
+ * DARK MODE keeps these colours, a little dimmer (`DARK_FIELD`, `DARK_TERM`),
+ * and never darkens them to match the page: a dark yellow is olive, and a
+ * lemon page turned mustard (maker's decision 2026-12-20). So a field or a
+ * band is a light piece on a dark page, with the same ink it has in light
+ * mode. Do not bring back a darkened field: the test refuses a yellow that
+ * loses its lightness.
+ *
  * THE MAKER OWNS THESE TABLES. To change a colour, edit its line. A colour is
  * OKLCH: lightness 0 to 1, chroma (0 is grey), hue in degrees. Contrast looks
  * after itself: `swatch` nudges the lightness until the text on it passes.
@@ -262,7 +274,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
 
   // Spice
   [
-    [0.65, 0.16, 35],
+    [0.72, 0.11, 45],
     ['spicy', 'cinnamon'],
   ],
   [[0.7, 0.14, 14], ['pepper']],
@@ -327,6 +339,32 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
     ['phenolic', 'moth ball', 'naphthelene', 'unpleasant'],
   ],
 ]
+
+/**
+ * What a colour keeps of its lightness and its chroma on a dark page. Small
+ * on purpose: yellow turns to mustard from about a tenth less lightness.
+ */
+const DARK_FIELD = { lightness: 0.95, chroma: 0.97 }
+const DARK_TERM = { lightness: 0.9, chroma: 0.95 }
+
+/**
+ * A word beside a field: further than `NEAR` degrees of hue from it, the word
+ * gives up chroma, down to half at the far side of the wheel, and gains a
+ * little lightness so it stays a colour and not a mud. Greys have no hue to
+ * measure and stay as they are.
+ */
+const NEAR = 45
+const FADE_OVER = 150
+const GREY_BELOW = 0.04
+
+function beside([lightness, chroma, hue]: Oklch, fieldHue: number): Oklch {
+  if (chroma <= GREY_BELOW) return [lightness, chroma, hue]
+  const apart = Math.abs(hue - fieldHue) % 360
+  const distance = Math.min(apart, 360 - apart)
+  if (distance <= NEAR) return [lightness, chroma, hue]
+  const kept = Math.max(0.5, 1 - (distance - NEAR) / FADE_OVER)
+  return [Math.min(0.95, lightness + (1 - kept) * 0.08), chroma * kept, hue]
+}
 
 /** How far each word in a group steps from the group's own lightness. */
 const STEPS = [0, 0.04, -0.04, 0.07, -0.07, 0.02, -0.02, 0.055]
@@ -437,16 +475,29 @@ export function familyField(slug: string | undefined): {
   const [lightness, chroma, hue] = FAMILY_COLORS[slug ?? ''] ?? NEUTRAL
   return {
     light: field([lightness, chroma, hue], 0.42),
-    dark: field([Math.min(lightness * 0.5, 0.42), chroma * 0.62, hue], 0.87),
+    dark: field(
+      [lightness * DARK_FIELD.lightness, chroma * DARK_FIELD.chroma, hue],
+      0.4
+    ),
   }
 }
 
-/** The colour of one word a source uses; grey for a word in no group. */
-export function termSwatch(term: string): ThemedSwatch {
+/**
+ * The colour of one word a source uses; grey for a word in no group. On a
+ * material's page, pass its first family: the word is then quieter the
+ * further its hue is from that family's field (`beside`).
+ */
+export function termSwatch(term: string, familySlug?: string): ThemedSwatch {
+  const own = TERM_COLORS.get(wordOf(foldOdorTerm(term))) ?? NEUTRAL
+  const family = FAMILY_COLORS[familySlug ?? '']
   const [lightness, chroma, hue] =
-    TERM_COLORS.get(wordOf(foldOdorTerm(term))) ?? NEUTRAL
+    family === undefined ? own : beside(own, family[2])
   return {
     light: swatch([lightness, chroma, hue]),
-    dark: swatch([lightness * 0.8 + 0.02, chroma * 0.88, hue]),
+    dark: swatch([
+      lightness * DARK_TERM.lightness,
+      chroma * DARK_TERM.chroma,
+      hue,
+    ]),
   }
 }
