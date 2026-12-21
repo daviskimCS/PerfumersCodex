@@ -7,6 +7,13 @@ import { About } from '@/components/fold'
 import { VolatilityChart } from '@/components/volatility-chart'
 import { getVolatilityMap } from '@/lib/db/volatility'
 import { formatLogP } from '@/components/material/format'
+import { fieldStyle } from '@/components/material/odor-styles'
+import { cn } from '@/lib/utils'
+import {
+  familiesOnMap,
+  pickedFamily,
+  volatilityHref,
+} from '@/lib/volatility/families'
 
 /**
  * The volatility map: every published material with a structure, placed by
@@ -15,7 +22,8 @@ import { formatLogP } from '@/components/material/format'
  * Read per request like every editorial page: no cache, so a re-seed that
  * hides a material takes it off the map at once (AGENTS.md, review gate).
  * `?highlight=<slug>` marks one material, which is how a material page links
- * here. The chart is never embedded on a material page: that page's
+ * here. `?family=<slug>` paints one family's dots in its colour
+ * (`lib/volatility/families.ts`). The chart is never embedded on a material page: that page's
  * fingerprint covers its own data only (lib/db/volatility.ts).
  */
 
@@ -38,13 +46,21 @@ function first(value: string | string[] | undefined): string | undefined {
 const LINK_CLASSNAME =
   'text-brand underline underline-offset-4 hover:no-underline'
 
+const PICKER_CLASSNAME = cn(
+  'inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm transition-colors outline-none',
+  'hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring aria-[current=true]:border-brand aria-[current=true]:bg-brand-subtle'
+)
+
 export default async function VolatilityPage({
   searchParams,
 }: {
   searchParams: Promise<RawSearchParams>
 }) {
-  const requested = first((await searchParams).highlight)?.trim() || null
+  const params = await searchParams
+  const requested = first(params.highlight)?.trim() || null
   const { points, publishedCount } = await getVolatilityMap()
+  const families = familiesOnMap(points)
+  const family = pickedFamily(first(params.family), families) ?? null
 
   // Only a slug that is actually plotted is honoured. Anything else (a
   // natural, an unpublished or mistyped slug) gets a note that names
@@ -123,10 +139,57 @@ export default async function VolatilityPage({
         />
       ) : (
         <>
-          <figure className="mt-10">
+          {families.length === 0 ? null : (
+            <nav aria-label="Colour one family" className="mt-10">
+              <p className="mb-2 text-sm text-muted-foreground">
+                Colour one family
+              </p>
+              <ul className="flex flex-wrap gap-2">
+                <li>
+                  <Link
+                    href={volatilityHref({ highlight: highlighted?.slug })}
+                    aria-current={family === null ? 'true' : undefined}
+                    scroll={false}
+                    className={PICKER_CLASSNAME}
+                  >
+                    None
+                  </Link>
+                </li>
+                {families.map((option) => (
+                  <li key={option.slug}>
+                    <Link
+                      href={volatilityHref({
+                        family: option.slug,
+                        highlight: highlighted?.slug,
+                      })}
+                      aria-current={
+                        option.slug === family?.slug ? 'true' : undefined
+                      }
+                      scroll={false}
+                      className={PICKER_CLASSNAME}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="family-dot inline-block size-2.5 rounded-full ring-1 ring-foreground"
+                        style={fieldStyle(option.slug)}
+                      />
+                      {option.name}
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {option.count}
+                        <span className="sr-only"> materials</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+
+          <figure className={families.length === 0 ? 'mt-10' : 'mt-6'}>
             <VolatilityChart
               points={points}
               highlight={highlighted?.slug ?? null}
+              family={family}
             />
             <figcaption className="mt-4 max-w-measure text-sm text-muted-foreground">
               {points.length} {points.length === 1 ? 'material' : 'materials'}{' '}
@@ -168,6 +231,9 @@ export default async function VolatilityPage({
               <tbody>
                 {points.map((point) => {
                   const isHighlight = point.slug === highlighted?.slug
+                  const isPicked =
+                    family !== null &&
+                    point.families.some(({ slug }) => slug === family.slug)
                   return (
                     <tr
                       key={point.slug}
@@ -192,6 +258,16 @@ export default async function VolatilityPage({
                         >
                           {point.canonicalName}
                         </Link>
+                        {isPicked && family !== null ? (
+                          <span className="ml-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <span
+                              aria-hidden="true"
+                              className="family-dot inline-block size-2 rounded-full ring-1 ring-foreground"
+                              style={fieldStyle(family.slug)}
+                            />
+                            {family.name}
+                          </span>
+                        ) : null}
                       </th>
                       <td className="py-2.5 pr-4 text-right font-mono text-sm tabular-nums">
                         {point.molecularWeight}

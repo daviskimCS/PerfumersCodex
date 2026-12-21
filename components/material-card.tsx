@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 
 import { humanize } from '@/components/material/format'
+import { fieldStyle } from '@/components/material/odor-styles'
 import { isSafeStructureSvg } from '@/lib/structure/svg'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -20,7 +21,8 @@ import { cn } from '@/lib/utils'
  * Server component. The whole card is one link rather than a link on the
  * title, because a 200px-wide card with a 20px click target is a worse
  * affordance than a slightly less granular one — which is also why the family
- * names render as plain badges and not as links to `/families/[slug]`:
+ * names render as plain badges, each with a dot of its family's colour, and
+ * not as links to `/families/[slug]`:
  * interactive elements cannot nest inside an anchor. The family pages and the
  * index's filter row are where family navigation lives.
  *
@@ -101,6 +103,13 @@ export function MaterialCard({
                     truncates instead of pushing past the card's edge; the
                     full name is on the material page. */}
                 <Badge variant="outline" className="block max-w-full truncate">
+                  {/* The family's colour as a mark beside its name (maker's
+                      decision 2026-12-20): decoration, the name says which. */}
+                  <span
+                    aria-hidden="true"
+                    className="family-dot mr-1.5 inline-block size-2 rounded-full ring-1 ring-foreground"
+                    style={fieldStyle(family.slug)}
+                  />
                   {family.name}
                 </Badge>
               </li>
