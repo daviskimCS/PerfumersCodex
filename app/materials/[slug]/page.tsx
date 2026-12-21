@@ -292,6 +292,7 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
         <ScentBands
           citedOdors={material.citedOdors}
           sources={material.sources}
+          familySlug={material.families[0]?.slug}
         />
       </header>
 
@@ -317,6 +318,7 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
                   olfactive={material.olfactive}
                   citedOdors={material.citedOdors}
                   sources={material.sources}
+                  familySlug={material.families[0]?.slug}
                 />
               ),
               safety: (

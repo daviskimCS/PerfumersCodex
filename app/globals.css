@@ -922,7 +922,8 @@
      colour known to read there.
 
      `.material-field` adds what controls need, and inks the molecule: its
-     bonds in a deep (in dark mode, pale) shade of the field's hue, its atom
+     bonds in a deep shade of the field's hue (pale on a family dark enough
+     to take light text; the field is a light piece in both themes), its atom
      labels and the bonds to them in the text ink, at a weight that carries
      at this size. `!important` is the only way past the inline `style` RDKit
      writes; display only, the stored markup is untouched.
