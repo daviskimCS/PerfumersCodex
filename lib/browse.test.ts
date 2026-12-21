@@ -51,7 +51,7 @@ describe('readBrowseQuery', () => {
 
   it.each([
     ['Musky', 'musk'],
-    ['  CEDAR   WOOD ', 'cedar wood'],
+    ['  BURNT   WOOD ', 'burnt wood'],
     ['intensely green', 'green'],
     // In no line of the maker's list, so nothing but itself.
     ['rose petals', 'rose petals'],

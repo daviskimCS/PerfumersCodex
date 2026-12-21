@@ -142,7 +142,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   ],
   [
     [0.9, 0.1, 130],
-    ['muguet', 'floral-green', 'green floral'],
+    ['muguet', 'floral-green'],
   ],
   [[0.76, 0.1, 345], ['cyclamen']],
   [
@@ -211,7 +211,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   ],
   [
     [0.71, 0.105, 112],
-    ['tea', 'green tea', 'slightly-vetiver'],
+    ['tea', 'green tea', 'vetiver'],
   ],
 
   // Water and air
@@ -230,7 +230,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   ],
   [
     [0.6, 0.11, 42],
-    ['cedar', 'cedar wood', 'guaiacwood'],
+    ['cedar', 'guaiacwood'],
   ],
   [
     [0.82, 0.065, 68],
@@ -246,14 +246,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Amber, resin and balsam
   [
     [0.77, 0.14, 72],
-    [
-      'amber',
-      'woody-ambery',
-      'amber woody',
-      'wood-amber',
-      'powdery amber',
-      'ambery/vanillic',
-    ],
+    ['amber', 'woody-ambery', 'powdery amber', 'ambery/vanillic'],
   ],
   [[0.8, 0.03, 85], ['ambergris']],
   [
