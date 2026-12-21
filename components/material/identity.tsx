@@ -154,7 +154,11 @@ export function MaterialIdentity({ material }: { material: MaterialDetail }) {
   )
 
   return (
-    <section aria-labelledby="identity-heading" className="mt-12">
+    <section
+      aria-labelledby="identity-heading"
+      data-part="names"
+      className="mt-12"
+    >
       <details className="disclosure group/identity border-y border-border">
         <summary className="flex cursor-pointer list-none items-start gap-2 py-3 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
           {/* Top-aligned: on a phone the summary wraps to several lines. */}

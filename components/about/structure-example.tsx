@@ -20,12 +20,13 @@ import { getMaterialBySlug } from '@/lib/db/materials'
  * so the text never waits for the database.
  *
  * Iso E Super because /about already names it as its example of a synthetic.
+ * `/about/example` shows the same material's whole page (`EXAMPLE_SLUG`).
  * If it is not published (the review gate hides a page whenever its data
  * changes) or has no drawing, the two definitions return as text: the
  * section must never lose them. A failed read is not caught here; it reaches
  * `app/about/error.tsx` (docs/architecture.md D4).
  */
-const EXAMPLE_SLUG = 'iso-e-super'
+export const EXAMPLE_SLUG = 'iso-e-super'
 
 /*
  * One frame for the figure and for its placeholder, so that nothing under it
