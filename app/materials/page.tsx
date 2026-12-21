@@ -1,10 +1,13 @@
 import { Suspense, ViewTransition, type ReactNode } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { FlaskConical, SearchX, X } from 'lucide-react'
+import { ChevronDown, FlaskConical, SearchX, X } from 'lucide-react'
 
-import { FilterMenu } from '@/components/browse/filter-menu'
-import { FiltersFold } from '@/components/browse/filters-fold'
+import {
+  FilterBar,
+  FilterChips,
+  FilterMenu,
+} from '@/components/browse/filter-menu'
 import { LimitGroups } from '@/components/browse/limit-groups'
 import { EmptyState } from '@/components/empty-state'
 import { About } from '@/components/fold'
@@ -20,6 +23,7 @@ import {
   browseHref,
   NO_STANDARD_NO_CODES,
   readBrowseQuery,
+  splitByCount,
   type BrowseQuery,
   type BrowseSort,
   type RawSearchParams,
@@ -72,11 +76,6 @@ const SORT_LABELS: Record<BrowseSort, string> = {
   limit: 'IFRA limit',
 }
 
-const OTHER_VIEWS = [
-  { href: '/volatility', label: 'Volatility map' },
-  { href: '/odor-map', label: 'Odor map' },
-]
-
 /**
  * Deliberately NOT async, and `searchParams` is passed down unawaited.
  *
@@ -97,25 +96,6 @@ export default function MaterialsPage({
       <p className="mt-3 max-w-measure text-muted-foreground">
         Every published entry, each with its sources.
       </p>
-
-      {/* Static, so it renders with the heading rather than waiting behind the
-          Suspense boundary below. Other ways into the same materials;
-          each page says what it is. */}
-      <ul
-        aria-label="Other ways to browse"
-        className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm"
-      >
-        {OTHER_VIEWS.map(({ href, label }) => (
-          <li key={href}>
-            <Link
-              href={href}
-              className="text-brand underline underline-offset-4 hover:no-underline"
-            >
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
 
       {/*
         The data-dependent half sits behind its own boundary rather than
@@ -421,6 +401,15 @@ function wordChoices(
    Controls — every one of them a link, so the browser does the work
    --------------------------------------------------------------------------- */
 
+/** What the records filter is called wherever it is named. */
+const RECORDED_LABEL = 'No IFRA Standard, no GHS codes'
+
+/**
+ * One line of menus, then what is chosen (maker's decision 2026-12-20; the
+ * rows of every choice that stood open here put some thirty-five buttons
+ * between the title and the first material). The same line on a phone, where
+ * it wraps to two.
+ */
 function Controls({
   query,
   families,
@@ -436,128 +425,290 @@ function Controls({
   /** How many materials the records filter lists, within the other filters. */
   recordedCount: number
   words: WordChoice[]
+  /** Undefined when none is chosen, or when no source prints it. */
   activeWord: IndexedOdorWord | undefined
   /** Empty for every sort but the limit's. */
   categories: IfraCategory[]
 }) {
+  // Empty classes are hidden like empty families: with a small corpus most of
+  // the curated list is empty, and a row of "0" links that each lead to an
+  // empty page reads as broken. The active class stays, so a shared ?class=
+  // link still shows what it is filtering on.
   const visibleClasses = classes.filter(
     (chemicalClass) =>
       chemicalClass.materialCount > 0 || chemicalClass.slug === query.class
   )
 
-  const activeCount = [
-    query.word,
-    query.family,
-    query.class,
-    query.recorded,
-  ].filter((value) => value !== null).length
+  // A value this page does not know is named as it was asked for, so the
+  // link that clears it is still there: the empty state below says the rest.
+  const chosenWord = activeWord?.forms[0] ?? query.word
+  const familyName =
+    families.find((family) => family.slug === query.family)?.name ??
+    query.family
+  const className =
+    classes.find((chemicalClass) => chemicalClass.slug === query.class)?.name ??
+    query.class
+  const recordedName =
+    query.recorded === NO_STANDARD_NO_CODES ? RECORDED_LABEL : query.recorded
+
+  /** What is chosen, each with the address that drops it alone. */
+  const chosen = [
+    chosenWord === null
+      ? null
+      : {
+          key: 'word',
+          label: `“${chosenWord}”`,
+          clear: `Clear the word ${chosenWord}`,
+          href: browseHref({ ...query, word: null, page: 1 }),
+        },
+    familyName === null
+      ? null
+      : {
+          key: 'family',
+          label: familyName,
+          clear: `Clear the family ${familyName}`,
+          href: browseHref({ ...query, family: null, page: 1 }),
+        },
+    className === null
+      ? null
+      : {
+          key: 'class',
+          label: className,
+          clear: `Clear the class ${className}`,
+          href: browseHref({ ...query, class: null, page: 1 }),
+        },
+    recordedName === null
+      ? null
+      : {
+          key: 'recorded',
+          label: recordedName,
+          clear: `Clear ${recordedName}`,
+          href: browseHref({ ...query, recorded: null, page: 1 }),
+        },
+  ].filter((chip) => chip !== null)
 
   return (
-    <FiltersFold activeCount={activeCount}>
-      <div className="flex flex-col gap-4 pb-4 md:pt-4">
-        <FilterRow label="Sort">
-          {(Object.keys(SORT_LABELS) as BrowseSort[]).map((sort) => (
-            <FilterLink
-              key={sort}
-              // Re-sorting from page 4 lands on page 4 of a different order,
-              // which is nobody's intent — every control resets to page 1.
-              href={browseHref({ ...query, sort, page: 1 })}
-              active={sort === query.sort}
-            >
-              {SORT_LABELS[sort]}
-            </FilterLink>
-          ))}
-        </FilterRow>
+    <div className="mt-8">
+      <FilterBar>
+        <FilterMenu
+          summary={
+            <>
+              <span className="text-muted-foreground">Sort:</span>{' '}
+              {SORT_LABELS[query.sort]}
+            </>
+          }
+        >
+          <Choices label="Sort" columns={false}>
+            {(Object.keys(SORT_LABELS) as BrowseSort[]).map((sort) => (
+              <Choice
+                key={sort}
+                // Re-sorting from page 4 lands on page 4 of a different
+                // order, which is nobody's intent — every control resets to
+                // page 1.
+                href={browseHref({ ...query, sort, page: 1 })}
+                active={sort === query.sort}
+              >
+                {SORT_LABELS[sort]}
+              </Choice>
+            ))}
+          </Choices>
+        </FilterMenu>
 
         {categories.length > 0 ? (
           <CategoryMenu query={query} categories={categories} />
         ) : null}
 
         {words.length > 0 || query.word !== null ? (
-          <WordFilter query={query} words={words} activeWord={activeWord} />
+          <WordMenu query={query} words={words} chosen={chosenWord} />
         ) : null}
 
         {families.length > 0 ? (
-          <FilterRow label="Family">
-            <FilterLink
-              href={browseHref({ ...query, family: null, page: 1 })}
-              active={query.family === null}
-            >
-              All
-            </FilterLink>
-            {families.map((family) => (
-              <FilterLink
-                key={family.slug}
-                href={browseHref({ ...query, family: family.slug, page: 1 })}
-                active={family.slug === query.family}
-              >
-                {family.name}
-                <Count value={family.materialCount} />
-              </FilterLink>
-            ))}
-          </FilterRow>
+          <FilterMenu
+            active={familyName !== null}
+            summary={<Named name="Family" chosen={familyName} />}
+          >
+            <Choices label="Family">
+              {families.map((family) => (
+                <Choice
+                  key={family.slug}
+                  href={browseHref({ ...query, family: family.slug, page: 1 })}
+                  active={family.slug === query.family}
+                >
+                  {family.name}
+                  <Count value={family.materialCount} />
+                </Choice>
+              ))}
+            </Choices>
+          </FilterMenu>
         ) : null}
 
         {/* The structural axis, beside the olfactive one rather than nested in
-          it: the two are independent and compose, so a reader can hold both
-          ("woody" AND "macrocyclic") and drop either without losing the
-          other. Empty classes are hidden like empty families: with a small
-          corpus most of the curated list is empty, and a row of "0" links that
-          each lead to an empty page reads as broken. The active class stays,
-          so a shared ?class= link still shows what it is filtering on. */}
+            it: the two are independent and compose, so a reader can hold both
+            ("woody" AND "macrocyclic") and drop either without losing the
+            other. */}
         {visibleClasses.length > 0 ? (
-          <FilterRow label="Class">
-            <FilterLink
-              href={browseHref({ ...query, class: null, page: 1 })}
-              active={query.class === null}
-            >
-              All
-            </FilterLink>
-            {visibleClasses.map((chemicalClass) => (
-              <FilterLink
-                key={chemicalClass.slug}
-                href={browseHref({
-                  ...query,
-                  class: chemicalClass.slug,
-                  page: 1,
-                })}
-                active={chemicalClass.slug === query.class}
-              >
-                {chemicalClass.name}
-                <Count value={chemicalClass.materialCount} />
-              </FilterLink>
-            ))}
-          </FilterRow>
+          <FilterMenu
+            active={className !== null}
+            summary={<Named name="Class" chosen={className} />}
+          >
+            <Choices label="Class">
+              {visibleClasses.map((chemicalClass) => (
+                <Choice
+                  key={chemicalClass.slug}
+                  href={browseHref({
+                    ...query,
+                    class: chemicalClass.slug,
+                    page: 1,
+                  })}
+                  active={chemicalClass.slug === query.class}
+                >
+                  {chemicalClass.name}
+                  <Count value={chemicalClass.materialCount} />
+                </Choice>
+              ))}
+            </Choices>
+          </FilterMenu>
         ) : null}
 
         {/* What the IFRA and GHS records hold, as their own words for it: "No
-          Standard" and "none recorded" are what a material's page prints.
-          Never "safe", "unrestricted" or "clean": the list's own line (under
-          its summary, outside this fold) says that it is none of those. Left
-          out when it would list nothing, like an empty family. */}
+            Standard" and "none recorded" are what a material's page prints.
+            Never "safe", "unrestricted" or "clean": the list's own line (under
+            its summary, outside these menus) says that it is none of those.
+            Left out when it would list nothing, like an empty family. */}
         {recordedCount > 0 || query.recorded !== null ? (
-          <FilterRow label="Recorded">
-            <FilterLink
-              href={browseHref({ ...query, recorded: null, page: 1 })}
-              active={query.recorded === null}
-            >
-              All
-            </FilterLink>
-            <FilterLink
-              href={browseHref({
-                ...query,
-                recorded: NO_STANDARD_NO_CODES,
-                page: 1,
-              })}
-              active={query.recorded === NO_STANDARD_NO_CODES}
-            >
-              No IFRA Standard, no GHS codes
-              <Count value={recordedCount} />
-            </FilterLink>
-          </FilterRow>
+          <FilterMenu
+            active={recordedName !== null}
+            summary={<Named name="More" chosen={recordedName} />}
+          >
+            <p className="px-2.5 pb-1 text-2xs tracking-wide text-muted-foreground uppercase">
+              What the records hold
+            </p>
+            <Choices label="What the records hold" columns={false}>
+              <Choice
+                href={browseHref({
+                  ...query,
+                  recorded: NO_STANDARD_NO_CODES,
+                  page: 1,
+                })}
+                active={query.recorded === NO_STANDARD_NO_CODES}
+              >
+                {RECORDED_LABEL}
+                <Count value={recordedCount} />
+              </Choice>
+            </Choices>
+          </FilterMenu>
         ) : null}
-      </div>
-    </FiltersFold>
+      </FilterBar>
+
+      {chosen.length === 0 ? null : (
+        <FilterChips>
+          {chosen.map(({ key, label, clear, href }) => (
+            <li key={key} className="max-w-full min-w-0">
+              <Button
+                asChild
+                variant="secondary"
+                size="lg"
+                className="max-w-full min-w-0 shrink"
+              >
+                <Link href={href} scroll={false} aria-label={clear}>
+                  <span className="min-w-0 truncate">{label}</span>
+                  <X aria-hidden="true" className="text-muted-foreground" />
+                </Link>
+              </Button>
+            </li>
+          ))}
+          {chosen.length < 2 ? null : (
+            <li>
+              <Link
+                href={browseHref({
+                  ...query,
+                  word: null,
+                  family: null,
+                  class: null,
+                  recorded: null,
+                  page: 1,
+                })}
+                scroll={false}
+                className="rounded-md px-1.5 py-1 text-sm text-brand underline underline-offset-4 outline-none hover:no-underline focus-visible:ring-3 focus-visible:ring-ring"
+              >
+                Clear all
+              </Link>
+            </li>
+          )}
+        </FilterChips>
+      )}
+
+      {/* Part of the filter, not decoration. It says which printed forms
+          count as the word, and whose words they are: above a list of
+          materials they would otherwise read as this site's description of
+          them. */}
+      {activeWord === undefined ? null : (
+        <p className="mt-2 max-w-measure text-sm text-muted-foreground">
+          Materials whose cited sources print {anyOf(activeWord.forms)}. The
+          words are the sources&rsquo; own, not this site&rsquo;s description.
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** A menu's name, and for a listener what is chosen in it. */
+function Named({ name, chosen }: { name: string; chosen: string | null }) {
+  return (
+    <>
+      {name}
+      {chosen === null ? null : <span className="sr-only">: {chosen}</span>}
+    </>
+  )
+}
+
+/** A menu's choices, one to a line, in columns where there is room. */
+function Choices({
+  label,
+  columns = true,
+  children,
+}: {
+  label: string
+  /** False for a list too short to need them. */
+  columns?: boolean
+  children: ReactNode
+}) {
+  return (
+    <ul
+      aria-label={label}
+      className={cn(
+        'grid gap-x-6',
+        columns ? 'sm:grid-cols-2 lg:grid-cols-3' : 'max-w-sm'
+      )}
+    >
+      {children}
+    </ul>
+  )
+}
+
+function Choice({
+  href,
+  active,
+  children,
+}: {
+  href: string
+  active: boolean
+  children: ReactNode
+}) {
+  return (
+    <li>
+      {/* aria-current="true" rather than "page": these change the current
+          view, they are not links to a different page of the site. They stay
+          put (`scroll={false}`): the list they change is right below. */}
+      <Link
+        href={href}
+        scroll={false}
+        aria-current={active ? 'true' : undefined}
+        className="flex items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset aria-[current]:bg-secondary aria-[current]:font-medium"
+      >
+        {children}
+      </Link>
+    </li>
   )
 }
 
@@ -577,156 +728,103 @@ function CategoryMenu({
   )?.categoryName
 
   return (
-    <MenuRow label="Limit for">
-      <FilterMenu
-        summary={
-          <>
-            <span className="sr-only">IFRA category </span>
-            {query.category}
-            {name === undefined ? null : ` · ${name}`}
-          </>
-        }
-      >
-        <ul aria-label="IFRA product category" className="gap-x-6 md:columns-2">
-          {categories.map(({ categoryId, categoryName }) => (
-            <li key={categoryId} className="break-inside-avoid">
-              <Link
-                href={browseHref({ ...query, category: categoryId, page: 1 })}
-                scroll={false}
-                prefetch={false}
-                aria-current={
-                  categoryId === query.category ? 'true' : undefined
-                }
-                className="grid grid-cols-[2.5rem_minmax(0,1fr)] rounded-lg px-2.5 py-2 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset aria-[current]:bg-secondary"
-              >
-                <span className="font-mono text-muted-foreground">
-                  {categoryId}
-                </span>
-                <span>{categoryName}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </FilterMenu>
-    </MenuRow>
+    <FilterMenu
+      summary={
+        <>
+          <span className="text-muted-foreground">Limit for:</span>{' '}
+          <span className="sr-only">IFRA category </span>
+          {query.category}
+          {name === undefined ? null : ` · ${name}`}
+        </>
+      }
+    >
+      <ul aria-label="IFRA product category" className="gap-x-6 md:columns-2">
+        {categories.map(({ categoryId, categoryName }) => (
+          <li key={categoryId} className="break-inside-avoid">
+            <Link
+              href={browseHref({ ...query, category: categoryId, page: 1 })}
+              scroll={false}
+              prefetch={false}
+              aria-current={categoryId === query.category ? 'true' : undefined}
+              className="grid grid-cols-[2.5rem_minmax(0,1fr)] rounded-lg px-2.5 py-2 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset aria-[current]:bg-secondary"
+            >
+              <span className="font-mono text-muted-foreground">
+                {categoryId}
+              </span>
+              <span>{categoryName}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </FilterMenu>
   )
 }
 
 /**
- * The odor words, folded: there are a few for every material, so a row of
- * them all would be the longest thing on the page. The chosen one stands
- * before the fold, as the link that clears it.
+ * The odor words: there are a few for every material, so the menu leads with
+ * the ones that list the most materials and folds the long tail under them
+ * (`splitByCount`).
  *
- * The line under it is part of the filter, not decoration. It says which
- * printed forms count as the word, and whose words they are: above a list of
- * materials they would otherwise read as this site's description of them.
+ * Its first line says whose words they are, here and under the chips once
+ * one is chosen: above a list of materials they would otherwise read as this
+ * site's description of them.
  */
-function WordFilter({
+function WordMenu({
   query,
   words,
-  activeWord,
+  chosen,
 }: {
   query: BrowseQuery
   words: WordChoice[]
-  /** Undefined when none is chosen, or when no source prints it. */
-  activeWord: IndexedOdorWord | undefined
+  /** The word chosen, by a form some source prints, or as it was asked for. */
+  chosen: string | null
 }) {
-  const everyWord = browseHref({ ...query, word: null, page: 1 })
-  // An unknown word is shown as it was asked for: the empty state below says
-  // that no source prints it.
-  const chosen = activeWord?.forms[0] ?? query.word
-
-  return (
-    <div>
-      <MenuRow label="Word" inline={chosen !== null}>
-        <FilterMenu
-          summary={chosen === null ? 'All words' : 'Other words'}
-          chosen={
-            chosen === null ? undefined : (
-              <Button
-                asChild
-                variant="secondary"
-                size="lg"
-                className="max-w-full min-w-0 shrink"
-              >
-                <Link
-                  href={everyWord}
-                  scroll={false}
-                  aria-label={`Clear the word ${chosen}`}
-                >
-                  <span className="min-w-0 truncate">{chosen}</span>
-                  <X aria-hidden="true" className="text-muted-foreground" />
-                </Link>
-              </Button>
-            )
-          }
-        >
-          <p className="max-w-measure text-sm text-muted-foreground">
-            What published sources say a material smells like, in their words,
-            not this site&rsquo;s.
-          </p>
-          <ul
-            aria-label="Word"
-            className="mt-2 flex flex-wrap items-center gap-1"
-          >
-            <FilterLink
-              href={everyWord}
-              active={query.word === null}
-              prefetch={false}
-            >
-              All
-            </FilterLink>
-            {words.map(({ word, term, count }) => (
-              <FilterLink
-                key={word}
-                href={browseHref({ ...query, word, page: 1 })}
-                active={word === query.word}
-                prefetch={false}
-              >
-                {term}
-                <Count value={count} />
-              </FilterLink>
-            ))}
-          </ul>
-        </FilterMenu>
-      </MenuRow>
-
-      {activeWord === undefined ? null : (
-        <p className="mt-2 max-w-measure text-sm text-muted-foreground">
-          Materials whose cited sources print {anyOf(activeWord.forms)}. The
-          words are the sources&rsquo; own, not this site&rsquo;s description.
-        </p>
-      )}
-    </div>
+  const { first, rest } = splitByCount(words)
+  const wordLink = ({ word, term, count }: WordChoice) => (
+    <FilterLink
+      key={word}
+      href={browseHref({ ...query, word, page: 1 })}
+      active={word === query.word}
+      prefetch={false}
+    >
+      {term}
+      <Count value={count} />
+    </FilterLink>
   )
-}
 
-/**
- * `FilterRow` for a menu. Aligned to the top, because the row is as tall as
- * the menu is open, and its label belongs to the first line.
- */
-function MenuRow({
-  label,
-  inline = false,
-  children,
-}: {
-  label: string
-  /** Something stands beside the label on a phone too, not under it. */
-  inline?: boolean
-  children: ReactNode
-}) {
   return (
-    <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-      <span
-        className={cn(
-          'flex items-center text-2xs tracking-wide text-muted-foreground uppercase md:h-9',
-          inline && 'h-9'
-        )}
-      >
-        {label}
-      </span>
-      {children}
-    </div>
+    <FilterMenu
+      active={chosen !== null}
+      summary={<Named name="Word" chosen={chosen} />}
+    >
+      <p className="max-w-measure text-sm text-muted-foreground">
+        What published sources say a material smells like, in their words, not
+        this site&rsquo;s.
+      </p>
+      <ul aria-label="Word" className="mt-2 flex flex-wrap items-center gap-1">
+        {first.map(wordLink)}
+      </ul>
+      {rest.length === 0 ? null : (
+        <details className="disclosure group/rest mt-2">
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md py-1 text-sm text-brand underline underline-offset-4 outline-none hover:no-underline focus-visible:ring-3 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            {rest.length} more {rest.length === 1 ? 'word' : 'words'}, used for
+            fewer materials
+            <ChevronDown
+              aria-hidden="true"
+              className="disclosure-marker size-4 shrink-0 group-open/rest:rotate-180"
+            />
+          </summary>
+          <div className="pt-2">
+            <ul
+              aria-label="More words"
+              className="flex flex-wrap items-center gap-1"
+            >
+              {rest.map(wordLink)}
+            </ul>
+          </div>
+        </details>
+      )}
+    </FilterMenu>
   )
 }
 
@@ -743,29 +841,6 @@ function Count({ value }: { value: number }) {
     <span aria-hidden="true" className="text-muted-foreground tabular-nums">
       {value}
     </span>
-  )
-}
-
-function FilterRow({
-  label,
-  children,
-}: {
-  label: string
-  children: ReactNode
-}) {
-  const id = `filter-${label.toLowerCase()}`
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <span
-        id={id}
-        className="text-2xs tracking-wide text-muted-foreground uppercase"
-      >
-        {label}
-      </span>
-      <ul aria-labelledby={id} className="flex flex-wrap items-center gap-1">
-        {children}
-      </ul>
-    </div>
   )
 }
 
@@ -1044,19 +1119,15 @@ function EmptyResults({
 function BrowseSkeleton() {
   return (
     <>
-      {/* On a phone, the closed "Filters" line (FiltersFold, h-12). */}
-      <div className="mt-8 flex h-12 items-center border-y border-border md:hidden">
-        <Skeleton className="h-4 w-20" />
-      </div>
-      <div className="mt-8 flex flex-col gap-4 border-y border-border py-4 max-md:hidden">
-        {/* Five control rows — sort, word, family, class, recorded: a label
-            (text-2xs → 1rem) plus buttons at h-9. */}
-        {Array.from({ length: 5 }, (_, row) => (
-          <div key={row} className="flex flex-wrap items-center gap-3">
-            <Skeleton className="h-4 w-12" />
-            <Skeleton className="h-9 w-24" />
-            <Skeleton className="h-9 w-32" />
-          </div>
+      {/* The line of menus (FilterBar): buttons at h-9, on one line from
+          `md` and wrapping to two on a phone. */}
+      <div className="mt-8 flex flex-wrap items-center gap-1.5 border-y border-border py-2.5">
+        {[24, 20, 24, 20, 20].map((width, button) => (
+          <Skeleton
+            key={button}
+            className="h-9"
+            style={{ width: `${width / 4}rem` }}
+          />
         ))}
       </div>
 
