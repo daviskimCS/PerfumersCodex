@@ -245,7 +245,7 @@ Constraint: `UNIQUE (word, source_id)`, which serves the per-word read and is th
 
 **Its own review gate.** A definition is public only while `reviewed_hash` equals the fingerprint of the row and its source as they are now (`lib/review/definition-fingerprint.ts`: word, term, quote, attribution, credit and the full citation row; `position` is left out). No copy of that fingerprint is stored: `listPublishedDefinitions` (`lib/db/odor-definitions.ts`), the only public read, recomputes it for the one or two rows of a word. The seed never writes `reviewed_hash`; only `npm run db:review publish-word <word> <fingerprint>` does, with the fingerprint `db:review show-word <word>` printed. A seed that changes a definition, or any file that rewrites its shared source row, hides that definition until it is published again, and no material page with it: the definition is outside every material's fingerprint.
 
-Checked by `lib/validation/odor-glossary.ts` before the seed writes: `word` is its own head word, `term` is a form of it, the quote is within the cap and carries no ellipsis, the source is declared, and a word has at most two definitions. That the quote is on the cited page is the data repo's check.
+Checked by `lib/validation/material-data.ts` before the seed writes: `word` is its own head word, `term` is a form of it, the quote is within the cap and carries no ellipsis, the source is declared, and a word has at most two definitions. That the quote is on the cited page is the data repo's check.
 
 ### `material_origin_steps`
 

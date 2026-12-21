@@ -31,6 +31,15 @@ checklist; this file holds what the code depends on.
   look for a line starting `migrations:` in the Vercel build log; if it is not
   there, the project's Build Command in Vercel is not `npm run build` and the
   check is not running.
+- **Cited glossary: three things before a definition can show.** Write to
+  IFRA and ask whether the definitions of descriptor terms in its Fragrance
+  Ingredient Glossary (April 2020) may be quoted, with its credit line, on a
+  public reference site: nothing of IFRA's is collected until it answers. Back up and apply migration 0018
+  (`odor_word_definitions`), then mark its pull request ready. After a seed
+  brings definitions: `npm run db:review words`, then `show-word <word>` and
+  `publish-word <word> <fingerprint>` for each one you have read against its
+  source. Still open from `docs/proposals/cited-glossary.md`: the quote's cap
+  (400 characters) and two definitions a word at most.
 - **Retire the PROPOSED families.** Fifteen `proposed-*` family rows remain
   in the live database. No live material sits in one (checked 2026-12-14),
   and `publish` refuses any material that does.
