@@ -8,6 +8,15 @@
  *   npm run db:review revoke civetone               # take it down again
  *   npm run db:review refresh                       # recompute stored fingerprints
  *
+ * And for the cited glossary (migration 0018), whose definitions of odor
+ * words have a gate of their own and show above a word's list, never on a
+ * material page:
+ *
+ *   npm run db:review words                         # every stored definition
+ *   npm run db:review show-word balsamic            # what the list would print
+ *   npm run db:review publish-word balsamic <fp>    # publish the one `show-word` printed
+ *   npm run db:review revoke-word balsamic          # take the word's definitions down
+ *
  * The fingerprint covers what the page RENDERS (lib/review/fingerprint.ts):
  * the material's own rows and the shared ones it shows (family names, IFRA
  * category names, hazard statements, class names, full citation rows,
@@ -23,15 +32,21 @@
  */
 import { config as loadEnvFile } from 'dotenv'
 
-import { combineCitedOdors } from '@/lib/cited-odors'
+import { wordHref } from '@/lib/browse'
+import { combineCitedOdors, headWord } from '@/lib/cited-odors'
 import { closeConnections } from '@/lib/db'
 import {
+  assertGlossaryMigrated,
   assertReviewGateMigrated,
+  listDefinitionStatus,
   listReviewStatus,
+  publishDefinition,
   publishMaterial,
   refreshFingerprints,
   ReviewError,
+  revokeDefinitions,
   revokeMaterial,
+  type DefinitionStatus,
   type ReviewStatus,
 } from '@/lib/db/review'
 import { loadMaterialForReview } from '@/lib/db/materials'
@@ -55,6 +70,70 @@ function printStatuses(statuses: ReviewStatus[]): void {
   }
   const published = statuses.filter((status) => status.state === 'published')
   console.log(`\n${published.length} of ${statuses.length} visible to readers`)
+}
+
+/** What to do next about a definition, per state. */
+const DEFINITION_NEXT_STEP: Record<DefinitionStatus['state'], string> = {
+  published: 'visible to readers',
+  'awaiting review':
+    'npm run db:review show-word <word>, read it, then: npm run db:review publish-word <word> <fingerprint>',
+  'changed since review':
+    'it or its source changed after review: show-word it again, re-read, then publish-word',
+}
+
+function printDefinitionStatuses(statuses: DefinitionStatus[]): void {
+  if (statuses.length === 0) {
+    console.log('no definitions in the database')
+    return
+  }
+  for (const { stored, state } of statuses) {
+    console.log(
+      `${stored.definition.word.padEnd(22)} ${stored.definition.attribution.padEnd(24)} ` +
+        `${state.padEnd(22)} ${shortFingerprint(stored.fingerprint).padEnd(17)} ${DEFINITION_NEXT_STEP[state]}`
+    )
+  }
+  const published = statuses.filter(({ state }) => state === 'published')
+  console.log(
+    `\n${published.length} of ${statuses.length} definitions visible to readers`
+  )
+}
+
+/**
+ * Every definition of one word, as the word's list would print it: the
+ * heading and the quote exactly as stored, the credit, and the whole source
+ * line. Each has its own fingerprint, which is what `publish-word` takes.
+ */
+function printWord(word: string, statuses: DefinitionStatus[]): void {
+  const lines: string[] = [
+    `${word}  (${wordHref(word)})`,
+    "Quoted from sources, not this site's wording, and not a description of any material.",
+  ]
+  for (const { stored, state } of statuses) {
+    const { definition, fingerprint } = stored
+    const source = definition.source
+    lines.push(
+      '',
+      `${definition.attribution}, under "${definition.term}":`,
+      `  "${definition.quote}"`,
+      `  credit: ${definition.credit ?? '(none)'}`,
+      `  source: ${source.title} — ${source.type}${source.author ? `, ${source.author}` : ''}` +
+        `${source.publishedAt ? `, published ${source.publishedAt}` : ''}, accessed ${source.accessedAt}` +
+        `${source.url ? `\n          ${source.url}` : ''}`,
+      `  fingerprint: ${shortFingerprint(fingerprint)}  (${state})`,
+      `  to publish exactly this: npm run db:review publish-word ${JSON.stringify(word)} ${shortFingerprint(fingerprint)}`
+    )
+  }
+  console.log(lines.join('\n'))
+}
+
+/**
+ * The head word a typed word belongs to: definitions are stored under it, so
+ * `show-word musky` shows what is filed under "musk".
+ */
+function headWordOf(typed: string): string {
+  const word = headWord(typed)
+  if (word !== typed) console.log(`"${typed}" is filed under "${word}"\n`)
+  return word
 }
 
 /** Everything the page would render, in page order, as plain text. */
@@ -254,7 +333,16 @@ async function main(): Promise<void> {
   loadEnvFile({ path: '.env.local', quiet: true })
   loadEnvFile({ quiet: true })
 
-  await assertReviewGateMigrated()
+  switch (command.verb) {
+    case 'words':
+    case 'show-word':
+    case 'publish-word':
+    case 'revoke-word':
+      await assertGlossaryMigrated()
+      break
+    default:
+      await assertReviewGateMigrated()
+  }
 
   switch (command.verb) {
     case 'list':
@@ -285,6 +373,39 @@ async function main(): Promise<void> {
         result.alreadyPublished
           ? `${command.slug}: already published in this form`
           : `${command.slug}: published — ${result.loaded.detail.canonicalName} (${shortFingerprint(result.fingerprint)})`
+      )
+      return
+    }
+    case 'words':
+      printDefinitionStatuses(await listDefinitionStatus())
+      return
+    case 'show-word': {
+      const word = headWordOf(command.word)
+      const statuses = await listDefinitionStatus(word)
+      if (statuses.length === 0) {
+        throw new ReviewError(`${word}: no definition is stored for that word`)
+      }
+      printWord(word, statuses)
+      return
+    }
+    case 'publish-word': {
+      const word = headWordOf(command.word)
+      const result = await publishDefinition(word, command.fingerprint)
+      const { attribution } = result.stored.definition
+      console.log(
+        result.alreadyPublished
+          ? `${word}: ${attribution}'s definition is already published in this form`
+          : `${word}: published ${attribution}'s definition (${shortFingerprint(result.stored.fingerprint)})`
+      )
+      return
+    }
+    case 'revoke-word': {
+      const word = headWordOf(command.word)
+      const revoked = await revokeDefinitions(word)
+      console.log(
+        revoked === 0
+          ? `${word}: no published definition; nothing to revoke`
+          : `${word}: ${revoked === 1 ? '1 definition' : `${revoked} definitions`} revoked — hidden from readers`
       )
       return
     }

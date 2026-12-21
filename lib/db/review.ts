@@ -1,11 +1,19 @@
-import { and, asc, eq, isNull } from 'drizzle-orm'
+import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm'
 
-import { materials } from '@/db/schema'
+import { materials, odorWordDefinitions } from '@/db/schema'
 import { db } from '@/lib/db'
 import {
   loadMaterialForReview,
   type MaterialForReview,
 } from '@/lib/db/materials'
+import {
+  loadDefinitions,
+  type StoredDefinition,
+} from '@/lib/db/odor-definitions'
+import {
+  definitionState,
+  type DefinitionState,
+} from '@/lib/review/definition-fingerprint'
 import {
   materialFingerprint,
   shortFingerprint,
@@ -251,4 +259,132 @@ export async function revokeMaterial(
     .set({ reviewedHash: null, reviewedAt: null })
     .where(eq(materials.id, row.id))
   return 'revoked'
+}
+
+/* -------------------------------------------------------------------------
+ * The cited glossary's definitions of odor words (migration 0018)
+ *
+ * A gate of their own, apart from any material's: `reviewed_hash` holds the
+ * fingerprint the maker published, and `listPublishedDefinitions`
+ * (lib/db/odor-definitions.ts) shows a definition only while it still equals
+ * the fingerprint of the row and its source. Nothing here is called by the
+ * app, and the seed calls only the first two.
+ * ---------------------------------------------------------------------- */
+
+/**
+ * Fail before a seed writes anything, or before a review verb runs, when
+ * migration 0018 is missing, rather than with a raw "relation does not
+ * exist".
+ */
+export async function assertGlossaryMigrated(): Promise<void> {
+  try {
+    await db
+      .select({ id: odorWordDefinitions.id })
+      .from(odorWordDefinitions)
+      .limit(0)
+  } catch (cause) {
+    const code = (cause as { code?: string } | null)?.code
+    const nested = (cause as { cause?: { code?: string } } | null)?.cause?.code
+    if (code === '42P01' || nested === '42P01') {
+      throw new ReviewError(
+        'migration 0018 (the cited glossary) is not applied to this database. ' +
+          'Take a backup, run `npm run db:migrate` from a checkout that contains ' +
+          'db/migrations/0018_odor-word-definitions.sql, then retry.'
+      )
+    }
+    throw cause
+  }
+}
+
+export interface DefinitionStatus {
+  stored: StoredDefinition
+  state: DefinitionState
+}
+
+/** Every stored definition, or one word's, with where it stands (read-only). */
+export async function listDefinitionStatus(
+  word?: string
+): Promise<DefinitionStatus[]> {
+  return (await loadDefinitions(word)).map((stored) => ({
+    stored,
+    state: definitionState(stored.fingerprint, stored.reviewedHash),
+  }))
+}
+
+/**
+ * Publish one definition of a word, but only in the exact form the maker was
+ * shown: `expected` is the fingerprint `db:review show-word` printed beside
+ * it (short or full), and it is also what picks the definition when a word
+ * has two. If the quote, the heading, the credit or the source changed since,
+ * no fingerprint matches and nothing is written.
+ */
+export async function publishDefinition(
+  word: string,
+  expected: string
+): Promise<{ stored: StoredDefinition; alreadyPublished: boolean }> {
+  const stored = await loadDefinitions(word)
+  if (stored.length === 0) {
+    throw new ReviewError(`${word}: no definition is stored for that word`)
+  }
+  if (expected.length < SHORT_FINGERPRINT_LENGTH) {
+    throw new ReviewError(
+      `${word}: give the full ${SHORT_FINGERPRINT_LENGTH}-character fingerprint from \`db:review show-word\``
+    )
+  }
+  const match = stored.find(
+    ({ fingerprint }) =>
+      expected === fingerprint || expected === shortFingerprint(fingerprint)
+  )
+  if (match === undefined) {
+    throw new ReviewError(
+      `${word}: no definition of it has that fingerprint now. It changed since ` +
+        `the fingerprint was printed, or the fingerprint is another word's. Nothing ` +
+        `was published. Run \`db:review show-word ${word}\` and read it again.`
+    )
+  }
+  if (match.reviewedHash === match.fingerprint) {
+    return { stored: match, alreadyPublished: true }
+  }
+
+  // Compare-and-set on the words themselves: a seed that rewrote the row
+  // after the load above must not be published under a fingerprint of the
+  // old words. A source rewritten in that moment needs no guard, because the
+  // read recomputes the fingerprint and would simply keep the row hidden.
+  const updated = await db
+    .update(odorWordDefinitions)
+    .set({ reviewedHash: match.fingerprint, reviewedAt: new Date() })
+    .where(
+      and(
+        eq(odorWordDefinitions.id, match.id),
+        eq(odorWordDefinitions.term, match.definition.term),
+        eq(odorWordDefinitions.quote, match.definition.quote),
+        eq(odorWordDefinitions.attribution, match.definition.attribution),
+        match.definition.credit === null
+          ? isNull(odorWordDefinitions.credit)
+          : eq(odorWordDefinitions.credit, match.definition.credit)
+      )
+    )
+    .returning({ id: odorWordDefinitions.id })
+  if (updated.length !== 1) {
+    throw new ReviewError(
+      `${word}: the definition changed while this ran; nothing was published. ` +
+        `Run \`db:review show-word ${word}\` and read it again.`
+    )
+  }
+  return { stored: match, alreadyPublished: false }
+}
+
+/** Take every published definition of one word down. Returns how many. */
+export async function revokeDefinitions(word: string): Promise<number> {
+  const revoked = await db
+    .update(odorWordDefinitions)
+    .set({ reviewedHash: null, reviewedAt: null })
+    .where(
+      and(
+        eq(odorWordDefinitions.word, word),
+        isNotNull(odorWordDefinitions.reviewedHash)
+      )
+    )
+    .returning({ id: odorWordDefinitions.id })
+  return revoked.length
 }
