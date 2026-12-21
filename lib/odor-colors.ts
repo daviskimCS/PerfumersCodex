@@ -117,11 +117,11 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
     ['rose', 'red rose', 'rose petals', 'geranium'],
   ],
   [
-    [0.94, 0.04, 100],
+    [0.96, 0, 100],
     ['jasmine', 'tuberose'],
   ],
   [
-    [0.9, 0.06, 130],
+    [0.9, 0.1, 130],
     ['muguet', 'floral-green', 'green floral'],
   ],
   [[0.76, 0.1, 345], ['cyclamen']],
@@ -132,11 +132,11 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
 
   // Fruit
   [
-    [0.76, 0.13, 25],
+    [0.7, 0.13, 25],
     ['fruity', 'tropical'],
   ],
   [
-    [0.83, 0.11, 60],
+    [0.83, 0.125, 60],
     ['peach', 'apricot'],
   ],
   [[0.84, 0.1, 52], ['melon']],
@@ -154,7 +154,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
     ],
   ],
   [
-    [0.5, 0.11, 330],
+    [0.49, 0.11, 330],
     ['plum', 'grape', 'dried fruit'],
   ],
   [
@@ -176,7 +176,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
     [0.6, 0.12, 145],
     ['leafy', 'foliage', 'ivy', 'fig leaf', 'galbanum'],
   ],
-  [[0.8, 0.1, 145], ['cucumber']],
+  [[0.82, 0.105, 146], ['cucumber']],
   [
     [0.66, 0.08, 130],
     ['herbal', 'weedy', 'warm herbaceous', 'arnica', 'bay', 'aromatic'],
@@ -190,7 +190,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
     ['moss', 'oakmoss'],
   ],
   [
-    [0.72, 0.085, 112],
+    [0.71, 0.105, 112],
     ['tea', 'green tea', 'slightly-vetiver'],
   ],
 
@@ -290,9 +290,9 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
     [0.54, 0.08, 62],
     ['tobacco', 'damp cigar tobacco', 'dry leafy'],
   ],
-  [[0.42, 0.06, 35], ['black tea']],
+  [[0.44, 0.06, 35], ['black tea']],
   [
-    [0.45, 0.012, 60],
+    [0.34, 0.012, 60],
     ['smoky', 'burnt', 'burnt wood', 'tar-like'],
   ],
 
@@ -302,7 +302,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
     ['musk', 'ambrette'],
   ],
   [
-    [0.5, 0.07, 15],
+    [0.39, 0.065, 51],
     ['animal', 'fecal', 'castoreum'],
   ],
   [
