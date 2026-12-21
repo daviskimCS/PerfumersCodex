@@ -24,7 +24,7 @@ import { Field, FieldList } from '@/components/material/section'
  * re-check it against these when either changes:
  *
  *   material types        lib/types.ts `MaterialType`
- *   hero, families        app/materials/[slug]/page.tsx; families carry no
+ *   hero, families        components/material/material-article.tsx; families carry no
  *                         source (docs/data-strategy.md, "Olfactive" layer)
  *   names and identifiers components/material/identity.tsx
  *   olfactive             components/material/olfactive-panel.tsx,
