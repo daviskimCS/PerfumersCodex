@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { headWord } from '@/lib/cited-odors'
+
 /**
  * Seed-pipeline input format — the contract between `perfumers-codex-data`
  * (which produces these JSON files) and `scripts/seed.ts` (which consumes
@@ -16,6 +18,8 @@ import { z } from 'zod'
  *   usage-categories.json  [{ id (IFRA code: "4", "5A"), name, description }]
  *   hazard-codes.json      [{ code, description, category }]
  *   chemical-classes.json  [{ slug, name, smarts, description, sort_order }]
+ *   glossary/odor-words.json   optional: { sources[], definitions[] }, what
+ *                          published sources say an odor word means
  *   <material>.json        { slug, canonical_name, material_type,
  *                            cas_number, iupac_name, smiles,
  *                            molecular_formula, molecular_weight,
@@ -78,6 +82,24 @@ export const REFERENCE_FILES: readonly string[] = [
   HAZARD_CODES_FILE,
   CHEMICAL_CLASSES_FILE,
 ]
+
+/**
+ * The cited glossary's file, relative to the data directory. In a folder of
+ * its own on purpose: the seed takes every other `.json` at the top level for
+ * a material, so a seed from before this file existed walks past it instead
+ * of refusing the whole set. Optional: a set without it leaves the stored
+ * definitions alone.
+ */
+export const GLOSSARY_FILE = 'glossary/odor-words.json'
+
+/**
+ * A definition is one to three sentences, not an article. IFRA's longest
+ * entry is 334 characters (Fragrance Ingredient Glossary, April 2020).
+ */
+export const DEFINITION_QUOTE_MAX = 400
+
+/** One voice, or two to compare: never a wall of quotations over a list. */
+export const DEFINITIONS_PER_WORD = 2
 
 /**
  * Slug form shared by material slugs, family slugs, and source keys — the
@@ -448,6 +470,68 @@ export const citedOdorRecordSchema = z
     })
   })
 
+/**
+ * An `odor_word_definitions` row: what one published source says an odor
+ * word means, in its own words (migration 0018; the data repo's
+ * `method/glossary.md`). Never this site's wording, and never a description
+ * of a material.
+ *
+ * `word` is the head word a band and `/materials?word=` call it by, and
+ * `term` is the heading the source prints over the entry. The entry serves
+ * the word only when the maker's list (`lib/odor-words.ts`) makes `term` a
+ * form of it, so nobody on the way to the page decides that a definition of
+ * one word will do for another: "Animal-like" reaches "animal" because that
+ * line of the list says so, and for no other reason.
+ *
+ * `quote` is the whole entry, or its opening whole sentences. An ellipsis
+ * means something was cut out of the middle, which would be this site
+ * editing the source. Whether the quote is on the cited page is the data
+ * repo's check, since it needs the page.
+ */
+export const odorDefinitionRecordSchema = z
+  .strictObject({
+    word: textSchema.max(60, 'must be at most 60 characters'),
+    term: textSchema.max(60, 'must be at most 60 characters'),
+    quote: textSchema
+      .max(
+        DEFINITION_QUOTE_MAX,
+        `must be at most ${DEFINITION_QUOTE_MAX} characters`
+      )
+      .refine((quote) => !/…|\.\.\./.test(quote), {
+        error:
+          'is cut with an ellipsis: quote the whole entry, or its opening whole sentences, exactly as printed',
+      }),
+    attribution: textSchema.max(80, 'must be at most 80 characters'),
+    credit: textSchema
+      .max(200, 'must be at most 200 characters')
+      .nullable()
+      .default(null),
+    source_key: slugSchema,
+  })
+  .superRefine((definition, ctx) => {
+    const head = headWord(definition.word)
+    if (head !== definition.word) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `"${definition.word}" is not a head word: write the first form of its line in lib/odor-words.ts, in lower case ("${head}")`,
+        path: ['word'],
+      })
+      return
+    }
+    if (headWord(definition.term) !== definition.word) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `the entry is headed "${definition.term}", which lib/odor-words.ts does not list as a form of "${definition.word}": an entry defines only the word it is headed by, and adding a form is the maker's decision`,
+        path: ['term'],
+      })
+    }
+  })
+
+export const glossaryFileSchema = z.strictObject({
+  sources: z.array(materialSourceSchema).default([]),
+  definitions: z.array(odorDefinitionRecordSchema).default([]),
+})
+
 export const usageGuidanceRecordSchema = z
   .strictObject({
     typical_pct_min: pctSchema.nullable().default(null),
@@ -719,6 +803,14 @@ export type ComputedPropertiesRecord = z.infer<
 export type SimilarityRecord = z.infer<typeof similarityRecordSchema>
 export type OdorPredictionRecord = z.infer<typeof odorPredictionRecordSchema>
 export type MaterialFile = z.infer<typeof materialFileSchema>
+export type OdorDefinitionRecord = z.infer<typeof odorDefinitionRecordSchema>
+export type GlossaryFile = z.infer<typeof glossaryFileSchema>
+
+/** A file's declared sources, for the checks that span the whole set. */
+interface CitingFile {
+  filename: string
+  sources: MaterialSourceRecord[]
+}
 
 /** One parsed JSON file, tagged with the name every error will carry. */
 export interface MaterialDataFile {
@@ -732,6 +824,8 @@ export interface MaterialDataInput {
   hazardCodes: MaterialDataFile
   chemicalClasses: MaterialDataFile
   materials: MaterialDataFile[]
+  /** `GLOSSARY_FILE`, when the set has one. */
+  glossary?: MaterialDataFile | null
 }
 
 /**
@@ -765,6 +859,8 @@ export interface MaterialDataBundle {
   chemicalClasses: ChemicalClassRecord[]
   /** In input order; slugs are unique across the set. */
   materials: MaterialFile[]
+  /** Null when the set has no glossary file: stored definitions stay as they are. */
+  glossary: GlossaryFile | null
 }
 
 export type MaterialDataResult =
@@ -855,6 +951,15 @@ export function validateMaterialData(
     )
   }
 
+  const glossaryFile = input.glossary ?? null
+  const glossary =
+    glossaryFile === null
+      ? null
+      : parseFile(glossaryFile, glossaryFileSchema, errors)
+  if (glossaryFile !== null && glossary !== null) {
+    checkGlossary(glossaryFile.filename, glossary, errors)
+  }
+
   const refs: ReferenceSets = {
     familySlugs:
       families === null ? null : new Set(families.map((f) => f.slug)),
@@ -885,10 +990,21 @@ export function validateMaterialData(
   // files seeds as ONE row — which is only right when both files mean the
   // same document. Disagreement on url or title means one file's citation
   // would silently be rewritten into the other's, so it fails here, by name.
-  checkSharedSourceKeys(materials, errors)
+  // The glossary cites documents too, and comes last because the seed writes
+  // it last: a key it shares with a material file is held to that file's.
+  const citing = [
+    ...materials.map(({ filename, material }) => ({
+      filename,
+      sources: material.sources,
+    })),
+    ...(glossaryFile !== null && glossary !== null
+      ? [{ filename: glossaryFile.filename, sources: glossary.sources }]
+      : []),
+  ]
+  checkSharedSourceKeys(citing, errors)
   // And the converse: sources.url is UNIQUE too, so one document must carry
   // one key, or the seed aborts mid-transaction on the second key.
-  checkSharedSourceUrls(materials, errors)
+  checkSharedSourceUrls(citing, errors)
 
   // similar_slug resolution needs the full slug universe. When any material
   // file failed to parse, its slug is unknown, and flagging every reference
@@ -912,7 +1028,8 @@ export function validateMaterialData(
     families === null ||
     categories === null ||
     hazardCodes === null ||
-    chemicalClasses === null
+    chemicalClasses === null ||
+    (glossaryFile !== null && glossary === null)
   ) {
     return { ok: false, errors }
   }
@@ -929,6 +1046,7 @@ export function validateMaterialData(
         (a, b) => a.sort_order - b.sort_order
       ),
       materials: materials.map((entry) => entry.material),
+      glossary,
     },
   }
 }
@@ -1139,14 +1257,14 @@ interface ReferenceSets {
  * file in this set declares still surfaces at write time, as before.
  */
 function checkSharedSourceUrls(
-  materials: { filename: string; material: MaterialFile }[],
+  files: CitingFile[],
   errors: MaterialDataError[]
 ): void {
   // Each key's first declaration — the one checkSharedSourceKeys holds every
   // later declaration of that key to.
   const keyFirst = new Map<string, { url: string | null; title: string }>()
-  for (const { material } of materials) {
-    for (const source of material.sources) {
+  for (const { sources } of files) {
+    for (const source of sources) {
       if (!keyFirst.has(source.key)) {
         keyFirst.set(source.key, { url: source.url, title: source.title })
       }
@@ -1157,9 +1275,9 @@ function checkSharedSourceUrls(
     string,
     { file: string; key: string; title: string }
   >()
-  for (const { filename, material } of materials) {
+  for (const { filename, sources } of files) {
     const keysInFile = new Set<string>()
-    material.sources.forEach((source, index) => {
+    sources.forEach((source, index) => {
       const repeatInFile = keysInFile.has(source.key)
       keysInFile.add(source.key)
       if (source.url === null || repeatInFile) return
@@ -1199,15 +1317,15 @@ function checkSharedSourceUrls(
  * The error lands on the later file, and names the earlier one.
  */
 function checkSharedSourceKeys(
-  materials: { filename: string; material: MaterialFile }[],
+  files: CitingFile[],
   errors: MaterialDataError[]
 ): void {
   const first = new Map<
     string,
     { file: string; url: string | null; title: string }
   >()
-  for (const { filename, material } of materials) {
-    material.sources.forEach((source, index) => {
+  for (const { filename, sources } of files) {
+    sources.forEach((source, index) => {
       const prior = first.get(source.key)
       if (prior === undefined) {
         first.set(source.key, {
@@ -1217,7 +1335,8 @@ function checkSharedSourceKeys(
         })
         return
       }
-      // Same file: checkMaterial has already reported the duplicate.
+      // Same file: checkMaterial or checkGlossary has already reported the
+      // duplicate.
       if (prior.file === filename) return
       if (prior.url !== source.url) {
         errors.push({
@@ -1235,6 +1354,63 @@ function checkSharedSourceKeys(
       }
     })
   }
+}
+
+/**
+ * The glossary's own rules, beyond one definition's shape: every definition
+ * cites a source the file declares, one document defines a word once
+ * (`odor_word_definitions_word_source_uniq`), and a word carries at most
+ * `DEFINITIONS_PER_WORD`.
+ */
+function checkGlossary(
+  file: string,
+  glossary: GlossaryFile,
+  errors: MaterialDataError[]
+): void {
+  const sourceKeys = new Set<string>()
+  glossary.sources.forEach((source, index) => {
+    if (sourceKeys.has(source.key)) {
+      errors.push({
+        file,
+        path: `sources[${index}].key`,
+        message: `duplicate source key "${source.key}"`,
+      })
+    } else {
+      sourceKeys.add(source.key)
+    }
+  })
+
+  const seen = new Set<string>()
+  const perWord = new Map<string, number>()
+  glossary.definitions.forEach((definition, index) => {
+    const at = `definitions[${index}]`
+    if (!sourceKeys.has(definition.source_key)) {
+      errors.push({
+        file,
+        path: `${at}.source_key`,
+        message: `source_key "${definition.source_key}" matches no source declared in this file`,
+      })
+    }
+    const pair = `${definition.word}\n${definition.source_key}`
+    if (seen.has(pair)) {
+      errors.push({
+        file,
+        path: `${at}.source_key`,
+        message: `"${definition.word}" already has a definition from "${definition.source_key}": one document defines a word once`,
+      })
+      return
+    }
+    seen.add(pair)
+    const count = (perWord.get(definition.word) ?? 0) + 1
+    perWord.set(definition.word, count)
+    if (count > DEFINITIONS_PER_WORD) {
+      errors.push({
+        file,
+        path: `${at}.word`,
+        message: `"${definition.word}" already has ${DEFINITIONS_PER_WORD} definitions, the most a word carries`,
+      })
+    }
+  })
 }
 
 function checkMaterial(

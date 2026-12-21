@@ -1,0 +1,45 @@
+{
+  "sources": [
+    {
+      "key": "test-source-2",
+      "type": "other",
+      "title": "Test Source Two",
+      "url": "https://example.com/test-source-2",
+      "accessed_at": "2026-01-01T00:00:00Z",
+      "notes": "Synthetic fixture citation - not a real source"
+    },
+    {
+      "key": "test-glossary-source",
+      "type": "other",
+      "title": "Test Glossary (a made-up list of made-up words)",
+      "url": "https://example.com/test-glossary",
+      "author": "Test Glossary Body",
+      "published_at": "2026-01-01",
+      "accessed_at": "2026-12-20T00:00:00Z"
+    }
+  ],
+  "definitions": [
+    {
+      "word": "synthetic-note",
+      "term": "SYNTHETIC-NOTE",
+      "quote": "Test definition one. A made-up sentence that defines nothing and describes no smell.",
+      "attribution": "Test Glossary Body",
+      "credit": "Test credit line, as a made-up source's terms would word it",
+      "source_key": "test-glossary-source"
+    },
+    {
+      "word": "synthetic-note",
+      "term": "Synthetic-note",
+      "quote": "Test definition two, from a second made-up document.",
+      "attribution": "Test House",
+      "source_key": "test-source-2"
+    },
+    {
+      "word": "placeholder-accord",
+      "term": "Placeholder-accord",
+      "quote": "Test definition three: also made up.",
+      "attribution": "Test Glossary Body",
+      "source_key": "test-glossary-source"
+    }
+  ]
+}
