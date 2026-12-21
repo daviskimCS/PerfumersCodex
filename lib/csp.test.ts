@@ -40,8 +40,7 @@ describe('contentSecurityPolicy', () => {
   })
 
   it.each([
-    ['/structure', true],
-    ['/structure/', false],
+    ['/structure', false],
     ['/materials/iso-e-super', false],
     ['/account', false],
   ])('allows eval on %s: %s', (pathname, allowed) => {

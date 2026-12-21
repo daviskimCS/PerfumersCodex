@@ -48,7 +48,7 @@ What sets this one apart:
 | Materials with no IFRA Standard and no GHS codes (`/materials?recorded=…`)             | Built; says it is not a statement that a material is safe           |
 | 2D structures, similar materials, computed properties                                  | Built                                                               |
 | Class highlights on the 2D drawing; View in 3D (conformer computed at seed time)       | Built                                                               |
-| Arbitrary SMARTS search (`/structure`)                                                 | Built                                                               |
+| Arbitrary SMARTS search (`/structure`)                                                 | Withdrawn 2026-12-20; code kept, route redirects to `/materials`    |
 | Volatility map: molecular weight against computed logP (`/volatility`)                 | Built                                                               |
 | What sources say: cited odor descriptors, quoted and combined (migration 0015)         | Built; live since 2026-12-14                                        |
 | Where a mixture comes from, and the restricted molecules in it (migration 0016)        | Built; migration live (2026-12-18), data not seeded yet             |

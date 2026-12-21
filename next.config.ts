@@ -44,6 +44,14 @@ const nextConfig: NextConfig = {
     // Pin the root so a worktree builds itself and nothing above it.
     root: __dirname,
   },
+  // The structure search is withdrawn for now (2026-12-20). Temporary, so
+  // links and bookmarks land on the materials list without telling browsers
+  // and crawlers the page is gone for good.
+  async redirects() {
+    return [
+      { source: '/structure', destination: '/materials', permanent: false },
+    ]
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
   },

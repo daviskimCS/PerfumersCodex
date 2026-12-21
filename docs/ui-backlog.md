@@ -13,7 +13,7 @@ Ordered by impact, highest first.
 ## Lists and empty states
 
 4. **The materials index shows its Sort controls above an empty list.** Hide the controls while nothing is published, or while a filter returns nothing.
-5. **An invalid SMARTS pattern says "start from one of the presets below"** even while there are no presets (`components/structure-search/structure-search.tsx`). Drop the clause when the list is empty, the way the empty state already does.
+5. *(Parked: `/structure` withdrawn 2026-12-20.)* **An invalid SMARTS pattern says "start from one of the presets below"** even while there are no presets (`components/structure-search/structure-search.tsx`). Drop the clause when the list is empty, the way the empty state already does.
 6. **Error pages have no icon, unlike the empty states and the 404.** They also use straight apostrophes ("didn't", "doesn't") where the rest of the site uses curly ones ("haven’t"). Pick one, curly, and sweep `app/**/error.tsx` and `app/not-found.tsx`.
 
 ## Legal pages

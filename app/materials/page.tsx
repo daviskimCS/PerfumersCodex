@@ -73,7 +73,6 @@ const SORT_LABELS: Record<BrowseSort, string> = {
 }
 
 const OTHER_VIEWS = [
-  { href: '/structure', label: 'Search by structure' },
   { href: '/volatility', label: 'Volatility map' },
   { href: '/odor-map', label: 'Odor map' },
 ]
@@ -100,9 +99,8 @@ export default function MaterialsPage({
       </p>
 
       {/* Static, so it renders with the heading rather than waiting behind the
-          Suspense boundary below. Three other ways into the same materials;
-          the structure search is the escape hatch for a class the filters
-          below do not list. Each page says what it is. */}
+          Suspense boundary below. Other ways into the same materials;
+          each page says what it is. */}
       <ul
         aria-label="Other ways to browse"
         className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm"
@@ -995,7 +993,7 @@ function EmptyResults({
         className="mt-6"
         icon={SearchX}
         title="No materials in this class"
-        description="Nothing published carries this structure — at least not with the other filters applied. A structure search will match patterns that aren't listed at all."
+        description="Nothing published carries this structure — at least not with the other filters applied."
         action={
           <Button asChild variant="outline" size="lg">
             <Link href={browseHref({ ...query, class: null, page: 1 })}>

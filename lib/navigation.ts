@@ -25,7 +25,6 @@ export type NameLookup = (pathname: string) => PageName | undefined
  */
 export const SECTIONS: readonly (Crumb & { short?: string })[] = [
   { label: 'Materials', href: '/materials' },
-  { label: 'Structure search', short: 'Structure', href: '/structure' },
   { label: 'Volatility map', short: 'Volatility', href: '/volatility' },
   { label: 'Odor map', href: '/odor-map' },
   { label: 'IFRA amendments', short: 'IFRA', href: '/ifra' },
@@ -34,7 +33,7 @@ export const SECTIONS: readonly (Crumb & { short?: string })[] = [
 
 const HOME: Crumb = { label: 'Home', href: '/' }
 const MATERIALS: Crumb = SECTIONS[0]
-const ABOUT: Crumb = SECTIONS[5]
+const ABOUT: Crumb = SECTIONS[4]
 
 /** Every page with a fixed name. */
 const PAGE_LABELS: ReadonlyMap<string, string> = new Map([
