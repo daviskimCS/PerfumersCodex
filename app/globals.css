@@ -990,19 +990,21 @@
 
   /* A family's colour as a mark: a dot on a chip, or a point on a chart.
      Always with an edge in the text colour, since the light family colours
-     are under 3:1 on the page. */
-  .family-dot,
+     are under 3:1 on the page. The light fill in both themes: the dark one
+     is made to hold text, and as a dot on a dark page it reads as black. */
+  .family-dot {
+    background-color: var(--swatch-light);
+    fill: var(--swatch-light);
+  }
+
   .odor-group {
     --swatch: var(--swatch-light);
+    --wash: 30%;
   }
 
-  .dark :is(.family-dot, .odor-group) {
+  .dark .odor-group {
     --swatch: var(--swatch-dark);
-  }
-
-  .family-dot {
-    background-color: var(--swatch);
-    fill: var(--swatch);
+    --wash: 40%;
   }
 
   /* An odor map group in its word's colour: the edge whole, the area
@@ -1013,8 +1015,8 @@
   }
 
   .odor-group .group-area {
-    fill: color-mix(in oklab, var(--swatch) 40%, var(--card));
-    stroke: color-mix(in oklab, var(--swatch) 40%, var(--card));
+    fill: color-mix(in oklab, var(--swatch) var(--wash), var(--card));
+    stroke: color-mix(in oklab, var(--swatch) var(--wash), var(--card));
   }
 
   .field-panel {
