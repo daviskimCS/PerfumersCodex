@@ -4,11 +4,11 @@
  *
  * A line here holds the noun, its adjective, its plural, its "-like" form and
  * its spelling variants: "musk" and "musky", "oakmoss" and "oak moss"; and,
- * rarely, a second name for exactly the same thing ("floral", "flowery"). It
- * never holds two different smells: "lemon peel" is not "lemon", "ambergris"
- * is not "amber", "burnt wood" is not "woody". Those stay apart because
- * joining them would be describing the smell, which is the maker's alone
- * (AGENTS.md).
+ * rarely, a second name for exactly the same thing ("floral", "flowery";
+ * "cedar", "cedar wood": maker's decision 2026-12-21). It never holds two
+ * different smells: "lemon peel" is not "lemon", "ambergris" is not "amber",
+ * "burnt wood" is not "woody". Those stay apart because joining them would be
+ * describing the smell, which is the maker's alone (AGENTS.md).
  *
  * THE MAKER OWNS THIS LIST. Nothing is matched by rule: a word in no line
  * stands by itself, so a new one is never joined by accident. Write words in
@@ -25,7 +25,10 @@ export const WORD_FORMS: readonly (readonly string[])[] = [
   ['jasmine', 'jasmin', 'jasmin-like'],
   ['fruity', 'fruit-like'],
   ['peach', 'peach-like'],
+  ['apple', 'apple-like'],
+  ['black currant', 'blackcurrant'],
   ['melon', 'melon-like', 'melon like'],
+  ['floral-green', 'green floral'],
 
   // Green, water, air
   ['grassy', 'grass'],
@@ -37,7 +40,9 @@ export const WORD_FORMS: readonly (readonly string[])[] = [
 
   // Wood, amber, sweet things
   ['woody', 'wood'],
+  ['cedar', 'cedar wood'],
   ['amber', 'ambery', 'amber like'],
+  ['woody-ambery', 'amber woody', 'wood-amber'],
   ['vanilla', 'vanilla-like'],
   ['vanilla pod', 'vanilla pods', 'vanilla bean'],
   ['caramel', 'caramellic'],
@@ -46,17 +51,19 @@ export const WORD_FORMS: readonly (readonly string[])[] = [
   ['new mown hay', 'newly mowed hay'],
   ['sweet hay', 'sweet hay-like'],
   ['coumarin', 'coumarinic'],
+  ['cinnamon', 'cinnamic'],
 
   // Spice, leather, smoke
   ['pepper', 'peppery'],
   ['clove', 'cloves', 'clove-like'],
   ['leather', 'leathery'],
-  ['tobacco', 'tobacco-like'],
+  ['tobacco', 'tobacco-like', 'tabacco'],
   ['smoky', 'smoke', 'smoked'],
 
-  // Musk and animal
+  // Musk, animal and powder
   ['musk', 'musky'],
   ['animal', 'animalic'],
+  ['soapy', 'soap'],
 ]
 
 /**
@@ -70,11 +77,15 @@ export const WORD_FORMS: readonly (readonly string[])[] = [
 export const STRENGTH_FORMS: Readonly<Record<string, string>> = {
   'mild citrusy': 'citrus',
   'intensely green': 'green',
+  'sl. green': 'green',
   'delicately aromatic': 'aromatic',
   'soft woody': 'woody',
   'soft mossy': 'moss',
+  'slightly-vetiver': 'vetiver',
   'slightly musk': 'musk',
   'slightly animalic': 'animal',
+  'slightly soapy': 'soapy',
+  'mild sweet': 'sweet',
 }
 
 const FIRST_FORM = new Map<string, string>([
