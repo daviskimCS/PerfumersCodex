@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { Monitor, Moon, Sun } from 'lucide-react'
 
+import { MaterialColorMenu } from '@/components/material-color-menu'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -125,7 +126,12 @@ function selectPreference(next: ThemePreference) {
   emit()
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({
+  menu = 'below',
+}: {
+  /** Where the material colors open: under the switch, or over it. */
+  menu?: 'below' | 'above'
+}) {
   // Only `aria-pressed` depends on this. The *visible* active segment is driven
   // by CSS off data-theme-pref, which the head script has already set correctly
   // at first paint — so the control never flashes the wrong state either.
@@ -150,7 +156,7 @@ export function ThemeToggle() {
     <div
       role="group"
       aria-label="Theme"
-      className="flex items-center gap-0.5 rounded-lg border border-border p-0.5"
+      className="relative flex items-center gap-0.5 rounded-lg border border-border p-0.5"
     >
       {OPTIONS.map(({ value, label, Icon, activeClassName }) => (
         <Button
@@ -166,6 +172,9 @@ export function ThemeToggle() {
           <Icon aria-hidden="true" />
         </Button>
       ))}
+      {/* How strong a material's field is, for the theme the page is in. */}
+      <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-border" />
+      <MaterialColorMenu placement={menu} />
     </div>
   )
 }
