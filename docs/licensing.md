@@ -33,8 +33,10 @@
   under its own licence and is never relicensed as project data. Model
   predictions shown in the app would be project data; their training data is
   not.
-- The lines quoted under "What sources say" are their authors' words, quoted
-  and cited: `LICENSE-DATA` and `/terms` exclude them from CC BY-SA.
+- The lines quoted under "What sources say", and the definitions of odor
+  words quoted above a word's list (`odor_word_definitions`), are their
+  authors' words, quoted and cited: `LICENSE-DATA` and `/terms` exclude them
+  from CC BY-SA.
 - Bundled assets keep their own licences (JetBrains Mono: OFL, in
   `assets/fonts/`).
 
