@@ -25,6 +25,8 @@ export const WORD_FORMS: readonly (readonly string[])[] = [
   ['jasmine', 'jasmin', 'jasmin-like'],
   ['fruity', 'fruit-like'],
   ['peach', 'peach-like'],
+  ['apple', 'apple-like'],
+  ['black currant', 'blackcurrant'],
   ['melon', 'melon-like', 'melon like'],
 
   // Green, water, air
@@ -46,17 +48,19 @@ export const WORD_FORMS: readonly (readonly string[])[] = [
   ['new mown hay', 'newly mowed hay'],
   ['sweet hay', 'sweet hay-like'],
   ['coumarin', 'coumarinic'],
+  ['cinnamon', 'cinnamic'],
 
   // Spice, leather, smoke
   ['pepper', 'peppery'],
   ['clove', 'cloves', 'clove-like'],
   ['leather', 'leathery'],
-  ['tobacco', 'tobacco-like'],
+  ['tobacco', 'tobacco-like', 'tabacco'],
   ['smoky', 'smoke', 'smoked'],
 
-  // Musk and animal
+  // Musk, animal and powder
   ['musk', 'musky'],
   ['animal', 'animalic'],
+  ['soapy', 'soap'],
 ]
 
 /**
@@ -70,11 +74,14 @@ export const WORD_FORMS: readonly (readonly string[])[] = [
 export const STRENGTH_FORMS: Readonly<Record<string, string>> = {
   'mild citrusy': 'citrus',
   'intensely green': 'green',
+  'sl. green': 'green',
   'delicately aromatic': 'aromatic',
   'soft woody': 'woody',
   'soft mossy': 'moss',
   'slightly musk': 'musk',
   'slightly animalic': 'animal',
+  'slightly soapy': 'soapy',
+  'mild sweet': 'sweet',
 }
 
 const FIRST_FORM = new Map<string, string>([
