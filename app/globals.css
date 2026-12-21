@@ -1584,10 +1584,13 @@
   }
 
   @media screen and (width >= 48rem) and (prefers-reduced-motion: no-preference) {
+    /* Slow on purpose (maker's decision 2026-12-20; it was 0.2s): the band
+       opens as a wipe over lines already laid out at their full width, so
+       the reader watches it open instead of seeing it jump. */
     .band {
       transition:
-        flex-grow 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-        flex-basis 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        flex-grow 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+        flex-basis 0.6s cubic-bezier(0.4, 0, 0.2, 1);
     }
   }
 
