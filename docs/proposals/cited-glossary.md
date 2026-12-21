@@ -1,7 +1,8 @@
 # Proposal: a cited glossary of odor words
 
-Status: proposal, 2026-12-20. Nothing is built and no definition has been
-collected. For the maker to accept or reject.
+Status: accepted in principle by the maker, 2026-12-20 (decision 1 below).
+Decisions 2 to 7 are open. Nothing is built and no definition has been
+collected.
 
 **In short:** show a published definition of an odor word, quoted exactly and
 cited, at the top of that word's list (`/materials?word=`), behind its own
