@@ -18,6 +18,22 @@ describe('parseReviewArgs', () => {
       ['publish', 'javanol', '0123456789abcdef'],
       { verb: 'publish', slug: 'javanol', fingerprint: '0123456789abcdef' },
     ],
+    [['words'], { verb: 'words' }],
+    [['show-word', 'balsamic'], { verb: 'show-word', word: 'balsamic' }],
+    // One quoted argument: a word of several words stays whole.
+    [
+      ['show-word', 'new mown hay'],
+      { verb: 'show-word', word: 'new mown hay' },
+    ],
+    [['revoke-word', 'balsamic'], { verb: 'revoke-word', word: 'balsamic' }],
+    [
+      ['publish-word', 'balsamic', '0123456789abcdef'],
+      {
+        verb: 'publish-word',
+        word: 'balsamic',
+        fingerprint: '0123456789abcdef',
+      },
+    ],
   ])('parses %j', (argv, expected) => {
     expect(parseReviewArgs(argv)).toEqual(expected)
   })
@@ -31,6 +47,14 @@ describe('parseReviewArgs', () => {
     [['list', 'extra'], 'list with an argument'],
     [['revoke', 'a', 'b'], 'two slugs'],
     [[], 'nothing'],
+    [['publish-word', 'balsamic'], 'a word published without a fingerprint'],
+    [['show-word'], 'show-word without a word'],
+    [['show-word', 'new', 'mown', 'hay'], 'an unquoted word of several words'],
+    [
+      ['--publish-word', 'balsamic', '0123456789abcdef'],
+      'a word verb as a flag',
+    ],
+    [['words', 'balsamic'], 'words with an argument'],
   ])('refuses %j (%s)', (argv) => {
     expect(() => parseReviewArgs(argv)).toThrow(ReviewUsageError)
   })
@@ -39,5 +63,14 @@ describe('parseReviewArgs', () => {
     expect(() =>
       parseReviewArgs(['civetone'], { npm_config_revoke: 'true' })
     ).toThrow(/npm consumed --revoke/)
+  })
+
+  it('refuses when npm swallowed a word verb typed as a flag', () => {
+    // npm names the variable with underscores.
+    expect(() =>
+      parseReviewArgs(['balsamic', '0123456789abcdef'], {
+        npm_config_publish_word: 'true',
+      })
+    ).toThrow(/npm consumed --publish-word/)
   })
 })

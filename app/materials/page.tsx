@@ -9,6 +9,7 @@ import {
   FilterMenu,
 } from '@/components/browse/filter-menu'
 import { LimitGroups } from '@/components/browse/limit-groups'
+import { WordDefinitions } from '@/components/browse/word-definitions'
 import { EmptyState } from '@/components/empty-state'
 import { About } from '@/components/fold'
 import {
@@ -37,6 +38,7 @@ import {
   listMaterialIds,
   listMaterials,
 } from '@/lib/db/materials'
+import { listPublishedDefinitions } from '@/lib/db/odor-definitions'
 import { listQuotedWords } from '@/lib/db/odor-words'
 import type { IfraCategory } from '@/lib/ifra/categories'
 import { cn } from '@/lib/utils'
@@ -171,6 +173,7 @@ async function Browse({
     allClasses,
     idsForWords,
     idsForRecorded,
+    definitions,
   ] = await Promise.all([
     reading,
     requested.sort === 'limit'
@@ -193,6 +196,9 @@ async function Browse({
     narrowedByTaxonomy
       ? listMaterialIds({ ...filter, materialIds: wordIds })
       : wordIds,
+    // What a published source says the chosen word means, when the maker has
+    // published one (lib/db/odor-definitions.ts). Most words have none.
+    activeWord === undefined ? [] : listPublishedDefinitions(activeWord.word),
   ])
   const byLimit = 'groups' in results ? results : null
   const recordedCount = countWithin(noStandardNoCodes, idsForRecorded)
@@ -288,6 +294,13 @@ async function Browse({
         activeWord={activeWord}
         categories={byLimit?.categories ?? []}
       />
+
+      {/* Outside the controls and above the list, never folded: its last
+          line limits what the quotes claim (components/browse/
+          word-definitions.tsx). */}
+      {activeWord === undefined ? null : (
+        <WordDefinitions name={activeWord.forms[0]} definitions={definitions} />
+      )}
 
       {/* Same place, different content: when the sort, a filter or the page
           changes, the old list crossfades into the new one (VIEW
