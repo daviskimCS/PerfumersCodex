@@ -928,6 +928,10 @@
      at this size. `!important` is the only way past the inline `style` RDKit
      writes; display only, the stored markup is untouched.
 
+     A reader may choose a quieter field, once for day and once for night
+     (maker's decision 2026-12-21): `data-day-color` and `data-night-color`
+     on <html>, set before first paint by the script in app/layout.tsx.
+
      `.field-panel` is a piece of ordinary page inside the field. The
      `-foreground` and `--primary` tokens it reads were computed on :root, so
      they still hold the page's values here.
@@ -987,6 +991,46 @@
 
   .dark .material-field {
     --swatch-line: var(--swatch-line-dark);
+  }
+
+  /* The field at the strength a reader chose from the theme switch, for day
+     and for night (lib/material-color.ts). The levels are inline on a
+     material's own field (`materialFieldStyle`); a field without them keeps
+     the theme's colour. The bands and every other swatch do not follow. */
+  :root[data-day-color='soft']:not(.dark) .material-field {
+    --swatch: var(--field-day-soft, var(--swatch-light));
+    --swatch-ink: var(--field-ink-day-soft, var(--swatch-ink-light));
+    --swatch-line: var(--field-line-day-soft, var(--swatch-line-light));
+  }
+
+  :root[data-day-color='low']:not(.dark) .material-field {
+    --swatch: var(--field-day-low, var(--swatch-light));
+    --swatch-ink: var(--field-ink-day-low, var(--swatch-ink-light));
+    --swatch-line: var(--field-line-day-low, var(--swatch-line-light));
+  }
+
+  :root[data-day-color='tint']:not(.dark) .material-field {
+    --swatch: var(--field-day-tint, var(--swatch-light));
+    --swatch-ink: var(--field-ink-day-tint, var(--swatch-ink-light));
+    --swatch-line: var(--field-line-day-tint, var(--swatch-line-light));
+  }
+
+  .dark[data-night-color='soft'] .material-field {
+    --swatch: var(--field-night-soft, var(--swatch-dark));
+    --swatch-ink: var(--field-ink-night-soft, var(--swatch-ink-dark));
+    --swatch-line: var(--field-line-night-soft, var(--swatch-line-dark));
+  }
+
+  .dark[data-night-color='low'] .material-field {
+    --swatch: var(--field-night-low, var(--swatch-dark));
+    --swatch-ink: var(--field-ink-night-low, var(--swatch-ink-dark));
+    --swatch-line: var(--field-line-night-low, var(--swatch-line-dark));
+  }
+
+  .dark[data-night-color='tint'] .material-field {
+    --swatch: var(--field-night-tint, var(--swatch-dark));
+    --swatch-ink: var(--field-ink-night-tint, var(--swatch-ink-dark));
+    --swatch-line: var(--field-line-night-tint, var(--swatch-line-dark));
   }
 
   /* A family's colour as a mark: a dot on a chip, or a point on a chart.

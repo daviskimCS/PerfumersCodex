@@ -70,7 +70,7 @@ export function SiteFooter() {
             so they never disagree. */}
         <div className="mt-4 flex items-center gap-3 text-sm text-muted-foreground sm:hidden">
           <span aria-hidden="true">Theme</span>
-          <ThemeToggle />
+          <ThemeToggle menu="above" />
         </div>
       </div>
     </footer>

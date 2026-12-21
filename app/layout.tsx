@@ -15,6 +15,7 @@ import {
   CATEGORY_STORAGE_KEY,
   FINE_FRAGRANCE_CATEGORY,
 } from '@/lib/ifra/product'
+import { COLOR_STORAGE_KEYS } from '@/lib/material-color'
 
 // JetBrains Mono, self-hosted from assets/fonts/jetbrains-mono (OFL-1.1; the
 // licence sits beside the files). Chosen over Geist Mono because it carries
@@ -113,6 +114,12 @@ const themeScript = `(function(){try{var p=localStorage.getItem("theme");if(p!==
 // code, and JSON.stringify does not make a value safe inside a <script>.
 const categoryScript = `(function(){try{var s=document.currentScript.dataset,c=localStorage.getItem(s.categoryKey);if(c&&c!==s.defaultCategory)document.documentElement.dataset.ifraCategory=c}catch(_){}})()`
 
+// And once more: how strong a reader wants a material's field, for day and
+// for night (lib/material-color.ts), on <html> before first paint, so the
+// field never shows at full strength first (MATERIAL COLOURS in globals.css).
+// Anything but a known level is left at the markup's "full".
+const colorScript = `(function(){try{var s=document.currentScript.dataset,e=document.documentElement,f=function(k,a){var v=localStorage.getItem(k);if(v==="soft"||v==="low"||v==="tint")e.dataset[a]=v};f(s.dayColorKey,"dayColor");f(s.nightColorKey,"nightColor")}catch(_){}})()`
+
 // No `antialiased` class here on purpose. It forces grayscale font smoothing,
 // which thins every stem and makes small text look sharp and under-inked.
 // Smoothing is set in app/globals.css, and the class has to stay off this
@@ -130,7 +137,8 @@ export default async function RootLayout({
   return (
     // suppressHydrationWarning because themeScript mutates this element's
     // `class` and `data-theme-pref` before React hydrates, and categoryScript
-    // may add `data-ifra-category`. It is scoped to <html> alone and does not
+    // may add `data-ifra-category`, and colorScript may change
+    // `data-day-color` and `data-night-color`. It is scoped to <html> alone and does not
     // extend to descendants.
     //
     // data-scroll-behavior: pages with an "On this page" list scroll
@@ -139,6 +147,8 @@ export default async function RootLayout({
     <html
       lang="en"
       data-theme-pref="system"
+      data-day-color="full"
+      data-night-color="full"
       data-scroll-behavior="smooth"
       className={`${jetbrainsMono.variable} h-full`}
       suppressHydrationWarning
@@ -148,8 +158,10 @@ export default async function RootLayout({
           nonce={nonce}
           data-category-key={CATEGORY_STORAGE_KEY}
           data-default-category={FINE_FRAGRANCE_CATEGORY}
+          data-day-color-key={COLOR_STORAGE_KEYS.day}
+          data-night-color-key={COLOR_STORAGE_KEYS.night}
           dangerouslySetInnerHTML={{
-            __html: `${themeScript};${categoryScript}`,
+            __html: `${themeScript};${categoryScript};${colorScript}`,
           }}
         />
       </head>

@@ -24,8 +24,9 @@ import { wordOf } from '@/lib/odor-words'
  * and never darkens them to match the page: a dark yellow is olive, and a
  * lemon page turned mustard (maker's decision 2026-12-20). So a field or a
  * band is a light piece on a dark page, with the same ink it has in light
- * mode. Do not bring back a darkened field: the test refuses a yellow that
- * loses its lightness.
+ * mode. Do not bring back a darkened field as the default: the test refuses
+ * a yellow that loses its lightness. A reader may choose a dimmer field for
+ * themself (`familyField`'s `day` and `night` levels).
  *
  * THE MAKER OWNS THESE TABLES. To change a colour, edit its line. A colour is
  * OKLCH: lightness 0 to 1, chroma (0 is grey), hue in degrees. Contrast looks
@@ -467,18 +468,73 @@ function field(color: Oklch, lineLightness: number): FieldSwatch {
   return { ...base, line: base.ink }
 }
 
+/**
+ * How strong a material's field is, which a reader may choose for themself,
+ * once for day and once for night (`lib/material-color.ts`, maker's decision
+ * 2026-12-21). `full` is what everyone gets until they choose.
+ *
+ * By day a quieter field is a paler one: it moves toward the page and gives
+ * up chroma, and never darkens, so a yellow stays a yellow. By night `soft`
+ * and `low` are the same light piece, dimmer, and a yellow does turn khaki
+ * there: that is the reader's own choice, never the default. `tint` is a
+ * field close to the page with a little of the family's hue.
+ */
+const DAY_PALER = { soft: 0.3, low: 0.6 }
+const DAY_CHROMA = { soft: 0.75, low: 0.5 }
+const DAY_TOWARD = 0.93
+const NIGHT_DIMMER = {
+  soft: { lightness: 0.85, chroma: 0.85 },
+  low: { lightness: 0.72, chroma: 0.7 },
+}
+
+export interface FieldLevels {
+  soft: FieldSwatch
+  low: FieldSwatch
+  tint: FieldSwatch
+}
+
 /** The field for a material's first family, as the page lists them. */
 export function familyField(slug: string | undefined): {
   light: FieldSwatch
   dark: FieldSwatch
+  day: FieldLevels
+  night: FieldLevels
 } {
   const [lightness, chroma, hue] = FAMILY_COLORS[slug ?? ''] ?? NEUTRAL
+  const paler = (level: 'soft' | 'low'): FieldSwatch =>
+    field(
+      [
+        lightness + Math.max(0, DAY_TOWARD - lightness) * DAY_PALER[level],
+        chroma * DAY_CHROMA[level],
+        hue,
+      ],
+      0.42
+    )
+  const dimmer = (level: 'soft' | 'low'): FieldSwatch =>
+    field(
+      [
+        lightness * NIGHT_DIMMER[level].lightness,
+        chroma * NIGHT_DIMMER[level].chroma,
+        hue,
+      ],
+      0.4
+    )
   return {
     light: field([lightness, chroma, hue], 0.42),
     dark: field(
       [lightness * DARK_FIELD.lightness, chroma * DARK_FIELD.chroma, hue],
       0.4
     ),
+    day: {
+      soft: paler('soft'),
+      low: paler('low'),
+      tint: field([0.9, Math.min(chroma * 0.3, 0.035), hue], 0.42),
+    },
+    night: {
+      soft: dimmer('soft'),
+      low: dimmer('low'),
+      tint: field([0.3, Math.min(chroma * 0.45, 0.06), hue], 0.8),
+    },
   }
 }
 

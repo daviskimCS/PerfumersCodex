@@ -31,3 +31,26 @@ export function fieldStyle(familySlug: string | undefined): CSSProperties {
     '--swatch-line-dark': dark.line,
   } as CSSProperties
 }
+
+/**
+ * The field of a material's own page: `fieldStyle`, plus the levels a reader
+ * may choose instead, for day and for night (`lib/material-color.ts`). Only
+ * `.material-field` reads them.
+ */
+export function materialFieldStyle(
+  familySlug: string | undefined
+): CSSProperties {
+  const { day, night } = familyField(familySlug)
+  const levels: Record<string, string> = {}
+  for (const [mode, swatches] of [
+    ['day', day],
+    ['night', night],
+  ] as const) {
+    for (const [level, { fill, ink, line }] of Object.entries(swatches)) {
+      levels[`--field-${mode}-${level}`] = fill
+      levels[`--field-ink-${mode}-${level}`] = ink
+      levels[`--field-line-${mode}-${level}`] = line
+    }
+  }
+  return { ...fieldStyle(familySlug), ...levels } as CSSProperties
+}

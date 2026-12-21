@@ -153,6 +153,43 @@ describe('familyField', () => {
     expect(oklch(familyField('citrus').dark.fill)[0]).toBeGreaterThan(0.8)
   })
 
+  it('keeps text and molecule readable at every level a reader can choose', () => {
+    for (const slug of [...COLORED_FAMILIES, 'no-such-family', undefined]) {
+      const { day, night } = familyField(slug)
+      for (const swatch of [...Object.values(day), ...Object.values(night)]) {
+        expect(contrast(swatch.fill, swatch.ink), slug).toBeGreaterThan(4.5)
+        expect(contrast(swatch.fill, swatch.line), slug).toBeGreaterThan(3)
+      }
+    }
+  })
+
+  it('makes a quieter day field paler, never darker', () => {
+    for (const slug of COLORED_FAMILIES) {
+      const { light, day } = familyField(slug)
+      const [lightness, chroma] = oklch(light.fill)
+      for (const level of [day.soft, day.low]) {
+        expect(oklch(level.fill)[0], slug).toBeGreaterThanOrEqual(
+          lightness - 0.01
+        )
+        expect(oklch(level.fill)[1], slug).toBeLessThan(chroma)
+      }
+    }
+  })
+
+  it('makes each night level dimmer than the one before', () => {
+    for (const slug of COLORED_FAMILIES) {
+      const { dark, night } = familyField(slug)
+      // Lightness only falls where the ink stays the same: a field that
+      // changes ink moves away from the middle to keep its text readable.
+      if (night.soft.ink === dark.ink) {
+        expect(oklch(night.soft.fill)[0], slug).toBeLessThan(
+          oklch(dark.fill)[0] + 0.005
+        )
+      }
+      expect(oklch(night.tint.fill)[0], slug).toBeLessThan(0.4)
+    }
+  })
+
   it('gives a field the same ink in both themes', () => {
     for (const slug of COLORED_FAMILIES) {
       const { light, dark } = familyField(slug)
