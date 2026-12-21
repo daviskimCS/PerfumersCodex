@@ -224,6 +224,29 @@ What published sources say a material smells like, in their own words (migration
 
 Constraints: `UNIQUE (material_id, position)`, which also serves the per-page read, and `UNIQUE (material_id, source_id, quote)`. That every descriptor is printed in its quote, as a whole term and in order, is checked by `lib/validation/material-data.ts` before the seed writes; that the quote is on the cited page is checked by the data repo's `tools/check-citations.py`. The page combines the terms with `lib/cited-odors.ts`, merging only spellings that differ in case or spacing.
 
+### `odor_word_definitions`
+
+What a published source says an odor word means, in its own words (migration `0018`, the maker's decision of 2026-12-20, `docs/proposals/cited-glossary.md`). One row per word and source, shown above that word's list at `/materials?word=` and nowhere on a material page. Never the maker's wording, and never a description of a material.
+
+| Column        | Type                       | Notes                                                                 |
+| ------------- | -------------------------- | --------------------------------------------------------------------- |
+| id            | uuid PK                    |                                                                       |
+| word          | text NOT NULL              | A head word of `lib/odor-words.ts`, e.g. "balsamic"; CHECK lower case |
+| position      | smallint NOT NULL          | The data file's order among one word's definitions; CHECK ≥ 0         |
+| term          | text NOT NULL              | The entry's heading as the source prints it, e.g. "ANIMAL-LIKE"       |
+| quote         | text NOT NULL              | The definition exactly as printed                                     |
+| attribution   | text NOT NULL              | Who wrote it, as the source names them, e.g. "IFRA"                   |
+| credit        | text NULLABLE              | The line the source's terms of use require beside it, as they word it |
+| source_id     | uuid FK → sources NOT NULL | A quotation, so citation-mandatory                                    |
+| reviewed_hash | text NULLABLE              | The fingerprint the maker published; NULL until then                  |
+| reviewed_at   | timestamptz NULLABLE       | CHECK: set exactly when `reviewed_hash` is                            |
+
+Constraint: `UNIQUE (word, source_id)`, which serves the per-word read and is the seed's upsert key, so a re-seed keeps a row's review.
+
+**Its own review gate.** A definition is public only while `reviewed_hash` equals the fingerprint of the row and its source as they are now (`lib/review/definition-fingerprint.ts`: word, term, quote, attribution, credit and the full citation row; `position` is left out). No copy of that fingerprint is stored: `listPublishedDefinitions` (`lib/db/odor-definitions.ts`), the only public read, recomputes it for the one or two rows of a word. The seed never writes `reviewed_hash`; only `npm run db:review publish-word <word> <fingerprint>` does, with the fingerprint `db:review show-word <word>` printed. A seed that changes a definition, or any file that rewrites its shared source row, hides that definition until it is published again, and no material page with it: the definition is outside every material's fingerprint.
+
+Checked by `lib/validation/odor-glossary.ts` before the seed writes: `word` is its own head word, `term` is a form of it, the quote is within the cap and carries no ellipsis, the source is declared, and a word has at most two definitions. That the quote is on the cited page is the data repo's check.
+
 ### `material_origin_steps`
 
 Where a material with no single structure comes from (migration `0016`, the maker's decision of 2026-12-16). Shown where a molecule shows its drawing, on the page and on list cards.
