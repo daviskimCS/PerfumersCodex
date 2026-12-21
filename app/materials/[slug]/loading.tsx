@@ -69,7 +69,8 @@ export default function MaterialLoading() {
         </div>
       </div>
 
-      {/* Scent bands: rows on a phone, a strip from md (scent-bands.tsx) */}
+      {/* Scent bands: rows on a phone, a strip from md with one band open
+          (SCENT BANDS in globals.css: at least this tall) */}
       <Skeleton className="h-60 w-full rounded-none" />
 
       <div className="mx-auto w-full max-w-page px-gutter pt-7 pb-section md:px-gutter-lg">
