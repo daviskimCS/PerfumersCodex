@@ -129,3 +129,46 @@ export function browseHref(query: BrowseQuery): string {
 export function wordHref(term: string): string {
   return browseHref({ ...EVERYTHING, word: headWord(term) })
 }
+
+/** The most choices a long menu shows before the rest fold. */
+const MOST_SHOWN_FIRST = 30
+
+/**
+ * A long menu in two parts, so that opening it does not put every choice on
+ * the screen at once (the odor words: a few for every material).
+ *
+ * `first` holds the choices that list the most materials, the most first.
+ * `rest` holds every other one in the order given. The cut falls between two
+ * counts and never inside one, so no choice is put before another that lists
+ * as many. A menu short enough to show whole is not cut, and neither is one
+ * where even the top count is shared by too many: both come back in the
+ * order given, with nothing in `rest`.
+ */
+export function splitByCount<Choice extends { count: number }>(
+  choices: readonly Choice[],
+  mostFirst = MOST_SHOWN_FIRST
+): { first: Choice[]; rest: Choice[] } {
+  const whole = { first: [...choices], rest: [] }
+  if (choices.length <= mostFirst) return whole
+
+  // The lowest count whose choices, with every higher one, still fit.
+  let floor: number | null = null
+  for (const count of [...new Set(choices.map(({ count }) => count))].sort(
+    (a, b) => b - a
+  )) {
+    if (choices.filter((choice) => choice.count >= count).length > mostFirst) {
+      break
+    }
+    floor = count
+  }
+  if (floor === null) return whole
+
+  const atLeast = floor
+  return {
+    // The sort is stable, so equal counts keep the order given.
+    first: choices
+      .filter(({ count }) => count >= atLeast)
+      .sort((a, b) => b.count - a.count),
+    rest: choices.filter(({ count }) => count < atLeast),
+  }
+}

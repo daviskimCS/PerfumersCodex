@@ -4,6 +4,7 @@ import {
   browseHref,
   NO_STANDARD_NO_CODES,
   readBrowseQuery,
+  splitByCount,
   wordHref,
 } from './browse'
 
@@ -158,5 +159,55 @@ describe('wordHref', () => {
   it('keeps words apart that the list does not join', () => {
     expect(wordHref('ambergris')).toBe('/materials?word=ambergris')
     expect(wordHref('ambery')).toBe('/materials?word=amber')
+  })
+})
+
+describe('splitByCount', () => {
+  const choice = (word: string, count: number) => ({ word, count })
+  const words = (choices: { word: string }[]) => choices.map(({ word }) => word)
+
+  it('leaves a menu whole that is short enough to show', () => {
+    const menu = [choice('amber', 1), choice('musk', 5), choice('rose', 2)]
+    expect(splitByCount(menu, 3)).toEqual({ first: menu, rest: [] })
+  })
+
+  it('puts the choices that list the most first, and keeps the rest in order', () => {
+    const menu = [
+      choice('amber', 2),
+      choice('dry', 1),
+      choice('musk', 7),
+      choice('rose', 2),
+      choice('woody', 9),
+      choice('zesty', 1),
+    ]
+    const { first, rest } = splitByCount(menu, 4)
+    expect(words(first)).toEqual(['woody', 'musk', 'amber', 'rose'])
+    expect(words(rest)).toEqual(['dry', 'zesty'])
+  })
+
+  it('never cuts between two choices that list as many', () => {
+    const menu = [
+      choice('amber', 2),
+      choice('dry', 2),
+      choice('musk', 7),
+      choice('rose', 2),
+      choice('woody', 9),
+    ]
+    // Three would fit, but the third place is a three-way tie.
+    const { first, rest } = splitByCount(menu, 3)
+    expect(words(first)).toEqual(['woody', 'musk'])
+    expect(words(rest)).toEqual(['amber', 'dry', 'rose'])
+  })
+
+  it('does not cut a menu whose top count too many share', () => {
+    const menu = [choice('amber', 1), choice('dry', 1), choice('musk', 1)]
+    expect(splitByCount(menu, 2)).toEqual({ first: menu, rest: [] })
+  })
+
+  it('keeps a choice that lists nothing, such as an active one, in the rest', () => {
+    const menu = [choice('amber', 3), choice('gone', 0), choice('musk', 4)]
+    const { first, rest } = splitByCount(menu, 2)
+    expect(words(first)).toEqual(['musk', 'amber'])
+    expect(words(rest)).toEqual(['gone'])
   })
 })
