@@ -9,8 +9,9 @@ import { familyField, termSwatch } from '@/lib/odor-colors'
  * never sees, so the choice has to be made in CSS.
  */
 
-export function termStyle(term: string): CSSProperties {
-  const { light, dark } = termSwatch(term)
+/** `familySlug`: the first family of the material whose page this is. */
+export function termStyle(term: string, familySlug?: string): CSSProperties {
+  const { light, dark } = termSwatch(term, familySlug)
   return {
     '--swatch-light': light.fill,
     '--swatch-ink-light': light.ink,

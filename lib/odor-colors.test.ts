@@ -10,6 +10,36 @@ import {
   termSwatch,
 } from '@/lib/odor-colors'
 
+/** A hex colour's OKLCH lightness, chroma and hue: what the eye is shown. */
+function oklch(hex: string): [number, number, number] {
+  const [r, g, b] = [1, 3, 5].map((at) => {
+    const v = parseInt(hex.slice(at, at + 2), 16) / 255
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  })
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  const lightness = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s
+  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+  const hue = (Math.atan2(bb, a) * 180) / Math.PI
+  return [lightness, Math.hypot(a, bb), (hue + 360) % 360]
+}
+
+/**
+ * A yellow darkened is olive, khaki or mustard: Citral's page was, when a
+ * dark page darkened its field. A yellow must stay nearly as light in dark
+ * mode as in light.
+ */
+function expectNoMustard(
+  { light, dark }: { light: { fill: string }; dark: { fill: string } },
+  name: string
+) {
+  const [lightness, chroma, hue] = oklch(light.fill)
+  if (hue < 80 || hue > 125 || chroma < 0.06) return
+  expect(oklch(dark.fill)[0], name).toBeGreaterThan(lightness * 0.88)
+}
+
 describe('contrast', () => {
   it('matches the WCAG extremes', () => {
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5)
@@ -25,6 +55,37 @@ describe('termSwatch', () => {
         4.5
       )
       expect(contrast(dark.fill, dark.ink), `${term} dark`).toBeGreaterThan(4.5)
+    }
+  })
+
+  it('keeps every word readable beside every field, in both themes', () => {
+    for (const family of COLORED_FAMILIES) {
+      for (const term of COLORED_TERMS) {
+        const { light, dark } = termSwatch(term, family)
+        const name = `${term} on ${family}`
+        expect(contrast(light.fill, light.ink), name).toBeGreaterThan(4.5)
+        expect(contrast(dark.fill, dark.ink), name).toBeGreaterThan(4.5)
+      }
+    }
+  })
+
+  it('quiets a word far in hue from the field, and no other', () => {
+    // Brick red on a lemon page; lemon on a lemon page; a grey anywhere.
+    expect(oklch(termSwatch('spicy', 'citrus').light.fill)[1]).toBeLessThan(
+      oklch(termSwatch('spicy').light.fill)[1]
+    )
+    expect(termSwatch('lemon', 'citrus')).toEqual(termSwatch('lemon'))
+    expect(termSwatch('clean', 'citrus')).toEqual(termSwatch('clean'))
+    // A family with no colour has no hue to be far from.
+    expect(termSwatch('spicy', 'no-such-family')).toEqual(termSwatch('spicy'))
+  })
+
+  it('never turns a yellow to mustard on a dark page', () => {
+    for (const term of COLORED_TERMS) {
+      expectNoMustard(termSwatch(term), term)
+      for (const family of COLORED_FAMILIES) {
+        expectNoMustard(termSwatch(term, family), `${term} on ${family}`)
+      }
     }
   })
 
@@ -82,6 +143,20 @@ describe('familyField', () => {
         expect(contrast(swatch.fill, swatch.ink), slug).toBeGreaterThan(4.5)
         expect(contrast(swatch.fill, swatch.line), slug).toBeGreaterThan(3)
       }
+    }
+  })
+
+  it('never turns a yellow field to mustard on a dark page', () => {
+    for (const slug of COLORED_FAMILIES) {
+      expectNoMustard(familyField(slug), slug)
+    }
+    expect(oklch(familyField('citrus').dark.fill)[0]).toBeGreaterThan(0.8)
+  })
+
+  it('gives a field the same ink in both themes', () => {
+    for (const slug of COLORED_FAMILIES) {
+      const { light, dark } = familyField(slug)
+      expect(dark.ink, slug).toBe(light.ink)
     }
   })
 })
