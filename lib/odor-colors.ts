@@ -91,16 +91,27 @@ const NEUTRAL: Oklch = [0.84, 0.02, 70]
  */
 const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Citrus
-  [[0.88, 0.17, 96], ['citrus']],
+  [
+    [0.88, 0.17, 96],
+    ['fresh citrus', 'citrus', 'citrus peel'],
+  ],
   [
     [0.92, 0.16, 104],
-    ['lemon', 'lemon peel'],
+    ['lemon peel', 'lemon'],
   ],
   [[0.85, 0.17, 122], ['lime']],
   [[0.8, 0.12, 132], ['verbena']],
   [
     [0.82, 0.16, 82],
-    ['zesty citrus', 'bergamot', 'zesty-bergamot/mandarin'],
+    [
+      'zesty citrus',
+      'bergamot',
+      'zesty-bergamot/mandarin',
+      'kiwi',
+      'orange',
+      'orange peel',
+      'pineapple',
+    ],
   ],
   [
     [0.79, 0.15, 68],
@@ -110,7 +121,16 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Floral
   [
     [0.81, 0.1, 2],
-    ['floral', 'fresh floral', 'narcotic-floral', 'erogenic-floral'],
+    [
+      'floral',
+      'clean floral',
+      'fresh floral',
+      'narcotic-floral',
+      'erogenic-floral',
+      'erogenic',
+      'floral-orange',
+      'waxy-floral',
+    ],
   ],
   [
     [0.72, 0.14, 8],
@@ -155,7 +175,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   ],
   [
     [0.49, 0.11, 330],
-    ['plum', 'grape', 'dried fruit'],
+    ['grape', 'plum', 'black currant', 'dried fruit', 'blackberry', 'cassis'],
   ],
   [
     [0.83, 0.14, 118],
@@ -276,7 +296,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Spice
   [
     [0.72, 0.11, 45],
-    ['spicy', 'cinnamon'],
+    ['spicy', 'cinnamon', 'cinnamyl'],
   ],
   [[0.7, 0.14, 14], ['pepper']],
   [
@@ -290,7 +310,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
     [0.54, 0.08, 62],
     ['tobacco', 'damp cigar tobacco', 'dry leafy'],
   ],
-  [[0.44, 0.06, 35], ['black tea']],
+  [[0.585, 0.2, 35], ['black tea']],
   [
     [0.34, 0.012, 60],
     ['smoky', 'burnt', 'burnt wood', 'tar-like'],
@@ -299,7 +319,7 @@ const TERM_GROUPS: readonly (readonly [Oklch, readonly string[]])[] = [
   // Musk, animal and powder
   [
     [0.83, 0.05, 325],
-    ['musk', 'ambrette'],
+    ['musk', 'ambrette', 'ambrette seed', 'ambrette seeds oil'],
   ],
   [
     [0.39, 0.065, 51],
