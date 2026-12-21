@@ -15,7 +15,9 @@ import { env } from '@/lib/env'
  * they combine into is not: the controls there are plain links, so a crawler
  * that followed them all would ask for thousands of near-identical lists,
  * each read from the database. `browseHref` (lib/browse.ts) writes those
- * three first, so an `&` after any of them means a combination.
+ * three first, so an `&` after any of them means a combination. The
+ * volatility map's family picker does the same with `highlight`
+ * (`volatilityHref`, lib/volatility/families.ts).
  */
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -31,6 +33,7 @@ export default function robots(): MetadataRoute.Robots {
         '/materials?word=*&',
         '/materials?sort=limit&category=*&',
         '/materials?recorded=*&',
+        '/volatility?family=*&',
       ],
     },
     sitemap: new URL('/sitemap.xml', env.NEXT_PUBLIC_SITE_URL).toString(),

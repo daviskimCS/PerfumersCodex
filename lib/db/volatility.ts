@@ -1,16 +1,22 @@
-import { and, asc, count, eq, isNotNull } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, isNotNull } from 'drizzle-orm'
 
-import { materialComputedProperties, materials } from '@/db/schema'
+import {
+  families,
+  materialComputedProperties,
+  materialFamilies,
+  materials,
+} from '@/db/schema'
 import { db } from '@/lib/db'
 import { materialIsPublished } from '@/lib/db/published'
-import type { ComputedProperties, MaterialDetail } from '@/lib/types'
+import type { ComputedProperties, FamilyRef, MaterialDetail } from '@/lib/types'
 
 /**
  * The volatility map's one read (`app/volatility/page.tsx`).
  *
  * Every plotted value is already part of its own material's reviewed record:
- * `molecularWeight` is an identity scalar and `logp` is a computed property,
- * both inside `MaterialDetail` and so inside the fingerprint. The map adds no
+ * `molecularWeight` is an identity scalar, `logp` a computed property and
+ * `families` the material's families in its own order, all inside
+ * `MaterialDetail` and so inside the fingerprint. The map adds no
  * field and needs no review of its own, which holds only while it reads
  * nothing else and only published rows (`materialIsPublished`, the stored
  * `content_hash` check every list uses). It must never be embedded on a
@@ -22,6 +28,8 @@ export type VolatilityPoint = Pick<MaterialDetail, 'slug' | 'canonicalName'> & {
   molecularWeight: number
   logp: number
   rdkitVersion: ComputedProperties['rdkitVersion']
+  /** In the material's own order, as its page lists them (for the family picker). */
+  families: FamilyRef[]
 }
 
 export interface VolatilityMap {
@@ -35,6 +43,7 @@ export async function getVolatilityMap(): Promise<VolatilityMap> {
   const [rows, published] = await Promise.all([
     db
       .select({
+        id: materials.id,
         slug: materials.slug,
         canonicalName: materials.canonicalName,
         molecularWeight: materials.molecularWeight,
@@ -58,6 +67,27 @@ export async function getVolatilityMap(): Promise<VolatilityMap> {
     db.select({ value: count() }).from(materials).where(materialIsPublished()),
   ])
 
+  const ids = rows.map((row) => row.id)
+  const familyRows =
+    ids.length === 0
+      ? []
+      : await db
+          .select({
+            materialId: materialFamilies.materialId,
+            slug: families.slug,
+            name: families.name,
+          })
+          .from(materialFamilies)
+          .innerJoin(families, eq(materialFamilies.familyId, families.id))
+          .where(inArray(materialFamilies.materialId, ids))
+          .orderBy(asc(materialFamilies.position), asc(families.name))
+  const familiesOf = new Map<string, FamilyRef[]>()
+  for (const { materialId, slug, name } of familyRows) {
+    const list = familiesOf.get(materialId) ?? []
+    list.push({ slug, name })
+    familiesOf.set(materialId, list)
+  }
+
   return {
     points: rows.flatMap((row) =>
       // Unreachable nulls — the WHERE above excludes them. The guard narrows
@@ -71,6 +101,7 @@ export async function getVolatilityMap(): Promise<VolatilityMap> {
               molecularWeight: Number(row.molecularWeight),
               logp: Number(row.logp),
               rdkitVersion: row.rdkitVersion,
+              families: familiesOf.get(row.id) ?? [],
             },
           ]
     ),

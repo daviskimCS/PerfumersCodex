@@ -15,7 +15,8 @@
 
    House style: minimalist and editorial — Apple developer docs, Linear,
    Stripe docs. Contrast comes from type weight and scale, not from colour,
-   with one exception: a material's own page (MATERIAL COLOURS, below).
+   with one exception: a material's colours (MATERIAL COLOURS, below), on
+   its own page and as a marked family or word elsewhere.
    Radii are small, borders are hairlines, shadow is used sparingly.
 
    Everything downstream (layout, page states, material pages) should reach
@@ -905,7 +906,11 @@
   /* ==========================================================================
      MATERIAL COLOURS — the family's field and the source words' bands
 
-     The one place on the site where colour is not the brand brown. Fills and
+     The one place on the site where colour is not the brand brown. Off the
+     material page it appears only as the colour of something printed beside
+     it (maker's decision 2026-12-20): `.family-dot` beside a family's name
+     (cards, the volatility map's picker and its dots), `.odor-group` for an
+     odor map group named by its word. Fills and
      their text colours come from lib/odor-colors.ts as inline custom
      properties, both themes at once, and these classes pick the theme's.
      That file holds the contrast (4.5:1 for text, 3:1 for the molecule's
@@ -981,6 +986,37 @@
 
   .dark .material-field {
     --swatch-line: var(--swatch-line-dark);
+  }
+
+  /* A family's colour as a mark: a dot on a chip, or a point on a chart.
+     Always with an edge in the text colour, since the light family colours
+     are under 3:1 on the page. The light fill in both themes: the dark one
+     is made to hold text, and as a dot on a dark page it reads as black. */
+  .family-dot {
+    background-color: var(--swatch-light);
+    fill: var(--swatch-light);
+  }
+
+  .odor-group {
+    --swatch: var(--swatch-light);
+    --wash: 30%;
+  }
+
+  .dark .odor-group {
+    --swatch: var(--swatch-dark);
+    --wash: 40%;
+  }
+
+  /* An odor map group in its word's colour: the edge whole, the area
+     washed toward the card so the dots and names on it still read. */
+  .odor-group .group-edge {
+    fill: var(--swatch);
+    stroke: var(--swatch);
+  }
+
+  .odor-group .group-area {
+    fill: color-mix(in oklab, var(--swatch) var(--wash), var(--card));
+    stroke: color-mix(in oklab, var(--swatch) var(--wash), var(--card));
   }
 
   .field-panel {
