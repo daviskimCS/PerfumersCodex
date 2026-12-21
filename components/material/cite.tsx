@@ -42,11 +42,14 @@ export function CiteAll({
   sourceIds,
   of,
   column,
+  wraps = false,
 }: {
   sources: Citation[]
   sourceIds: string[]
   of?: string
   column?: MaterialColumn
+  /** The list may break after a comma: for a place narrower than the list. */
+  wraps?: boolean
 }) {
   const numbers = [
     ...new Set(
@@ -65,7 +68,7 @@ export function CiteAll({
           ,
         </sup>
       ) : null}
-      {index > 0 && column !== undefined ? <wbr /> : null}
+      {index > 0 && (wraps || column !== undefined) ? <wbr /> : null}
       <CitationLink number={number} of={of} column={column} />
     </Fragment>
   ))
