@@ -2,22 +2,22 @@
 
 ## The stack
 
-| Layer           | Choice                                                                                                                        |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Framework       | Next.js 16 (App Router, Turbopack), React 19                                                                                  |
-| Language        | TypeScript, strict                                                                                                            |
-| Styling         | Tailwind CSS v4 (tokens in `@theme` in `app/globals.css`) + shadcn/ui (copied into `components/ui/`, owned)                   |
-| Typography      | JetBrains Mono, self-hosted (`assets/fonts/`, OFL) through `next/font/local`; the same file feeds the Open Graph cards        |
-| Database        | Postgres on Supabase                                                                                                          |
-| ORM             | Drizzle                                                                                                                       |
-| Auth            | Supabase Auth via `@supabase/ssr` (email/password; Google built, dormant)                                                     |
-| Search          | Postgres full-text search + synonym table + `pg_trgm`                                                                         |
-| Cheminformatics | RDKit.js (WebAssembly): in Node at seed time for structure drawings and class membership; in the browser only on `/structure` |
-| Hosting         | Vercel (functions in the Supabase region), daily keep-alive cron (`vercel.json`)                                              |
-| Analytics       | Vercel Web Analytics (cookieless, no IPs)                                                                                     |
-| Testing         | Vitest: unit tests with no database; integration tests against a local Supabase stack                                         |
-| CI              | GitHub Actions: typecheck, lint, unit tests, integration tests                                                                |
-| Data            | A separate repository of cited JSON files, validated and written by `npm run db:seed`                                         |
+| Layer           | Choice                                                                                                                      |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Framework       | Next.js 16 (App Router, Turbopack), React 19                                                                                |
+| Language        | TypeScript, strict                                                                                                          |
+| Styling         | Tailwind CSS v4 (tokens in `@theme` in `app/globals.css`) + shadcn/ui (copied into `components/ui/`, owned)                 |
+| Typography      | JetBrains Mono, self-hosted (`assets/fonts/`, OFL) through `next/font/local`; the same file feeds the Open Graph cards      |
+| Database        | Postgres on Supabase                                                                                                        |
+| ORM             | Drizzle                                                                                                                     |
+| Auth            | Supabase Auth via `@supabase/ssr` (email/password; Google built, dormant)                                                   |
+| Search          | Postgres full-text search + synonym table + `pg_trgm`                                                                       |
+| Cheminformatics | RDKit.js (WebAssembly): in Node at seed time for structure drawings and class membership; in the browser on no page for now |
+| Hosting         | Vercel (functions in the Supabase region), daily keep-alive cron (`vercel.json`)                                            |
+| Analytics       | Vercel Web Analytics (cookieless, no IPs)                                                                                   |
+| Testing         | Vitest: unit tests with no database; integration tests against a local Supabase stack                                       |
+| CI              | GitHub Actions: typecheck, lint, unit tests, integration tests                                                              |
+| Data            | A separate repository of cited JSON files, validated and written by `npm run db:seed`                                       |
 
 Not in place yet: rate limiting, error monitoring, transactional email through
 a custom SMTP sender (needed before strangers can sign up: Supabase's built-in
@@ -57,7 +57,8 @@ handles typos and prefixes ("galoxolide").
 **RDKit.js at seed time.** A 2D drawing is a deterministic function of the
 SMILES and the RDKit version, so the seed draws it once and pages inline the
 SVG. That keeps the 6.6 MB WebAssembly off every material page; only a
-reader-typed SMARTS pattern on `/structure` needs it in the browser.
+reader-typed SMARTS pattern on `/structure` needed it in the browser, and
+that page is withdrawn for now (2026-12-20).
 
 **Vitest, focused.** Search ranking, normalization, citation handling,
 validation and auth-adjacent logic. No component-render or browser tests.

@@ -41,7 +41,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'monthly' as const,
       priority: 0.6,
     })),
-    { url: url('/structure'), changeFrequency: 'monthly', priority: 0.5 },
     { url: url('/volatility'), changeFrequency: 'monthly', priority: 0.5 },
     { url: url('/odor-map'), changeFrequency: 'weekly', priority: 0.6 },
     { url: url('/ifra'), changeFrequency: 'monthly', priority: 0.5 },

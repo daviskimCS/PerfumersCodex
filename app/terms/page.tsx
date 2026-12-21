@@ -165,30 +165,16 @@ export default function TermsPage() {
       {/* Only what this site serves to a browser, each with its licence text
           under public/licenses/ (both licences ask that the notice travel with
           the copy). The .txt files are copies of
-          node_modules/@rdkit/rdkit/LICENSE, node_modules/3dmol/LICENSE,
+          node_modules/3dmol/LICENSE,
           assets/fonts/jetbrains-mono/OFL.txt and Google Fonts'
           ofl/roboto/OFL.txt: refresh them when a version bump changes the
           upstream file. Structure drawings and 3D models are not here: RDKit's
           and OpenChemLib's output is this project's own work, and OpenChemLib
-          itself runs only in the seed, never in a browser. */}
+          itself runs only in the seed, never in a browser. RDKit.js reached
+          a browser only on /structure, withdrawn 2026-12-20: restore its
+          credit (public/licenses/rdkit-js.txt) if that page returns. */}
       <LegalSection id="credits" heading="Credits and licences" label="Credits">
         <LegalList>
-          <li>
-            The structure search on{' '}
-            <Link href="/structure" className={LEGAL_LINK_CLASSNAME}>
-              /structure
-            </Link>{' '}
-            runs RDKit.js in your browser, © Valence Discovery Inc., Greg
-            Landrum, Paolo Tosco and other RDKit contributors, under the{' '}
-            <a
-              href="/licenses/rdkit-js.txt"
-              rel="license"
-              className={LEGAL_LINK_CLASSNAME}
-            >
-              BSD 3-Clause License
-            </a>
-            .
-          </li>
           <li>
             The “View in 3D” model on material pages is drawn by 3Dmol.js, © the
             University of Pittsburgh and contributors, under the{' '}
