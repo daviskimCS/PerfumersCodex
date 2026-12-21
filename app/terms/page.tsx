@@ -155,10 +155,11 @@ export default function TermsPage() {
           Three things the licences above do not cover. Third-party reference
           documents belong to whoever published them and are cited, not
           relicensed. The lines quoted under “What sources say” on a material
-          page are their authors’ words, quoted and cited; they are not mine to
-          license. And any third-party dataset used to train the experimental
-          odour model keeps its own licence: it is not part of the material data
-          and is not released under CC BY-SA.
+          page, and a definition of an odor word quoted above that word’s list
+          of materials, are their authors’ words, quoted and cited; they are not
+          mine to license. And any third-party dataset used to train the
+          experimental odour model keeps its own licence: it is not part of the
+          material data and is not released under CC BY-SA.
         </p>
       </LegalSection>
 
