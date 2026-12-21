@@ -1,5 +1,12 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import {
+  cpSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -40,14 +47,14 @@ const database = postgres(address.href, { max: 1, onnotice: () => {} })
 const emptyFolder = mkdtempSync(path.join(tmpdir(), 'seed-it-'))
 
 /** The real command, in a process that has to end by itself. */
-function load() {
+function load(directory = FIXTURES) {
   const { status, stdout, stderr } = spawnSync(
     path.join(ROOT, 'node_modules/.bin/tsx'),
     [
       '--tsconfig',
       path.join(ROOT, 'tsconfig.json'),
       path.join(ROOT, 'scripts/seed.ts'),
-      FIXTURES,
+      directory,
     ],
     {
       cwd: emptyFolder,
@@ -137,6 +144,91 @@ describe('the data loader', { timeout: 150_000 }, () => {
     const second = load()
     expect(second.status, second.output).toBe(0)
     expect(await stored()).toEqual(rows)
+  })
+
+  // The cited glossary (migration 0018): `glossary/odor-words.json` beside
+  // the material files. The seed stores it and never publishes any of it.
+  it('writes the glossary, publishes none of it, and keeps a review through a second run', async () => {
+    const definitions = () => database`
+      select d.id, d.word, d.position::int as position, d.term, d.attribution,
+        d.credit, s.key as source, d.reviewed_hash
+      from odor_word_definitions d
+      join sources s on s.id = d.source_id
+      order by d.word, d.position`
+
+    const file = JSON.parse(
+      readFileSync(path.join(FIXTURES, 'glossary/odor-words.json'), 'utf8')
+    )
+    const seeded = await definitions()
+    // The file's order within each word, and nothing reviewed.
+    expect(seeded).toMatchObject([
+      {
+        word: 'placeholder-accord',
+        position: 0,
+        source: 'test-glossary-source',
+        reviewed_hash: null,
+      },
+      {
+        word: 'synthetic-note',
+        position: 0,
+        term: 'SYNTHETIC-NOTE',
+        credit: file.definitions[0].credit,
+        source: 'test-glossary-source',
+        reviewed_hash: null,
+      },
+      {
+        word: 'synthetic-note',
+        position: 1,
+        source: 'test-source-2',
+        reviewed_hash: null,
+      },
+    ])
+    // A source a material file also cites is one row, not two.
+    const shared = await database`
+      select count(*)::int as rows from sources where key = 'test-source-2'`
+    expect(shared).toEqual([{ rows: 1 }])
+
+    // The maker's review is a column the seed must leave alone: the row is
+    // updated in place, not deleted and written again.
+    await database`
+      update odor_word_definitions
+      set reviewed_hash = 'd1:sha256:kept', reviewed_at = now()
+      where word = 'placeholder-accord'`
+    const second = load()
+    expect(second.status, second.output).toBe(0)
+    expect(second.output).toContain(
+      'glossary gate: 0 of 3 definitions published'
+    )
+    expect(await definitions()).toEqual([
+      { ...seeded[0], reviewed_hash: 'd1:sha256:kept' },
+      seeded[1],
+      seeded[2],
+    ])
+
+    // A definition the file no longer has is removed; the rest keep their rows.
+    const smaller = mkdtempSync(path.join(tmpdir(), 'seed-it-glossary-'))
+    try {
+      cpSync(FIXTURES, smaller, { recursive: true })
+      writeFileSync(
+        path.join(smaller, 'glossary/odor-words.json'),
+        JSON.stringify({
+          ...file,
+          definitions: file.definitions.filter(
+            (definition: { source_key: string }) =>
+              definition.source_key !== 'test-source-2'
+          ),
+        })
+      )
+      const third = load(smaller)
+      expect(third.status, third.output).toBe(0)
+      expect(third.output).toContain('1 no longer in the file removed')
+      expect(await definitions()).toEqual([
+        { ...seeded[0], reviewed_hash: 'd1:sha256:kept' },
+        seeded[1],
+      ])
+    } finally {
+      rmSync(smaller, { recursive: true })
+    }
   })
 
   it('undoes a material whose write fails half-way', async () => {
