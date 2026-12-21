@@ -18,7 +18,7 @@ export function FiltersFold({
   activeCount,
   children,
 }: {
-  /** The filters that narrow the list: word, family and class. */
+  /** The filters that narrow the list: word, family, class and records. */
   activeCount: number
   children: ReactNode
 }) {
