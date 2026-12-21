@@ -647,7 +647,7 @@ export const materialCitedOdors = pgTable(
  * `word` is a head word of `lib/odor-words.ts`: the word a band and
  * `/materials?word=` call it by. Which printed forms are one word is that
  * file's list and nothing in the database, so validation, not a constraint,
- * holds `term` to `word` (`lib/validation/odor-glossary.ts`).
+ * holds `term` to `word` (`lib/validation/material-data.ts`).
  *
  * A definition has a review gate of its own, apart from any material's
  * (`lib/review/definition-fingerprint.ts`): it is public only while

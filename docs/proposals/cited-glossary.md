@@ -1,7 +1,12 @@
 # Proposal: a cited glossary of odor words
 
 Status: accepted by the maker, 2026-12-20, with the answers recorded under
-"Decisions" below. Nothing is built and no definition has been collected.
+"Decisions" below. The table, the seed and the review gate are built
+(migration 0018); no definition has been collected. Two things were built
+differently from section 2 and section 4: there is no `content_hash` column,
+because the one read recomputes the fingerprint, and there is a nullable
+`credit` column for the line a source's terms require. The rules now live in
+`AGENTS.md`, "Cited glossary".
 
 **In short:** show a published definition of an odor word, quoted exactly and
 cited, at the top of that word's list (`/materials?word=`), behind its own
