@@ -1154,13 +1154,17 @@
   /* ==========================================================================
      CLASS HIGHLIGHTS — a chemical-class chip tints the atoms that earned it
 
-     components/material/class-highlights.tsx marks the drawing's paths with
-     `data-highlighted` (lib/structure/highlight.ts picks them) and the
-     wrapper with `data-highlighting`. The class's bonds and atom labels take
-     the brand colour, its bonds at about twice their weight, and the rest of
-     the molecule steps back to half opacity. `!important` is the only way
-     past the inline `style` RDKit writes on each bond; display only, the
-     stored markup and its review fingerprint are untouched.
+     components/material/class-highlights.tsx lays a second SVG over the
+     drawing (`.class-highlight-layer`: copies of the class's paths, picked
+     and trimmed by lib/structure/highlight.ts) and marks the wrapper with
+     `data-highlighting`. The copies take the brand colour, the bonds at
+     about twice their weight, and the drawing under them steps back to half
+     opacity as one piece, without the paths that were copied
+     (`data-highlighted`). Never dim it path by path: two faded bonds
+     overlap at every joint, and each overlap shows as a darker dot.
+     `!important` is the only way past the inline `style` RDKit writes on
+     each bond; display only, the stored markup and its review fingerprint
+     are untouched.
 
      The tint is --brand, which on the material field is the field's own ink
      (MATERIAL COLOURS), and the chip's swatch is the same token, so the word
@@ -1170,35 +1174,79 @@
      also told apart by its near-doubled stroke, never by colour alone.
      ========================================================================== */
 
-  .class-highlights[data-highlighting] svg path:not([data-highlighted]) {
+  .class-highlights .structure-draw {
+    position: relative;
+  }
+
+  .class-highlights[data-highlighting]
+    .structure-draw
+    > svg:not(.class-highlight-layer) {
     opacity: 0.5;
   }
 
-  .class-highlights[data-highlighting]
-    svg
-    path[data-highlighted][class^='bond-'] {
+  /* Under its bold copy a path would show only where the copy was pulled
+     back from a letter, as a faded stub between the two. */
+  .class-highlights
+    .structure-draw
+    > svg:not(.class-highlight-layer)
+    [data-highlighted] {
+    opacity: 0;
+  }
+
+  .class-highlights .structure-draw > svg.class-highlight-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* The copies are simply there: they never draw themselves in again. */
+  .class-highlights .structure-draw svg.class-highlight-layer [class] {
+    stroke-dasharray: none;
+    animation: none;
+  }
+
+  .class-highlights
+    .structure-draw
+    svg.class-highlight-layer
+    path[class^='bond-'] {
     stroke: var(--brand) !important;
   }
 
-  .class-highlights[data-highlighting]
-    svg
-    path[data-highlighted][class^='bond-'][style*='stroke-width:1.4px'] {
-    stroke-width: 10px !important;
+  /* `--highlight-stroke` comes from the component, which pulls a bond back
+     from a letter by half of it: the round end stops where RDKit's did. */
+  .class-highlights
+    .structure-draw
+    svg.class-highlight-layer
+    path[class^='bond-'][style*='stroke-width:1.4px'] {
+    stroke-width: var(--highlight-stroke) !important;
+    stroke-linecap: round !important;
   }
 
   /* Atom labels (a `fill` attribute) and filled wedge bonds. */
-  .class-highlights[data-highlighting]
-    svg
-    path[data-highlighted]:not([style*='fill:none']) {
+  .class-highlights
+    .structure-draw
+    svg.class-highlight-layer
+    path:not([style*='fill:none']) {
     fill: var(--brand) !important;
   }
 
   @media screen and (prefers-reduced-motion: no-preference) {
-    .class-highlights svg path {
-      transition:
-        opacity 0.2s ease-out,
-        stroke 0.2s ease-out,
-        fill 0.2s ease-out;
+    .class-highlights .structure-draw > svg:not(.class-highlight-layer),
+    .class-highlights
+      .structure-draw
+      > svg:not(.class-highlight-layer)
+      [class] {
+      transition: opacity 0.2s ease-out;
+    }
+
+    .class-highlights .structure-draw > svg.class-highlight-layer {
+      animation: class-highlight-in 0.2s ease-out;
+    }
+  }
+
+  @keyframes class-highlight-in {
+    from {
+      opacity: 0;
     }
   }
 
