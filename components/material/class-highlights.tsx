@@ -3,20 +3,34 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
-import { isHighlighted } from '@/lib/structure/highlight'
+import {
+  clearOfLabels,
+  HIGHLIGHT_STROKE,
+  isHighlighted,
+  labelBoxes,
+} from '@/lib/structure/highlight'
+import { STRUCTURE_DRAW_OPTIONS } from '@/lib/structure/svg'
 import type { ChemicalClassMatch, ChemicalClassRef } from '@/lib/types'
+
+/** A bond at RDKit's full weight: the strokes a highlight draws bold. */
+const FULL_WEIGHT = `stroke-width:${STRUCTURE_DRAW_OPTIONS.bondLineWidth}px`
 
 /**
  * The structure plate with the material's chemical classes under it. A class
- * whose matched atoms are known is a toggle: pressing it tints the bonds and
- * atom labels that earned the class and dims the rest, so the word and the
- * shape connect. One class at a time; pressing it again clears the tint.
+ * whose matched atoms are known is a toggle: pressing it draws the bonds and
+ * atom labels that earned the class bold and dims the rest, so the word and
+ * the shape connect. One class at a time; pressing it again clears it.
  *
  * The drawing arrives as `children`, already rendered on the server, so it
- * is in the HTML with scripting off. This component only sets
- * `data-highlighted` on the inlined paths (`lib/structure/highlight.ts`
- * decides which) and `data-highlighting` on the wrapper; CSS does the
- * tinting (CLASS HIGHLIGHTS in globals.css). The stored markup is never
+ * is in the HTML with scripting off. Pressing a chip lays a second SVG over
+ * it, holding copies of the class's paths (`lib/structure/highlight.ts`
+ * decides which, and pulls a bold bond back from a letter), marks the
+ * copied paths `data-highlighted` and the wrapper `data-highlighting`; CSS
+ * does the rest (CLASS HIGHLIGHTS in globals.css). The copies are a layer of their own for two reasons. The
+ * drawing under them can then be dimmed as one piece: dimmed path by path,
+ * every joint where two faded bonds overlap showed as a darker dot. And they
+ * are on top of all of it: in RDKit's own order a faded neighbour, drawn
+ * later, covered the end of a highlighted bond. The stored markup is never
  * rewritten.
  */
 export function ClassHighlights({
@@ -37,15 +51,40 @@ export function ClassHighlights({
   )
 
   useEffect(() => {
-    const root = drawing.current
-    if (root === null) return
+    const drawn = drawing.current?.querySelector('.structure-draw > svg')
     const atoms = active === null ? undefined : atomsBySlug.get(active)
-    for (const element of root.querySelectorAll('svg [class]')) {
-      element.toggleAttribute(
-        'data-highlighted',
-        atoms !== undefined &&
-          isHighlighted(element.getAttribute('class') ?? '', atoms)
-      )
+    if (drawn == null || atoms === undefined) return
+
+    const elements = [...drawn.querySelectorAll('[class]')].map((element) => ({
+      element,
+      style: element.getAttribute('style') ?? '',
+      classAttribute: element.getAttribute('class') ?? '',
+      d: element.getAttribute('d') ?? '',
+    }))
+    const boxes = labelBoxes(elements)
+
+    // The drawing's own root without its children: same viewBox, same size.
+    const layer = drawn.cloneNode(false) as SVGSVGElement
+    layer.setAttribute('class', 'class-highlight-layer')
+    layer.setAttribute('aria-hidden', 'true')
+    layer.style.setProperty('--highlight-stroke', `${HIGHLIGHT_STROKE}px`)
+    const copied: Element[] = []
+    for (const drawnPath of elements) {
+      if (!isHighlighted(drawnPath.classAttribute, atoms)) continue
+      const copy = drawnPath.element.cloneNode(false) as Element
+      if (drawnPath.style.includes(FULL_WEIGHT)) {
+        copy.setAttribute('d', clearOfLabels(drawnPath, boxes))
+      }
+      layer.append(copy)
+      // The path under a copy steps out: where a bold bond was pulled back
+      // from a letter, the thinner one would show past its end.
+      drawnPath.element.setAttribute('data-highlighted', '')
+      copied.push(drawnPath.element)
+    }
+    drawn.after(layer)
+    return () => {
+      layer.remove()
+      for (const element of copied) element.removeAttribute('data-highlighted')
     }
   }, [active, atomsBySlug])
 
