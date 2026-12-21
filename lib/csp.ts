@@ -24,13 +24,14 @@
 const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com'
 
 /**
- * The one page that may evaluate strings as code. RDKit.js's Emscripten glue
- * builds its function wrappers with `new Function` when it starts, so the
- * substructure search cannot run without `'unsafe-eval'`. It is allowed on
- * that page and nowhere else; a nonce is still needed to run any script at
- * all, so it does not let injected markup execute.
+ * Pages that may evaluate strings as code: none at present. RDKit.js's
+ * Emscripten glue builds its function wrappers with `new Function`, so the
+ * structure search (`/structure`, withdrawn 2026-12-20; its components stay in
+ * `components/structure-search/`) needed `'unsafe-eval'` on that page alone.
+ * Put `'/structure'` back here if the page returns. A nonce is still needed to
+ * run any script at all, so an entry does not let injected markup execute.
  */
-const EVAL_PATHNAMES = new Set(['/structure'])
+const EVAL_PATHNAMES: ReadonlySet<string> = new Set<string>()
 
 export function contentSecurityPolicy({
   nonce,

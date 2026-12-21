@@ -46,7 +46,9 @@ NULL-SMILES material rather than erroring.
 - **Arbitrary SMARTS search.** `/structure` lazy-loads RDKit.js in the
   browser for a pattern the reader types, the one case that cannot be
   precomputed. Without scripting or the WebAssembly it falls back to the
-  precomputed class links.
+  precomputed class links. Withdrawn for now (2026-12-20): the route is
+  deleted and redirects to `/materials`; the components stay in
+  `components/structure-search/` (AGENTS.md says how to restore it).
 - **Similar materials and computed properties.** Tanimoto similarity over
   Morgan fingerprints, and logP, TPSA and heavy-atom count as
   volatility-adjacent context (never presented as measured fact). The page
