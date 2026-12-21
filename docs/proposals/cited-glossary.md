@@ -1,8 +1,7 @@
 # Proposal: a cited glossary of odor words
 
-Status: accepted in principle by the maker, 2026-12-20 (decision 1 below).
-Decisions 2 to 7 are open. Nothing is built and no definition has been
-collected.
+Status: accepted by the maker, 2026-12-20, with the answers recorded under
+"Decisions" below. Nothing is built and no definition has been collected.
 
 **In short:** show a published definition of an odor word, quoted exactly and
 cited, at the top of that word's list (`/materials?word=`), behind its own
@@ -109,17 +108,25 @@ flag or data file publishes one.
   reading and publishing each definition; re-reading when IFRA issues a new
   edition. A word's meaning in the maker's own words stays the maker's.
 
-## Decisions for the maker
+## Decisions
 
-1. **Yes or no.** A quoted definition is still a description of a smell, in
-   someone else's words. D21 allowed that for a material.
-2. **Which sources.** IFRA alone (15 to 17 of the top 30), or also
-   PerfumersWorld and Bois de Jasmin, which are less formal.
-3. **IFRA's terms.** Whether to ask IFRA before quoting it on a public site:
-   its terms name a contact for questions.
-4. **Where.** (b) is recommended; (a) costs a republish of nearly every page.
-5. **Word forms.** Whether "animal-like" and "musk-like" are forms of "animal"
-   and "musk", and "ozonic" of "ozone".
-6. **Limits.** The quote's cap (IFRA's longest entry is 334 characters; cited
-   lines stop at 200) and two definitions per word at most.
-7. **Words nobody defines.** Recommended: they show nothing.
+The maker's answers, 2026-12-20:
+
+1. **Yes.** A cited glossary is accepted. A quoted definition is still a
+   description of a smell, in someone else's words, as D21 allowed for a
+   material.
+2. **Sources: all three.** IFRA, PerfumersWorld and Bois de Jasmin.
+3. **IFRA is asked first.** The maker writes to the contact IFRA's terms name.
+   No IFRA definition is collected or published until IFRA answers; the table,
+   the seed and the gate can be built meanwhile.
+4. **Where: (b)**, the word's list.
+5. **Word forms.** "animal-like" is a form of "animal", "musk-like" of "musk"
+   and "ozonic" of "ozone". They go into `lib/odor-words.ts`. No stored line
+   prints any of the three today, so no band changes.
+
+Still open, with what this proposal assumes until the maker says otherwise:
+
+6. **Limits.** A quote of at most 400 characters (IFRA's longest entry is 334;
+   cited lines stop at 200), and two definitions per word, in the order IFRA,
+   PerfumersWorld, Bois de Jasmin.
+7. **Words nobody defines** show nothing.
