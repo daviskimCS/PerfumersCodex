@@ -213,11 +213,11 @@ describe('indexOdorWords', () => {
   })
 
   it('matches a whole descriptor, never a piece of one', () => {
-    const lines = [about('m1', 'cedar wood', 'dry amber/vanillic')]
-    for (const typed of ['cedar', 'wood', 'amber', 'dry', 'cedar woo', 'r w']) {
+    const lines = [about('m1', 'burnt wood', 'dry amber/vanillic')]
+    for (const typed of ['burnt', 'wood', 'amber', 'dry', 'burnt woo', 't w']) {
       expect(found(lines, typed), typed).toEqual([])
     }
-    expect(found(lines, 'Cedar  Wood')).toEqual(['m1'])
+    expect(found(lines, 'Burnt  Wood')).toEqual(['m1'])
   })
 
   it('makes one word of each line of the list, and one only', () => {
