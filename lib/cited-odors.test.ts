@@ -5,6 +5,7 @@ import {
   foldOdorTerm,
   headWord,
   indexOdorWords,
+  linesPrinting,
   markDescriptors,
   type MaterialWords,
 } from '@/lib/cited-odors'
@@ -138,6 +139,32 @@ describe('headWord', () => {
     ['', ''],
   ])('%j is a form of %j', (term, word) => {
     expect(headWord(term)).toBe(word)
+  })
+})
+
+describe('linesPrinting', () => {
+  const lines = [
+    line('s1', ['Musky', 'dry']),
+    line('s2', ['musk mallow', 'sweet']),
+    line('s3', ['slightly musk']),
+  ]
+
+  it('finds the lines that print a word in any of its forms', () => {
+    expect(linesPrinting(lines, 'musk')).toEqual([lines[0], lines[2]])
+    expect(linesPrinting(lines, 'musky')).toEqual([lines[0], lines[2]])
+  })
+
+  it('takes whole descriptors, never a piece of one', () => {
+    expect(linesPrinting(lines, 'mallow')).toEqual([])
+    expect(linesPrinting(lines, 'musk mallow')).toEqual([lines[1]])
+  })
+
+  it('names the same sources as the combined list does', () => {
+    for (const { term, sourceIds } of combineCitedOdors(lines)) {
+      expect(linesPrinting(lines, term).map((found) => found.sourceId)).toEqual(
+        sourceIds
+      )
+    }
   })
 })
 

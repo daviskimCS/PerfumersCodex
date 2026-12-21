@@ -106,6 +106,21 @@ export function combineCitedOdors(lines: CitedOdor[]): CombinedOdorTerm[] {
     .sort((a, b) => b.sourceIds.length - a.sourceIds.length)
 }
 
+/**
+ * The lines that print a word, or a form of it, in the order given: what a
+ * band stands on. The same test as `combineCitedOdors`, so a band's lines
+ * are exactly the ones its citations name.
+ */
+export function linesPrinting<Line extends { descriptors: readonly string[] }>(
+  lines: readonly Line[],
+  term: string
+): Line[] {
+  const word = headWord(term)
+  return lines.filter((line) =>
+    line.descriptors.some((descriptor) => headWord(descriptor) === word)
+  )
+}
+
 /** One quoted line's words, and the material they describe. */
 export interface MaterialWords {
   materialId: string
