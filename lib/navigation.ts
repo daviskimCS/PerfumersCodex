@@ -41,6 +41,7 @@ const PAGE_LABELS: ReadonlyMap<string, string> = new Map([
   ['/about/reading', 'Reading a page'],
   ['/about/safety', 'Safety and standards'],
   ['/about/sources', 'Sources'],
+  ['/about/example', 'An example page'],
   ['/search', 'Search'],
   ['/compare', 'Compare'],
   ['/saved', 'Saved'],

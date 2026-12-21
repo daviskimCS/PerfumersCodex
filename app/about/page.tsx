@@ -9,10 +9,10 @@ import {
 } from '@/components/legal/legal-page'
 
 /**
- * The front of About: what the site is, the three pages that explain it, and
- * what it is not. It was one long page until 2026-12-17; its sections now
- * live in `reading/`, `safety/` and `sources/`
- * (`components/about/about-shell.tsx` lists them).
+ * The front of About: what the site is, the pages that explain it, and what
+ * it is not. It was one long page until 2026-12-17; its sections now live in
+ * `reading/`, `safety/` and `sources/`, and `example/` shows a material page
+ * with notes on it (`components/about/about-shell.tsx` lists them).
  *
  * Static text: no read, so no `loading.tsx` or `error.tsx`
  * (docs/architecture.md D4). The example structure drawing, the one read
@@ -43,7 +43,7 @@ export default function AboutPage() {
         <p>
           The catalogue is small on purpose. A material appears only after I
           have reviewed everything its page shows, so it grows slowly, and depth
-          comes before coverage. Three pages explain what a material page shows:
+          comes before coverage. Four pages explain what a material page shows:
         </p>
         <LegalList>
           {ABOUT_PAGES.filter(({ href }) => href !== '/about').map(

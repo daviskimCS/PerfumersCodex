@@ -6,15 +6,18 @@ import type { PageSection } from '@/components/on-this-page'
 import { cn } from '@/lib/utils'
 
 /**
- * The shell the four About pages share: title, lead, the row of links
- * between them, and the sections beside an "On this page" list.
+ * The shell the About pages share: title, lead, the row of links between
+ * them, and the sections beside an "On this page" list.
  *
  * About was one long page until 2026-12-17 (maker's decision). It is now a
- * short page at `/about` and three under it, so a reader who wants only the
+ * short page at `/about` and four under it, so a reader who wants only the
  * safety rules does not scroll past the chemistry. `ABOUT_PAGES` is the one
- * list of them: `/about` prints it with a line about each, and this shell
- * prints it as the row under every lead. A fifth page is an entry here, a
+ * list of them: `/about` prints it with a line about each, and `AboutHeader`
+ * prints it as the row under every lead. Another page is an entry here, a
  * label in `lib/navigation.ts` and a line in `app/sitemap.ts`.
+ *
+ * `/about/example` is not sections of text but a whole material page, so it
+ * takes `AboutHeader` alone and lays out the rest itself.
  */
 export const ABOUT_PAGES = [
   {
@@ -40,9 +43,58 @@ export const ABOUT_PAGES = [
     summary:
       'How citations work, which facts must carry one, and how a fact is checked before it is published.',
   },
+  {
+    href: '/about/example',
+    label: 'An example page',
+    summary:
+      'One material page with a note on each part of it, read by scrolling or with the arrow keys.',
+  },
 ] as const
 
 export type AboutPath = (typeof ABOUT_PAGES)[number]['href']
+
+/** Title, lead and the row of links between the About pages. */
+export function AboutHeader({
+  path,
+  title,
+  lead,
+  className,
+}: {
+  /** The page being drawn, so the row can mark it. */
+  path: AboutPath
+  title: string
+  lead: ReactNode
+  className?: string
+}) {
+  return (
+    <header className={cn('max-w-measure', className)}>
+      <h1 className="text-3xl">{title}</h1>
+
+      <p className="mt-8 text-lg text-balance">{lead}</p>
+
+      <nav aria-label="About pages" className="mt-8">
+        <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          {ABOUT_PAGES.map(({ href, label }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                aria-current={href === path ? 'page' : undefined}
+                className={cn(
+                  'rounded-sm underline-offset-4 transition-colors',
+                  href === path
+                    ? 'text-foreground underline decoration-brand'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </header>
+  )
+}
 
 export function AboutShell({
   path,
@@ -61,32 +113,7 @@ export function AboutShell({
 }) {
   return (
     <div className="mx-auto w-full max-w-page px-gutter py-section md:px-gutter-lg">
-      <header className="mb-14 max-w-measure">
-        <h1 className="text-3xl">{title}</h1>
-
-        <p className="mt-8 text-lg text-balance">{lead}</p>
-
-        <nav aria-label="About pages" className="mt-8">
-          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            {ABOUT_PAGES.map(({ href, label }) => (
-              <li key={href}>
-                <Link
-                  href={href}
-                  aria-current={href === path ? 'page' : undefined}
-                  className={cn(
-                    'rounded-sm underline-offset-4 transition-colors',
-                    href === path
-                      ? 'text-foreground underline decoration-brand'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </header>
+      <AboutHeader path={path} title={title} lead={lead} className="mb-14" />
 
       <OnThisPage sections={sections}>
         <div className="max-w-measure">{children}</div>
