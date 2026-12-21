@@ -1,7 +1,9 @@
 import Link from 'next/link'
 
 import { formatLogP } from '@/components/material/format'
+import { fieldStyle } from '@/components/material/odor-styles'
 import type { VolatilityPoint } from '@/lib/db/volatility'
+import type { FamilyRef } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { hitRadii, niceTicks, placeLabels, scale } from '@/lib/volatility/chart'
 
@@ -18,7 +20,9 @@ import { hitRadii, niceTicks, placeLabels, scale } from '@/lib/volatility/chart'
  * and the accessibility tree because the table under the chart carries the
  * same links in reading order — a keyboard user should not tab through every
  * dot to reach it. Identity never rests on colour: the highlighted material
- * also gets a ring and a bold label.
+ * also gets a ring and a bold label, and a picked family's dots are larger
+ * and edged in the text colour, with the rest faded (maker's decision
+ * 2026-12-20: one family's colour at a time, named in the picker above).
  *
  * Every dot has a name without hovering, because touch cannot hover: a dot
  * whose label does not fit carries a number, and the key under the chart
@@ -63,16 +67,20 @@ const NARROW: Layout = {
 
 const DOT_R = 4.5
 const HIGHLIGHT_R = 6
+const PICKED_R = 5.5
 const HIGHLIGHT_RING_R = 10
 const HIT_R = 14
 
 export function VolatilityChart({
   points,
   highlight,
+  family,
 }: {
   points: VolatilityPoint[]
   /** The slug to emphasise, already known to be among `points`, or null. */
   highlight: string | null
+  /** The family to paint, already known to be on the map, or null. */
+  family: FamilyRef | null
 }) {
   return (
     <>
@@ -81,6 +89,7 @@ export function VolatilityChart({
         idPrefix="volatility-wide"
         points={points}
         highlight={highlight}
+        family={family}
         className="hidden sm:block"
       />
       <Scatter
@@ -88,6 +97,7 @@ export function VolatilityChart({
         idPrefix="volatility-narrow"
         points={points}
         highlight={highlight}
+        family={family}
         className="sm:hidden"
       />
     </>
@@ -105,14 +115,20 @@ function Scatter({
   idPrefix,
   points,
   highlight,
+  family,
   className,
 }: {
   layout: Layout
   idPrefix: string
   points: VolatilityPoint[]
   highlight: string | null
+  family: FamilyRef | null
   className?: string
 }) {
+  const inFamily = (point: VolatilityPoint) =>
+    family !== null && point.families.some(({ slug }) => slug === family.slug)
+  const familyCount = points.filter(inFamily).length
+  const swatch = family === null ? undefined : fieldStyle(family.slug)
   const { width, height, margin } = layout
   const plot = {
     x0: margin.left,
@@ -136,10 +152,12 @@ function Scatter({
   const toY = (value: number) =>
     scale(value, [y.min, y.max], [plot.y1, plot.y0])
 
-  // Highlighted material first so it wins its label spot; it is also drawn
-  // last so it sits on top of any neighbour.
+  // Highlighted material first so it wins its label spot, then a picked
+  // family's; they are also drawn last, so they sit on top of any neighbour.
   const ordered = [...points].sort(
-    (a, b) => Number(b.slug === highlight) - Number(a.slug === highlight)
+    (a, b) =>
+      Number(b.slug === highlight) - Number(a.slug === highlight) ||
+      Number(inFamily(b)) - Number(inFamily(a))
   )
   const dots = ordered.map((point) => ({
     x: toX(point.molecularWeight),
@@ -177,6 +195,9 @@ function Scatter({
     highlighted === undefined
       ? null
       : `${highlighted.canonicalName} is highlighted at ${highlighted.molecularWeight} g/mol, logP ${formatLogP(highlighted.logp)}.`,
+    family === null
+      ? null
+      : `${familyCount} ${familyCount === 1 ? 'material' : 'materials'} in the ${family.name} family ${familyCount === 1 ? 'is' : 'are'} drawn larger, in the family's colour.`,
     'The table after the chart lists every point.',
   ]
     .filter((sentence) => sentence !== null)
@@ -275,6 +296,7 @@ function Scatter({
           const cx = toX(point.molecularWeight)
           const cy = toY(point.logp)
           const isHighlight = point.slug === highlight
+          const isPicked = inFamily(point)
           return (
             <a
               key={point.slug}
@@ -302,16 +324,28 @@ function Scatter({
                   strokeWidth={1.5}
                 />
               ) : null}
-              <circle
-                cx={cx}
-                cy={cy}
-                r={isHighlight ? HIGHLIGHT_R : DOT_R}
-                className={cn(
-                  'stroke-background group-hover:stroke-foreground',
-                  isHighlight ? 'fill-brand' : 'fill-muted-foreground'
-                )}
-                strokeWidth={2}
-              />
+              {isPicked ? (
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={isHighlight ? HIGHLIGHT_R : PICKED_R}
+                  style={swatch}
+                  className="family-dot stroke-foreground"
+                  strokeWidth={1.5}
+                />
+              ) : (
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={isHighlight ? HIGHLIGHT_R : DOT_R}
+                  className={cn(
+                    'stroke-background group-hover:stroke-foreground',
+                    isHighlight ? 'fill-brand' : 'fill-muted-foreground',
+                    family !== null && !isHighlight && 'opacity-45'
+                  )}
+                  strokeWidth={2}
+                />
+              )}
               <text
                 x={label.x}
                 y={label.y}
