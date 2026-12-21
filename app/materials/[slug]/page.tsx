@@ -14,7 +14,7 @@ import {
 import { Constituents } from '@/components/material/constituents'
 import { humanize } from '@/components/material/format'
 import { MaterialIdentity } from '@/components/material/identity'
-import { fieldStyle } from '@/components/material/odor-styles'
+import { materialFieldStyle } from '@/components/material/odor-styles'
 import { OdorPredictionsModule } from '@/components/material/odor-predictions'
 import { OlfactiveSection } from '@/components/material/olfactive-panel'
 import { OriginPlate } from '@/components/material/origin-plate'
@@ -151,7 +151,7 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
             ? categoryLimits(standing.limits, material.sources)
             : null
         }
-        style={fieldStyle(material.families[0]?.slug)}
+        style={materialFieldStyle(material.families[0]?.slug)}
       />
 
       {/* ────────────────────────────────────────────────────────────────
@@ -167,7 +167,7 @@ export default async function MaterialPage({ params }: MaterialRouteProps) {
       <header>
         <div
           className="swatch material-field"
-          style={fieldStyle(material.families[0]?.slug)}
+          style={materialFieldStyle(material.families[0]?.slug)}
         >
           <div className="mx-auto w-full max-w-page px-gutter pt-8 pb-8 md:px-gutter-lg md:pt-10 md:pb-10">
             <div

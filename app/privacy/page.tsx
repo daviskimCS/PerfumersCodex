@@ -31,7 +31,8 @@ import {
  *   analytics             app/layout.tsx (<Analytics />)
  *   cookies               lib/supabase/server.ts, app/auth/callback
  *   browser storage       components/theme-toggle.tsx, lib/search/recent.ts,
- *                         lib/ifra/product-store.ts
+ *                         lib/ifra/product-store.ts,
+ *                         components/material-color-menu.tsx
  *
  * If any of those change, this page changes in the same commit. A privacy
  * policy that lags the code is worse than none — it is a promise the software
@@ -233,7 +234,7 @@ export default function PrivacyPage() {
         label="In your browser"
       >
         <p>
-          Four small conveniences live in your browser’s local storage. None of
+          Five small conveniences live in your browser’s local storage. None of
           them is sent to the server, and clearing your browser’s site data
           removes them all.
         </p>
@@ -265,6 +266,16 @@ export default function PrivacyPage() {
             </code>{' '}
             — the fragrance percentages you typed on a material page to work out
             a limit, one for each product category.
+          </li>
+          <li>
+            <code className="font-mono text-sm">perfumers-codex:day-color</code>{' '}
+            and{' '}
+            <code className="font-mono text-sm">
+              perfumers-codex:night-color
+            </code>{' '}
+            — how strong you chose the color behind a material’s name to be, in
+            the light theme and in the dark one. Full strength is the default
+            and is not stored.
           </li>
         </LegalList>
       </LegalSection>
@@ -577,6 +588,12 @@ export default function PrivacyPage() {
           The date at the top of this page changes with it, and anything that
           alters what is collected or who sees it will be described here rather
           than folded in quietly.
+        </p>
+        <p>
+          <strong className="font-medium">21 December 2026:</strong> added the
+          strength of a material’s color, which the theme switch can keep in
+          your browser for the light theme and for the dark one. Nothing new is
+          sent to the server.
         </p>
         <p>
           <strong className="font-medium">17 December 2026:</strong> the product
