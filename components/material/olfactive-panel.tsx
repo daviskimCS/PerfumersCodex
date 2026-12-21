@@ -23,14 +23,22 @@ export function OlfactiveSection({
   olfactive,
   citedOdors,
   sources,
+  familySlug,
 }: {
   slug: string
   olfactive: OlfactiveDescription | null
   citedOdors: CitedOdor[]
   sources: Citation[]
+  /** The material's first family, for the marked words' colours. */
+  familySlug: string | undefined
 }) {
   const cited = (
-    <CitedOdorsPanel slug={slug} citedOdors={citedOdors} sources={sources} />
+    <CitedOdorsPanel
+      slug={slug}
+      citedOdors={citedOdors}
+      sources={sources}
+      familySlug={familySlug}
+    />
   )
   if (olfactive === null) {
     return (

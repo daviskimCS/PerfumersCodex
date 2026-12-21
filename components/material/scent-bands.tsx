@@ -44,9 +44,12 @@ const PHONE_ROWS = 5
 export function ScentBands({
   citedOdors,
   sources,
+  familySlug,
 }: {
   citedOdors: CitedOdor[]
   sources: Citation[]
+  /** The field above the bands: a word far from its hue is quieter. */
+  familySlug: string | undefined
 }) {
   const terms = combineCitedOdors(citedOdors)
   if (terms.length === 0) return null
@@ -54,7 +57,7 @@ export function ScentBands({
   const bands: Band[] = terms.map(({ term, sourceIds }) => ({
     term,
     weight: sourceIds.length,
-    style: termStyle(term),
+    style: termStyle(term, familySlug),
     size: sidewaysSize(term, sourceIds.length),
     long: term.length > 17,
     cites: <CiteAll sources={sources} sourceIds={sourceIds} of={term} wraps />,
