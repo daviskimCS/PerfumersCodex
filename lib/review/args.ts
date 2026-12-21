@@ -15,6 +15,11 @@ export const REVIEW_USAGE = [
   '       npm run db:review publish <slug> <fingerprint>',
   '       npm run db:review revoke <slug>',
   '       npm run db:review refresh',
+  '',
+  '       npm run db:review words',
+  '       npm run db:review show-word <word>',
+  '       npm run db:review publish-word <word> <fingerprint>',
+  '       npm run db:review revoke-word <word>',
 ].join('\n')
 
 export type ReviewCommand =
@@ -23,18 +28,35 @@ export type ReviewCommand =
   | { verb: 'show'; slug: string }
   | { verb: 'publish'; slug: string; fingerprint: string }
   | { verb: 'revoke'; slug: string }
+  // The cited glossary's definitions of odor words (migration 0018). A word
+  // of more than one word is one quoted argument: "new mown hay".
+  | { verb: 'words' }
+  | { verb: 'show-word'; word: string }
+  | { verb: 'publish-word'; word: string; fingerprint: string }
+  | { verb: 'revoke-word'; word: string }
 
 export class ReviewUsageError extends Error {}
 
 /** npm config keys our own flags would land in if npm swallowed them. */
-const SWALLOWED = ['revoke', 'list', 'publish', 'show', 'refresh']
+const SWALLOWED = [
+  'revoke',
+  'list',
+  'publish',
+  'show',
+  'refresh',
+  'words',
+  'show-word',
+  'publish-word',
+  'revoke-word',
+]
 
 export function parseReviewArgs(
   argv: string[],
   env: Record<string, string | undefined> = {}
 ): ReviewCommand {
   const swallowed = SWALLOWED.filter(
-    (name) => env[`npm_config_${name}`] !== undefined
+    // npm writes a flag's dashes as underscores in the variable's name.
+    (name) => env[`npm_config_${name.replaceAll('-', '_')}`] !== undefined
   )
   if (swallowed.length > 0) {
     throw new ReviewUsageError(
@@ -65,6 +87,16 @@ export function parseReviewArgs(
     case 'publish':
       expect(2)
       return { verb, slug: rest[0], fingerprint: rest[1] }
+    case 'words':
+      expect(0)
+      return { verb }
+    case 'show-word':
+    case 'revoke-word':
+      expect(1)
+      return { verb, word: rest[0] }
+    case 'publish-word':
+      expect(2)
+      return { verb, word: rest[0], fingerprint: rest[1] }
     default:
       throw new ReviewUsageError(REVIEW_USAGE)
   }
