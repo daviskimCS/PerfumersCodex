@@ -106,13 +106,20 @@ const PROBE_ORIGIN = 'https://same-site.invalid'
  * layers now: refuse backslashes and control characters outright, then
  * resolve the path against a probe origin and require that the origin did
  * not change. The second catches whatever the first misses.
+ *
+ * A third since 2026-12-25: the path it resolves to must not start with `//`
+ * either. `/.//evil.com` stays on this origin as written, but resolves to the
+ * path `//evil.com`, and Next's client follows a server action's redirect by
+ * that resolved path, where it is a protocol-relative address again.
  */
 export function safeInternalPath(path: string | null): string | null {
   if (path === null || !path.startsWith('/') || path.startsWith('//')) {
     return null
   }
   if (/[\\\u0000-\u001f\u007f]/.test(path)) return null
-  return new URL(path, PROBE_ORIGIN).origin === PROBE_ORIGIN ? path : null
+  const resolved = new URL(path, PROBE_ORIGIN)
+  if (resolved.origin !== PROBE_ORIGIN) return null
+  return resolved.pathname.startsWith('//') ? null : path
 }
 
 /**
