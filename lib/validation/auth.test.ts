@@ -22,6 +22,8 @@ describe('safeInternalPath', () => {
     '/materials?family=amber&class=ketone',
     '/saved#top',
     '/materials/%5Cnot-a-backslash',
+    '/a/./b',
+    '/a//b',
   ])('keeps the same-site path %j', (path) => {
     expect(safeInternalPath(path)).toBe(path)
   })
@@ -33,6 +35,14 @@ describe('safeInternalPath', () => {
     ['/\t/evil.com', 'tab between the slashes'],
     ['/\n/evil.com', 'newline between the slashes'],
     ['/\r/evil.com', 'carriage return between the slashes'],
+    // Same origin as written, but the path they resolve to is //evil.com: a
+    // protocol-relative address to whatever serialises the resolved path.
+    ['/.//evil.com', 'dot segment before an empty one'],
+    ['/..//evil.com', 'double-dot segment before an empty one'],
+    ['/x/..//evil.com', 'a segment and its double-dot before an empty one'],
+    ['/%2e//evil.com', 'encoded dot segment before an empty one'],
+    ['/%2E%2E//evil.com', 'encoded double-dot segment before an empty one'],
+    ['/.//', 'dot segment that resolves to // alone'],
     // The cases the old guard already refused, kept so they stay refused.
     ['//evil.com', 'protocol-relative'],
     ['///evil.com', 'triple slash'],
@@ -86,6 +96,7 @@ describe('returnPath', () => {
     '//evil.com',
     'https://evil.com',
     '/\\evil.com',
+    '/.//evil.com',
   ])('refuses %j', (path) => {
     expect(returnPath(path)).toBeNull()
   })
@@ -104,5 +115,6 @@ describe('withReturnPath', () => {
   it('is the bare page when there is nowhere to return to', () => {
     expect(withReturnPath('/login', null)).toBe('/login')
     expect(withReturnPath('/signup', '//evil.com')).toBe('/signup')
+    expect(withReturnPath('/login', '/.//evil.com')).toBe('/login')
   })
 })
