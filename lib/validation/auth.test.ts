@@ -9,7 +9,8 @@ import {
 /**
  * The open-redirect guard on every auth redirect. The rejection table is the
  * point: each entry is an input a browser would resolve to another origin if
- * it reached a Location header. Inputs are JS string literals, so `'\\'` is
+ * it reached a Location header, or that Next's client would after a server
+ * action's redirect. Inputs are JS string literals, so `'\\'` is
  * one backslash and `'\t'` is a real tab — what `searchParams.get()` returns
  * for `%5C` and `%09`.
  */
@@ -24,6 +25,7 @@ describe('safeInternalPath', () => {
     '/materials/%5Cnot-a-backslash',
     '/a/./b',
     '/a//b',
+    '/search?q=a%3Bb',
   ])('keeps the same-site path %j', (path) => {
     expect(safeInternalPath(path)).toBe(path)
   })
@@ -43,6 +45,13 @@ describe('safeInternalPath', () => {
     ['/%2e//evil.com', 'encoded dot segment before an empty one'],
     ['/%2E%2E//evil.com', 'encoded double-dot segment before an empty one'],
     ['/.//', 'dot segment that resolves to // alone'],
+    // Next sends a server action's redirect as "<path>;<type>" and its client
+    // keeps what is before the first semicolon, so it resolves less than was
+    // checked here: /.//evil.com, of a path that as a whole is /robots.txt.
+    ['/.//evil.com;/../../robots.txt', 'semicolon hiding a // path'],
+    ['/account;x', 'semicolon in the path'],
+    ['/search?q=a;b', 'semicolon in the query'],
+    ['/saved#a;b', 'semicolon in the hash'],
     // The cases the old guard already refused, kept so they stay refused.
     ['//evil.com', 'protocol-relative'],
     ['///evil.com', 'triple slash'],
@@ -97,6 +106,9 @@ describe('returnPath', () => {
     'https://evil.com',
     '/\\evil.com',
     '/.//evil.com',
+    '/.//evil.com;/../../robots.txt',
+    '/login;/../account',
+    '/auth/callback;/../../account',
   ])('refuses %j', (path) => {
     expect(returnPath(path)).toBeNull()
   })
