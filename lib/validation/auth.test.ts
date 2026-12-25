@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   returnPath,
+  returnToSchema,
   safeInternalPath,
   withReturnPath,
 } from '@/lib/validation/auth'
@@ -9,7 +10,8 @@ import {
 /**
  * The open-redirect guard on every auth redirect. The rejection table is the
  * point: each entry is an input a browser would resolve to another origin if
- * it reached a Location header. Inputs are JS string literals, so `'\\'` is
+ * it reached a Location header, or that Next's client would after a server
+ * action's redirect. Inputs are JS string literals, so `'\\'` is
  * one backslash and `'\t'` is a real tab — what `searchParams.get()` returns
  * for `%5C` and `%09`.
  */
@@ -22,6 +24,9 @@ describe('safeInternalPath', () => {
     '/materials?family=amber&class=ketone',
     '/saved#top',
     '/materials/%5Cnot-a-backslash',
+    '/a/./b',
+    '/a//b',
+    '/search?q=a%3Bb',
   ])('keeps the same-site path %j', (path) => {
     expect(safeInternalPath(path)).toBe(path)
   })
@@ -33,6 +38,21 @@ describe('safeInternalPath', () => {
     ['/\t/evil.com', 'tab between the slashes'],
     ['/\n/evil.com', 'newline between the slashes'],
     ['/\r/evil.com', 'carriage return between the slashes'],
+    // Same origin as written, but the path they resolve to is //evil.com: a
+    // protocol-relative address to whatever serialises the resolved path.
+    ['/.//evil.com', 'dot segment before an empty one'],
+    ['/..//evil.com', 'double-dot segment before an empty one'],
+    ['/x/..//evil.com', 'a segment and its double-dot before an empty one'],
+    ['/%2e//evil.com', 'encoded dot segment before an empty one'],
+    ['/%2E%2E//evil.com', 'encoded double-dot segment before an empty one'],
+    ['/.//', 'dot segment that resolves to // alone'],
+    // Next sends a server action's redirect as "<path>;<type>" and its client
+    // keeps what is before the first semicolon, so it resolves less than was
+    // checked here: /.//evil.com, of a path that as a whole is /robots.txt.
+    ['/.//evil.com;/../../robots.txt', 'semicolon hiding a // path'],
+    ['/account;x', 'semicolon in the path'],
+    ['/search?q=a;b', 'semicolon in the query'],
+    ['/saved#a;b', 'semicolon in the hash'],
     // The cases the old guard already refused, kept so they stay refused.
     ['//evil.com', 'protocol-relative'],
     ['///evil.com', 'triple slash'],
@@ -86,6 +106,10 @@ describe('returnPath', () => {
     '//evil.com',
     'https://evil.com',
     '/\\evil.com',
+    '/.//evil.com',
+    '/.//evil.com;/../../robots.txt',
+    '/login;/../account',
+    '/auth/callback;/../../account',
   ])('refuses %j', (path) => {
     expect(returnPath(path)).toBeNull()
   })
@@ -104,5 +128,46 @@ describe('withReturnPath', () => {
   it('is the bare page when there is nowhere to return to', () => {
     expect(withReturnPath('/login', null)).toBe('/login')
     expect(withReturnPath('/signup', '//evil.com')).toBe('/signup')
+    expect(withReturnPath('/login', '/.//evil.com')).toBe('/login')
+  })
+})
+
+/**
+ * The only way a `next` reaches `redirect()` in the sign-in, sign-up and
+ * Google actions, which hand it `formData.get('next')`: a string, or null
+ * when the form had no such field.
+ */
+describe('returnToSchema', () => {
+  it.each(['/materials/iso-e-super', '/saved', '/search?q=iso%20e#top'])(
+    'keeps the path %j to return to',
+    (next) => {
+      expect(returnToSchema.safeParse({ next })).toEqual({
+        success: true,
+        data: { next },
+      })
+    }
+  )
+
+  it.each<[unknown, string]>([
+    ['//evil.com', 'another site'],
+    ['https://evil.com', 'an absolute URL'],
+    ['/\\evil.com', 'a backslash'],
+    ['/.//evil.com', 'a path that resolves to //'],
+    ['/.//evil.com;/../../robots.txt', 'a semicolon'],
+    ['/login', 'a sign-in page'],
+    ['/auth/callback?code=x', 'an /auth/ route'],
+    ['', 'an empty field'],
+    [null, 'a form with no such field'],
+    [undefined, 'no value at all'],
+    [42, 'something that is not text'],
+  ])('reads %j (%s) as nowhere to return to, without an error', (next) => {
+    expect(returnToSchema.safeParse({ next })).toEqual({
+      success: true,
+      data: { next: undefined },
+    })
+  })
+
+  it('reads an object with no next as nowhere to return to', () => {
+    expect(returnToSchema.safeParse({})).toEqual({ success: true, data: {} })
   })
 })
