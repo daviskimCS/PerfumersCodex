@@ -111,12 +111,18 @@ const PROBE_ORIGIN = 'https://same-site.invalid'
  * either. `/.//evil.com` stays on this origin as written, but resolves to the
  * path `//evil.com`, and Next's client follows a server action's redirect by
  * that resolved path, where it is a protocol-relative address again.
+ *
+ * And no semicolon anywhere. Next sends that redirect to its client as
+ * "<path>;<type>", unencoded, and the client keeps what is before the first
+ * semicolon: of `/.//evil.com;/../../robots.txt`, which as a whole is
+ * /robots.txt, it would resolve only `/.//evil.com`. No address this site
+ * builds has one, and an encoded one (%3B) is not refused.
  */
 export function safeInternalPath(path: string | null): string | null {
   if (path === null || !path.startsWith('/') || path.startsWith('//')) {
     return null
   }
-  if (/[\\\u0000-\u001f\u007f]/.test(path)) return null
+  if (/[\\;\u0000-\u001f\u007f]/.test(path)) return null
   const resolved = new URL(path, PROBE_ORIGIN)
   if (resolved.origin !== PROBE_ORIGIN) return null
   return resolved.pathname.startsWith('//') ? null : path
