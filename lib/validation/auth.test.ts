@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   returnPath,
+  returnToSchema,
   safeInternalPath,
   withReturnPath,
 } from '@/lib/validation/auth'
@@ -128,5 +129,45 @@ describe('withReturnPath', () => {
     expect(withReturnPath('/login', null)).toBe('/login')
     expect(withReturnPath('/signup', '//evil.com')).toBe('/signup')
     expect(withReturnPath('/login', '/.//evil.com')).toBe('/login')
+  })
+})
+
+/**
+ * The only way a `next` reaches `redirect()` in the sign-in, sign-up and
+ * Google actions, which hand it `formData.get('next')`: a string, or null
+ * when the form had no such field.
+ */
+describe('returnToSchema', () => {
+  it.each(['/materials/iso-e-super', '/saved', '/search?q=iso%20e#top'])(
+    'keeps the path %j to return to',
+    (next) => {
+      expect(returnToSchema.safeParse({ next })).toEqual({
+        success: true,
+        data: { next },
+      })
+    }
+  )
+
+  it.each<[unknown, string]>([
+    ['//evil.com', 'another site'],
+    ['https://evil.com', 'an absolute URL'],
+    ['/\\evil.com', 'a backslash'],
+    ['/.//evil.com', 'a path that resolves to //'],
+    ['/.//evil.com;/../../robots.txt', 'a semicolon'],
+    ['/login', 'a sign-in page'],
+    ['/auth/callback?code=x', 'an /auth/ route'],
+    ['', 'an empty field'],
+    [null, 'a form with no such field'],
+    [undefined, 'no value at all'],
+    [42, 'something that is not text'],
+  ])('reads %j (%s) as nowhere to return to, without an error', (next) => {
+    expect(returnToSchema.safeParse({ next })).toEqual({
+      success: true,
+      data: { next: undefined },
+    })
+  })
+
+  it('reads an object with no next as nowhere to return to', () => {
+    expect(returnToSchema.safeParse({})).toEqual({ success: true, data: {} })
   })
 })
