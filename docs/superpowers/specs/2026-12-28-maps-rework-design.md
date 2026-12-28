@@ -103,10 +103,11 @@ script every dot shows and links. Zoom, hover card and buttons need script.
 
 ### Name tags
 
-A name on a tag is dark ink on a rounded box of the color, with a thin edge in
-the text color at 35% **[maker: tags; call: the edge]**. Fill and ink are the
-pair `lib/odor-colors.ts` already makes for each theme (the tests hold them above
-4.5:1). A dot uses the light fill in both themes with an edge in the text color,
+A name on a tag is text on a rounded box of the color, with a thin edge in the
+text color at 35% **[maker: tags; call: the edge]**. Fill and ink are the pair
+`lib/odor-colors.ts` already makes for each theme (the tests hold them above
+4.5:1): dark ink on most, light ink on the few dark colors (Animalic, Leather &
+Tobacco, moss, leather, fecal). A dot uses the light fill in both themes with an edge in the text color,
 as `.family-dot` does today. Classes go in `globals.css` beside `.family-dot`
 and `.odor-group`; no color is written in a component.
 
@@ -121,7 +122,8 @@ them."
 
 A material marked by `?highlight=` keeps its color, and is told apart by the
 brand ring, a larger dot and a bold name **[call]** (today its dot is brown). It
-gets its name's place first and is drawn on top.
+gets its name's place first, is drawn on top, and does not fade when another
+family or group is selected, as on the odor map today.
 
 ### Volatility map
 
@@ -132,7 +134,7 @@ gets its name's place first and is drawn on top.
 - **Legend:** today's "Colour one family" picker becomes the legend. Line above
   it: "Each material is in the colour of its first family. Select one to bring it
   forward." It lists only first families, each with its dot, name and number of
-  dots, so the numbers add up to the dots on the map **[call]**. The first choice
+  dots, so the numbers add up to the colored dots on the map **[call]**. The first choice
   is "All" (was "None").
 - **Selecting a family** stays a link that writes `?family=`, so a view can be
   shared **[call]**. Its dots stay as they are, the rest fade, and its names are
