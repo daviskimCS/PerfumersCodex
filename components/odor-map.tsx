@@ -1,16 +1,21 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import Link from 'next/link'
 
 import {
   HiddenNames,
   MapFrame,
   type PanArea,
 } from '@/components/maps/map-frame'
+import {
+  DOT_R,
+  MapDot,
+  MapName,
+  MARKED_RING_R,
+  PLAIN_DOT_R,
+} from '@/components/maps/map-marks'
 import { termStyle } from '@/components/material/odor-styles'
-import type { OdorMap, OdorMapPoint } from '@/lib/odor-map/map'
-import { hitRadii, placeLabels } from '@/lib/maps/labels'
+import { hitRadii, namingOrder, placeLabels, TAG_PAD } from '@/lib/maps/labels'
 import {
   bounds,
   viewOf,
@@ -19,24 +24,27 @@ import {
   type Size,
   type View,
 } from '@/lib/maps/view'
+import { placeGroupLabels } from '@/lib/odor-map/group-labels'
+import type { OdorMap, OdorMapPoint } from '@/lib/odor-map/map'
 import { convexHull } from '@/lib/odor-map/outline'
 import { cn } from '@/lib/utils'
 
 /**
  * The odor map: one dot per material, an outline around each group, pan and
- * zoom. The layout arrives computed (`lib/odor-map/map.ts`); this draws it,
- * so without scripting the whole map still shows and its dots still link.
+ * zoom. The layout arrives computed (`lib/odor-map/map.ts`) and the map
+ * arrives drawn from the server; the browser adds pan, zoom and the hover
+ * card (`components/maps/map-frame.tsx`).
  *
  * Two sizes are rendered and CSS shows one, as on the volatility map, so
  * text is never scaled down to fit a phone. Zooming moves the dots apart but
  * leaves dots and text their size, which is what makes room for more names.
  *
- * Colour (maker's decision 2026-12-20): a group's area takes the colour its
- * word has on every material page, and the hovered material's words show in
- * their band colours. Never a claim: a group is told apart by its outline
- * and its printed word, and every coloured word in the card is printed.
- *
- * Pan, zoom, keys and buttons are the frame's (`components/maps/map-frame.tsx`).
+ * Colour (maker's decision 2026-12-28): a group's area, its word, its dots
+ * and their names take the colour the word has on every material page, and a
+ * material in no group stays grey with a plain name. The hover card prints a
+ * material's words in their band colours. Never a claim: a group is told
+ * apart by its outline and its printed word, and every coloured word in the
+ * card is printed.
  */
 
 interface Layout extends Size {
@@ -65,11 +73,8 @@ const NARROW: Layout = {
   outset: 13,
 }
 
-const DOT_R = 4.5
 /** Reach of a dot beyond its drawn size, where no neighbour is nearer. */
 const HIT_R = 14
-const HIGHLIGHT_R = 6
-const HIGHLIGHT_RING_R = 10
 
 export function OdorMapView(props: { map: OdorMap; highlight: string | null }) {
   return (
@@ -142,7 +147,7 @@ function Frame({
       text: label,
       dots: members.map((member) => at[member]!),
     })),
-    layout,
+    { font: layout.groupFont, outset: layout.outset },
     frame,
     at.map(({ x, y }) => ({
       x0: x - DOT_R,
@@ -151,23 +156,25 @@ function Frame({
       y1: y + DOT_R,
     }))
   )
-  // Priority for a name: the highlighted material, then the focused group.
-  const order = map.points
-    .map((_, index) => index)
-    .filter((index) => isInside(at[index]!, frame))
-    .sort(
-      (a, b) =>
-        Number(map.points[b]!.slug === highlight) -
-          Number(map.points[a]!.slug === highlight) ||
-        Number(map.points[b]!.group === focused) -
-          Number(map.points[a]!.group === focused)
-    )
+  const order = namingOrder(
+    map.points,
+    highlight,
+    ({ group }) => focused !== null && group === focused
+  ).filter((index) => isInside(at[index]!, frame))
   const names = placeLabels(
-    order.map((index) => ({
-      ...at[index]!,
-      r: map.points[index]!.slug === highlight ? HIGHLIGHT_RING_R : DOT_R + 2,
-      text: map.points[index]!.canonicalName,
-    })),
+    order.map((index) => {
+      const point = map.points[index]!
+      return {
+        ...at[index]!,
+        r:
+          point.slug === highlight
+            ? MARKED_RING_R
+            : (point.group === null ? PLAIN_DOT_R : DOT_R) + 2,
+        text: point.canonicalName,
+        pad: point.group === null ? undefined : TAG_PAD,
+        must: point.slug === highlight,
+      }
+    }),
     layout.labelFont,
     frame,
     groupLabels.map(({ box }) => box),
@@ -178,10 +185,34 @@ function Frame({
     { clearance: layout.labelFont * 0.75, shiftIntoBounds: true }
   )
   const hiddenNames = names.filter(({ visible }) => !visible).length
-  const hoveredIndex = map.points.findIndex(({ slug }) => slug === hovered)
-  const hoveredPoint = map.points[hoveredIndex]
+  const hoveredIndex = order.find(
+    (index) => map.points[index]!.slug === hovered
+  )
   const isDimmed = (group: number | null) =>
     focused !== null && group !== focused
+
+  const marks = order
+    .map((index, position) => {
+      const point = map.points[index]!
+      return {
+        at: at[index]!,
+        reach: reach[index]!,
+        label: names[position]!,
+        mark: {
+          href: `/materials/${point.slug}`,
+          title: point.canonicalName,
+          swatch:
+            point.group === null
+              ? null
+              : termStyle(map.groups[point.group]!.label),
+          marked: point.slug === highlight,
+          faded: isDimmed(point.group) && point.slug !== highlight,
+          onHover: (over: boolean) => setHovered(over ? point.slug : null),
+        },
+      }
+    })
+    // Highest priority drawn last, on top.
+    .reverse()
 
   return (
     <div className={className} style={{ maxWidth: layout.width }}>
@@ -221,11 +252,11 @@ function Frame({
         canReset={view.zoom !== 1 || focused !== null}
         onReset={reset}
         card={
-          hoveredPoint === undefined
+          hoveredIndex === undefined
             ? null
             : {
                 at: at[hoveredIndex]!,
-                content: <Words point={hoveredPoint} />,
+                content: <Words point={map.points[hoveredIndex]!} />,
               }
         }
       >
@@ -255,94 +286,44 @@ function Frame({
           )
         })}
 
-        {order
-          .map((index, position) => ({ index, name: names[position]! }))
-          // Highest priority drawn last, on top.
-          .reverse()
-          .map(({ index, name }) => {
-            const point = map.points[index]!
-            const { x, y } = at[index]!
-            const isHighlight = point.slug === highlight
-            return (
-              <Link
-                key={point.slug}
-                href={`/materials/${point.slug}`}
-                prefetch={false}
-                draggable={false}
-                tabIndex={-1}
-                aria-hidden="true"
-                onPointerEnter={() => setHovered(point.slug)}
-                onPointerLeave={() => setHovered(null)}
-                className={cn(
-                  'group',
-                  isDimmed(point.group) && !isHighlight && 'opacity-40'
-                )}
-              >
-                {/* The name on hover, also where no label had room. */}
-                <title>{point.canonicalName}</title>
-                {/* Hit target larger than the mark, never over another's. */}
-                <circle
-                  cx={x}
-                  cy={y}
-                  r={reach[index]}
-                  className="fill-transparent"
-                />
-                {isHighlight ? (
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r={HIGHLIGHT_RING_R}
-                    strokeWidth={1.5}
-                    className="fill-none stroke-brand"
-                  />
-                ) : null}
-                <circle
-                  cx={x}
-                  cy={y}
-                  r={isHighlight ? HIGHLIGHT_R : DOT_R}
-                  strokeWidth={2}
-                  className={cn(
-                    'stroke-card group-hover:stroke-foreground',
-                    isHighlight ? 'fill-brand' : 'fill-muted-foreground'
-                  )}
-                />
-                <text
-                  x={name.x}
-                  y={name.y}
-                  textAnchor={name.anchor}
-                  fontSize={layout.labelFont}
-                  fontWeight={isHighlight ? 600 : undefined}
-                  strokeWidth={3}
-                  strokeLinejoin="round"
-                  className={cn(
-                    'fill-foreground stroke-card [paint-order:stroke]',
-                    name.visible ? null : 'hidden'
-                  )}
-                >
-                  {point.canonicalName}
-                </text>
-              </Link>
-            )
-          })}
+        {marks.map(({ mark, at: dot, reach: radius }) => (
+          <MapDot key={mark.href} {...mark} at={dot} reach={radius} />
+        ))}
+        {marks.map(({ mark, label }) => (
+          <MapName
+            key={mark.href}
+            {...mark}
+            label={label}
+            text={mark.title}
+            fontSize={layout.labelFont}
+          />
+        ))}
 
-        {/* Above the dots, and never in the way of one. */}
+        {/* Above the dots, and never in the way of a press on one. */}
         <g className="pointer-events-none" fontSize={layout.groupFont}>
-          {groupLabels.map(({ text, x, y }, index) => (
-            <text
+          {groupLabels.map(({ text, box }, index) => (
+            <g
               key={text}
-              x={x}
-              y={y}
-              textAnchor="middle"
-              fontWeight={600}
-              strokeWidth={4}
-              strokeLinejoin="round"
-              className={cn(
-                'fill-brand stroke-card [paint-order:stroke]',
-                isDimmed(index) && 'opacity-40'
-              )}
+              style={termStyle(text)}
+              className={cn('name-tag', isDimmed(index) && 'opacity-40')}
             >
-              {text}
-            </text>
+              <rect
+                x={box.x0}
+                y={box.y0}
+                width={box.x1 - box.x0}
+                height={box.y1 - box.y0}
+                rx={4}
+              />
+              <text
+                x={(box.x0 + box.x1) / 2}
+                // The baseline: three quarters of the type size down.
+                y={box.y0 + TAG_PAD.y + layout.groupFont * 0.75}
+                textAnchor="middle"
+                fontWeight={700}
+              >
+                {text}
+              </text>
+            </g>
           ))}
         </g>
       </MapFrame>
@@ -358,63 +339,6 @@ function isInside({ x, y }: { x: number; y: number }, box: Box): boolean {
 
 function outline(points: { x: number; y: number }[]): string {
   return `M${points.map(({ x, y }) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`
-}
-
-/**
- * Each group's word over its topmost dot, else under its lowest, else centred
- * above or below: the first spot that is in the frame and clear of every dot
- * and of the words already placed. A group out of view keeps its word out of
- * view with it.
- */
-function placeGroupLabels(
-  groups: { text: string; dots: { x: number; y: number }[] }[],
-  { groupFont, outset }: Layout,
-  frame: Box,
-  obstacles: readonly Box[]
-): { text: string; x: number; y: number; box: Box }[] {
-  const taken: Box[] = [...obstacles]
-  return groups.map(({ text, dots: members }) => {
-    // The dots in view, so a group half off the frame is named where it shows.
-    const shown = members.filter((dot) => isInside(dot, frame))
-    const inView = shown.length > 0
-    const dots = inView ? shown : members
-    const around = bounds(dots)
-    const half = (text.length * groupFont * 0.6) / 2
-    const spotAt = (centre: number, y: number) => {
-      const x = inView
-        ? Math.min(frame.x1 - half, Math.max(frame.x0 + half, centre))
-        : centre
-      const box = {
-        x0: x - half,
-        y0: y - groupFont,
-        x1: x + half,
-        y1: y + groupFont * 0.3,
-      }
-      return { text, x, y, box }
-    }
-    const top = dots.find(({ y }) => y === around.y0)!
-    const bottom = dots.find(({ y }) => y === around.y1)!
-    const middle = (around.x0 + around.x1) / 2
-    const over = around.y0 - outset - 4
-    const under = around.y1 + outset + groupFont
-    const spots = [
-      spotAt(top.x, over),
-      spotAt(bottom.x, under),
-      spotAt(middle, over),
-      spotAt(middle, under),
-    ]
-    const spot =
-      spots.find(
-        ({ box: a }) =>
-          a.y0 >= frame.y0 &&
-          a.y1 <= frame.y1 &&
-          !taken.some(
-            (b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
-          )
-      ) ?? spots[0]!
-    taken.push(spot.box)
-    return spot
-  })
 }
 
 /** The hover card: each word in its band colour, as on the material's page. */
