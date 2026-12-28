@@ -4,6 +4,7 @@ import { ScatterChart } from 'lucide-react'
 
 import { EmptyState } from '@/components/empty-state'
 import { About } from '@/components/fold'
+import { MapSwitch } from '@/components/maps/map-switch'
 import { VolatilityChart } from '@/components/volatility-chart'
 import { getVolatilityMap } from '@/lib/db/volatility'
 import { formatLogP } from '@/components/material/format'
@@ -74,8 +75,9 @@ export default async function VolatilityPage({
 
   return (
     <div className="mx-auto w-full max-w-page px-gutter py-section md:px-gutter-lg">
+      <MapSwitch current="volatility" highlight={highlighted?.slug ?? null} />
       {highlighted === undefined ? null : (
-        <p className="mb-4 text-sm text-muted-foreground">
+        <p className="mt-6 text-sm text-muted-foreground">
           Marked on the map:{' '}
           <Link
             href={`/materials/${highlighted.slug}`}
@@ -85,7 +87,11 @@ export default async function VolatilityPage({
           </Link>
         </p>
       )}
-      <h1 className="text-3xl">Volatility map</h1>
+      <h1
+        className={cn('text-3xl', highlighted === undefined ? 'mt-6' : 'mt-4')}
+      >
+        Volatility map
+      </h1>
       {/* "A proxy, not a measurement" limits what the figure claims, so it
           stays in view (AGENTS.md, Folded context). How to read the axes and
           where the numbers come from are folded. */}
