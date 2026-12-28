@@ -19,6 +19,11 @@ function inflate(box: Box, by: number): Box {
     : { x0: box.x0 - by, y0: box.y0 - by, x1: box.x1 + by, y1: box.y1 + by }
 }
 
+/** How far a label stands off its own dot. */
+const GAP = 4
+/** How much further off a name that must show may stand. */
+const FURTHER = [12, 20, 28]
+
 /** The room a name tag has around its text. */
 export const TAG_PAD: XY = { x: 5, y: 3 }
 const NO_PAD: XY = { x: 0, y: 0 }
@@ -32,8 +37,12 @@ export interface LabelInput {
   text: string
   /** Room around the text for the tag it sits on. None when missing. */
   pad?: XY
-  /** A short stand-in (a key number), placed when `text` fits nowhere. */
-  shortText?: string
+  /**
+   * The marked material's name, which shows wherever it can: further off
+   * when dots crowd it, and over as few of them as possible when no spot is
+   * clear. Goes first in the input, before any name could be in its way.
+   */
+  must?: boolean
 }
 
 export interface PlacedLabel {
@@ -43,10 +52,8 @@ export interface PlacedLabel {
   anchor: 'start' | 'middle' | 'end'
   /** What the label takes up: its text, grown by the point's `pad`. */
   box: Box
-  /** False when every position collided: the label shows on hover only. */
+  /** False when every position collided: the name is not drawn. */
   visible: boolean
-  /** Where `shortText` went, when the full text did not fit and it did. */
-  short?: { x: number; y: number; anchor: 'start' | 'middle' | 'end' }
 }
 
 export interface PlaceLabelOptions {
@@ -68,13 +75,8 @@ export interface PlaceLabelOptions {
  * highlighted material first). Each label tries right, left, above and
  * below its dot, then above and below flush to either side, and takes the
  * first spot that stays inside `bounds` and clears every dot and every label
- * already placed. One that fits nowhere keeps the right-hand position but is
- * marked not visible: the chart shows it only on hover, and the table under
- * the chart names every point anyway.
- *
- * A point with a `shortText` then gets a second try with that, after every
- * full label has its place: touch has no hover, so on a phone a dot without
- * any label would have no name at all.
+ * already placed. One that fits nowhere is marked not visible: the map counts
+ * it under the frame, and the table names every point anyway.
  *
  * With `clearance`, every label first looks for a spot that also keeps that
  * far from every other dot and a little apart from other labels: a name
@@ -92,7 +94,6 @@ export function placeLabels(
 ): PlacedLabel[] {
   const { clearance = 0, shiftIntoBounds = false } = options
   const charWidth = fontSize * 0.6
-  const gap = 4
   // Cap height and descender, near enough for a monospaced face.
   const ascent = fontSize * 0.75
   const descent = fontSize * 0.25
@@ -106,8 +107,8 @@ export function placeLabels(
   const taken: Box[] = [...obstacles]
 
   const candidatesFor = (
-    { x, y, r, pad = NO_PAD }: LabelInput,
-    text: string
+    { x, y, r, text, pad = NO_PAD }: LabelInput,
+    gap = GAP
   ): PlacedLabel[] => {
     const textWidth = text.length * charWidth
     const width = textWidth + pad.x * 2
@@ -156,66 +157,51 @@ export function placeLabels(
     ]
   }
 
-  // A digit or two is small enough to sit at any angle around its dot, which
-  // is what a tight cluster needs: one free side is rarely a compass point.
-  const ringFor = (point: LabelInput, text: string): PlacedLabel[] => {
-    const width = text.length * charWidth
-    return [1, 4].flatMap((space) =>
-      Array.from({ length: 16 }, (_, step) => {
-        const angle = (step * Math.PI) / 8
-        const x = point.x + Math.cos(angle) * (point.r + space + width / 2)
-        const middle =
-          point.y + Math.sin(angle) * (point.r + space + ascent / 2)
-        return {
-          x,
-          y: middle + ascent / 2,
-          anchor: 'middle' as const,
-          visible: true,
-          // Digits have no descender.
-          box: {
-            x0: x - width / 2,
-            y0: middle - ascent / 2,
-            x1: x + width / 2,
-            y1: middle + ascent / 2,
-          },
-        }
-      })
-    )
-  }
-
-  const firstFit = (
-    candidates: PlacedLabel[],
+  const isInside = ({ box }: PlacedLabel) =>
+    box.x0 >= bounds.x0 &&
+    box.x1 <= bounds.x1 &&
+    box.y0 >= bounds.y0 &&
+    box.y1 <= bounds.y1
+  const isFree = (
+    { box }: PlacedLabel,
+    /** Kept from labels already placed. */
+    spacing: number
+  ) => !taken.some((other) => overlaps(other, inflate(box, spacing)))
+  const dotsUnder = (
+    { box }: PlacedLabel,
     index: number,
     /** Kept from other dots. */
-    margin = 0,
-    /** Kept from labels already placed. */
-    spacing = 0
+    margin: number
   ) =>
-    candidates.find(
-      (candidate) =>
-        candidate.box.x0 >= bounds.x0 &&
-        candidate.box.x1 <= bounds.x1 &&
-        candidate.box.y0 >= bounds.y0 &&
-        candidate.box.y1 <= bounds.y1 &&
-        !taken.some((box) => overlaps(box, inflate(candidate.box, spacing))) &&
-        !dots.some(
-          (dot, other) =>
-            other !== index && overlaps(dot, inflate(candidate.box, margin))
-        )
-    )
+    dots.filter(
+      (dot, other) => other !== index && overlaps(dot, inflate(box, margin))
+    ).length
+
+  const found: Array<PlacedLabel | undefined> = points.map(() => undefined)
+  points.forEach((point, index) => {
+    if (point.must !== true) return
+    const spots = [GAP, ...FURTHER]
+      .flatMap((gap) => candidatesFor(point, gap))
+      .filter((label) => isInside(label) && isFree(label, 0))
+      .map((label) => ({ label, covered: dotsUnder(label, index, 0) }))
+    // The nearest of those that cover least: a sort keeps their order.
+    const best = spots.sort((a, b) => a.covered - b.covered)[0]?.label
+    if (best === undefined) return
+    found[index] = best
+    taken.push(best.box)
+  })
 
   // With a clearance, first every label that fits with it, in order; then
   // the rest as they would fit without it.
   const passes = clearance > 0 ? [clearance, 0] : [0]
-  const found: Array<PlacedLabel | undefined> = points.map(() => undefined)
   for (const margin of passes) {
     points.forEach((point, index) => {
       if (found[index] !== undefined) return
-      const fits = firstFit(
-        candidatesFor(point, point.text),
-        index,
-        margin,
-        margin > 0 ? gap / 2 : 0
+      const fits = candidatesFor(point).find(
+        (label) =>
+          isInside(label) &&
+          isFree(label, margin > 0 ? GAP / 2 : 0) &&
+          dotsUnder(label, index, margin) === 0
       )
       if (fits === undefined) return
       found[index] = fits
@@ -223,28 +209,26 @@ export function placeLabels(
     })
   }
 
-  const placed = points.map((point, index): PlacedLabel => {
-    const fits = found[index]
-    if (fits !== undefined) {
-      return fits
-    }
-    const candidates = candidatesFor(point, point.text)
+  return points.map(
+    (point, index) =>
+      found[index] ?? { ...candidatesFor(point)[0]!, visible: false }
+  )
+}
 
-    // Hover-only. Keep it inside the frame: flip left when it would run off.
-    const right = candidates[0]!
-    const left = candidates[1]!
-    const fallback = right.box.x1 <= bounds.x1 ? right : left
-    return { ...fallback, visible: false }
-  })
-
-  return placed.map((label, index) => {
-    const point = points[index]!
-    if (label.visible || point.shortText === undefined) return label
-    const fits = firstFit(ringFor(point, point.shortText), index)
-    if (fits === undefined) return label
-    taken.push(fits.box)
-    return { ...label, short: { x: fits.x, y: fits.y, anchor: fits.anchor } }
-  })
+/**
+ * Whose name gets its place first: the marked material's, then the names of
+ * a picked family or group, then the rest, each in the order given.
+ */
+export function namingOrder<T extends { slug: string }>(
+  points: readonly T[],
+  marked: string | null,
+  isFront: (point: T) => boolean
+): number[] {
+  const rank = (point: T) =>
+    point.slug === marked ? 0 : isFront(point) ? 1 : 2
+  return points
+    .map((_, index) => index)
+    .sort((a, b) => rank(points[a]!) - rank(points[b]!))
 }
 
 /**

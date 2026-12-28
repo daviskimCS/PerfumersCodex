@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { hitRadii, overlaps, placeLabels, TAG_PAD } from './labels'
+import { hitRadii, namingOrder, overlaps, placeLabels, TAG_PAD } from './labels'
 
 describe('placeLabels', () => {
   const bounds = { x0: 0, y0: 0, x1: 500, y1: 300 }
@@ -49,62 +49,6 @@ describe('placeLabels', () => {
     expect(placed[0]!.visible).toBe(true)
     expect(placed.some((label) => !label.visible)).toBe(true)
   })
-
-  it('gives a crowded-out point its short text instead, clear of every dot', () => {
-    const points = [
-      {
-        x: 250,
-        y: 150,
-        r: 5,
-        text: 'A very long material name',
-        shortText: '1',
-      },
-      {
-        x: 262,
-        y: 150,
-        r: 5,
-        text: 'Another very long name here',
-        shortText: '2',
-      },
-      {
-        x: 256,
-        y: 160,
-        r: 5,
-        text: 'A third very long name here',
-        shortText: '3',
-      },
-      {
-        x: 256,
-        y: 140,
-        r: 5,
-        text: 'A fourth very long name here',
-        shortText: '4',
-      },
-      {
-        x: 270,
-        y: 142,
-        r: 5,
-        text: 'A fifth very long name here',
-        shortText: '5',
-      },
-    ]
-    const placed = placeLabels(points, 12, {
-      x0: 150,
-      y0: 100,
-      x1: 400,
-      y1: 200,
-    })
-    const hidden = placed.filter((label) => !label.visible)
-    expect(hidden.length).toBeGreaterThan(0)
-    expect(hidden.some((label) => label.short !== undefined)).toBe(true)
-    // A label that fits keeps its name and needs no number.
-    const [lone] = placeLabels(
-      [{ x: 100, y: 100, r: 5, text: 'Coumarin', shortText: '1' }],
-      12,
-      bounds
-    )
-    expect(lone!.short).toBeUndefined()
-  })
 })
 
 describe('placeLabels with a clearance', () => {
@@ -147,6 +91,58 @@ describe('placeLabels with a clearance', () => {
     expect(cleared.filter((label) => label.visible).length).toBe(
       plain.filter((label) => label.visible).length
     )
+  })
+})
+
+describe('placeLabels with a name that must show', () => {
+  const bounds = { x0: 0, y0: 0, x1: 500, y1: 300 }
+  /** A marked dot with a ring of others hard around it. */
+  const ringed = (radius: number) => [
+    { x: 250, y: 150, r: 10, text: 'Iso E Super', pad: TAG_PAD, must: true },
+    ...Array.from({ length: 12 }, (_, step) => ({
+      x: 250 + Math.cos((step * Math.PI) / 6) * radius,
+      y: 150 + Math.sin((step * Math.PI) / 6) * radius,
+      r: 6.5,
+      text: 'x'.repeat(60),
+    })),
+  ]
+
+  it('stands further off when dots crowd it, still clear of them', () => {
+    const points = ringed(20)
+    const [plain] = placeLabels(
+      [{ ...points[0]!, must: false }, ...points.slice(1)],
+      12,
+      bounds
+    )
+    expect(plain!.visible).toBe(false)
+    const [label] = placeLabels(points, 12, bounds)
+    expect(label!.visible).toBe(true)
+    for (const { x, y, r } of points.slice(1)) {
+      const dot = { x0: x - r, y0: y - r, x1: x + r, y1: y + r }
+      expect(overlaps(label!.box, dot)).toBe(false)
+    }
+  })
+
+  it('covers as few dots as it can when no spot is clear', () => {
+    const wall = Array.from({ length: 400 }, (_, index) => ({
+      x: (index % 25) * 20 + 10,
+      y: Math.floor(index / 25) * 20 + 10,
+      r: 9,
+      text: 'x'.repeat(60),
+    }))
+    const [label] = placeLabels([ringed(20)[0]!, ...wall], 12, bounds)
+    expect(label!.visible).toBe(true)
+    expect(label!.box.x0).toBeGreaterThanOrEqual(0)
+    expect(label!.box.x1).toBeLessThanOrEqual(500)
+  })
+
+  it('is still hidden when it is wider than the map', () => {
+    const [label] = placeLabels(
+      [{ ...ringed(20)[0]!, text: 'x'.repeat(90) }],
+      12,
+      bounds
+    )
+    expect(label!.visible).toBe(false)
   })
 })
 
@@ -205,6 +201,15 @@ describe('placeLabels with a tag', () => {
         expect(overlaps(a.box, b.box)).toBe(false)
       })
     )
+  })
+})
+
+describe('namingOrder', () => {
+  it('names the marked material first, also when it is not in front', () => {
+    const points = [{ slug: 'a' }, { slug: 'b' }, { slug: 'c' }, { slug: 'd' }]
+    const inFront = ({ slug }: { slug: string }) => slug === 'c'
+    expect(namingOrder(points, 'd', inFront)).toEqual([3, 2, 0, 1])
+    expect(namingOrder(points, null, inFront)).toEqual([2, 0, 1, 3])
   })
 })
 

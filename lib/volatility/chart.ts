@@ -7,7 +7,15 @@
 export interface Ticks {
   min: number
   max: number
+  step: number
   values: number[]
+}
+
+/** The step of 1, 2 or 5 times a power of ten nearest to `rough`. */
+function niceStep(rough: number): number {
+  const power = 10 ** Math.floor(Math.log10(rough))
+  const fraction = rough / power
+  return (fraction < 1.5 ? 1 : fraction < 3 ? 2 : fraction < 7 ? 5 : 10) * power
 }
 
 /**
@@ -35,11 +43,7 @@ export function niceTicks(
   low -= pad
   high += pad
 
-  const rough = (high - low) / Math.max(target, 1)
-  const power = 10 ** Math.floor(Math.log10(rough))
-  const fraction = rough / power
-  const step =
-    (fraction < 1.5 ? 1 : fraction < 3 ? 2 : fraction < 7 ? 5 : 10) * power
+  const step = niceStep((high - low) / Math.max(target, 1))
 
   const min = Math.floor(low / step) * step
   const max = Math.ceil(high / step) * step
@@ -49,7 +53,28 @@ export function niceTicks(
   for (let index = 0; index <= count; index += 1) {
     values.push(Number((min + index * step).toFixed(10)))
   }
-  return { min, max, values }
+  return { min, max, step, values }
+}
+
+/**
+ * The ticks between `low` and `high` once the map is zoomed: the whole map's
+ * step made finer by as much, so there are always some in view.
+ */
+export function ticksInView(
+  low: number,
+  high: number,
+  baseStep: number,
+  zoom: number
+): number[] {
+  const step = niceStep(baseStep / zoom)
+  // A tick on the very edge of the view counts as in it.
+  const slack = 1e-9
+  const values: number[] = []
+  const last = Math.floor(high / step + slack)
+  for (let index = Math.ceil(low / step - slack); index <= last; index += 1) {
+    values.push(Number((index * step).toFixed(10)))
+  }
+  return values
 }
 
 /** Maps a domain value onto a pixel range. `range` may run backwards (y). */
