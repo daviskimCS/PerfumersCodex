@@ -66,6 +66,37 @@ describe('placeGroupLabels', () => {
     })
   })
 
+  it('never covers what must stay in view, crowded or not', () => {
+    const phone = { x0: 4, y0: 4, x1: 336, y1: 436 }
+    // A marked dot's ring and its name, with every group hard around them.
+    const kept = [
+      { x0: 158, y0: 198, x1: 178, y1: 218 },
+      { x0: 182, y0: 199, x1: 260, y1: 217 },
+    ]
+    // Dots over the whole frame, so that no spot is clear of them.
+    const crowd = Array.from({ length: 400 }, (_, index) => ({
+      x0: (index % 20) * 17,
+      y0: Math.floor(index / 20) * 22,
+      x1: (index % 20) * 17 + 10,
+      y1: Math.floor(index / 20) * 22 + 10,
+    }))
+    for (const count of [1, 14]) {
+      const words = placeGroupLabels(
+        Array.from({ length: count }, (_, index) => ({
+          text: 'aldehydic',
+          dots: [{ x: 160 + (index % 3) * 8, y: 225 + index * 2 }],
+        })),
+        { font: 13, outset: 13 },
+        phone,
+        crowd,
+        kept
+      )
+      for (const { box } of words) {
+        for (const other of kept) expect(overlaps(box, other)).toBe(false)
+      }
+    }
+  })
+
   it('leaves the word of a group out of view out of view', () => {
     const [word] = placeGroupLabels(
       [{ text: 'musk', dots: [{ x: -500, y: -500 }] }],

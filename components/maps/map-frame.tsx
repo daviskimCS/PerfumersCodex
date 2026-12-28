@@ -50,6 +50,7 @@ export function MapFrame({
   onReset,
   buttonInset,
   card,
+  onHoverEnd,
   children,
 }: {
   /** The focusable frame's name: what it is, and its keys. */
@@ -68,6 +69,11 @@ export function MapFrame({
   buttonInset?: XY
   /** The hover card and the dot it belongs to, in the SVG's units. */
   card: { at: XY; content: ReactNode } | null
+  /**
+   * The pointer is on no dot or name. A name can go from under a pointer that
+   * never left it, when a zoom leaves it no room, and then it cannot say so.
+   */
+  onHoverEnd: () => void
   children: ReactNode
 }) {
   const svgRef = useRef<SVGSVGElement>(null)
@@ -192,7 +198,13 @@ export function MapFrame({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
-        onPointerLeave={onPointerEnd}
+        onPointerLeave={(event) => {
+          onPointerEnd(event)
+          onHoverEnd()
+        }}
+        onPointerOver={(event) => {
+          if ((event.target as Element).closest('a') === null) onHoverEnd()
+        }}
         // A drag that ends over a dot is not a click on it.
         onClickCapture={(event) => {
           if (travelled.current > CLICK_SLOP) {
