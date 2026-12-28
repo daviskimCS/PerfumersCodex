@@ -12,6 +12,7 @@ import { fieldStyle } from '@/components/material/odor-styles'
 import { cn } from '@/lib/utils'
 import {
   familiesOnMap,
+  firstFamily,
   pickedFamily,
   volatilityHref,
 } from '@/lib/volatility/families'
@@ -23,9 +24,10 @@ import {
  * Read per request like every editorial page: no cache, so a re-seed that
  * hides a material takes it off the map at once (AGENTS.md, review gate).
  * `?highlight=<slug>` marks one material, which is how a material page links
- * here. `?family=<slug>` paints one family's dots in its colour
- * (`lib/volatility/families.ts`). The chart is never embedded on a material page: that page's
- * fingerprint covers its own data only (lib/db/volatility.ts).
+ * here. Every dot is in its first family's colour, and `?family=<slug>`
+ * brings one family forward (`lib/volatility/families.ts`). The chart is
+ * never embedded on a material page: that page's fingerprint covers its own
+ * data only (lib/db/volatility.ts).
  */
 
 // Without this Next prerenders the page and queries the database at build
@@ -110,6 +112,10 @@ export default async function VolatilityPage({
           </Link>
         </p>
         <p>
+          Drag to move once zoomed in; pinch, or hold Ctrl or ⌘ and scroll, to
+          zoom.
+        </p>
+        <p>
           Vapour pressure, odour threshold and the rest of the formula decide
           how long a material actually lasts on a blotter or on skin, and polar
           molecules that hydrogen-bond can linger far longer than their weight
@@ -146,9 +152,10 @@ export default async function VolatilityPage({
       ) : (
         <>
           {families.length === 0 ? null : (
-            <nav aria-label="Colour one family" className="mt-10">
+            <nav aria-label="Bring one family forward" className="mt-10">
               <p className="mb-2 text-sm text-muted-foreground">
-                Colour one family
+                Each material is in the colour of its first family. Select one
+                to bring it forward.
               </p>
               <ul className="flex flex-wrap gap-2">
                 <li>
@@ -158,7 +165,7 @@ export default async function VolatilityPage({
                     scroll={false}
                     className={PICKER_CLASSNAME}
                   >
-                    None
+                    All
                   </Link>
                 </li>
                 {families.map((option) => (
@@ -218,8 +225,8 @@ export default async function VolatilityPage({
             </h2>
             <table className="mt-4 w-full max-w-2xl border-collapse text-left">
               <caption className="sr-only">
-                Molecular weight and computed logP for each plotted material,
-                lightest first
+                First family, molecular weight and computed logP for each
+                plotted material, lightest first
               </caption>
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
@@ -237,9 +244,7 @@ export default async function VolatilityPage({
               <tbody>
                 {points.map((point) => {
                   const isHighlight = point.slug === highlighted?.slug
-                  const isPicked =
-                    family !== null &&
-                    point.families.some(({ slug }) => slug === family.slug)
+                  const first = firstFamily(point)
                   return (
                     <tr
                       key={point.slug}
@@ -264,16 +269,16 @@ export default async function VolatilityPage({
                         >
                           {point.canonicalName}
                         </Link>
-                        {isPicked && family !== null ? (
+                        {first === undefined ? null : (
                           <span className="ml-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                             <span
                               aria-hidden="true"
                               className="family-dot inline-block size-2 rounded-full ring-1 ring-foreground"
-                              style={fieldStyle(family.slug)}
+                              style={fieldStyle(first.slug)}
                             />
-                            {family.name}
+                            {first.name}
                           </span>
-                        ) : null}
+                        )}
                       </th>
                       <td className="py-2.5 pr-4 text-right font-mono text-sm tabular-nums">
                         {point.molecularWeight}

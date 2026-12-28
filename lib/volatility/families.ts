@@ -1,32 +1,40 @@
 import type { FamilyRef } from '@/lib/types'
 
 /**
- * The volatility map's family picker (`app/volatility/page.tsx`): which
- * families a reader can pick, which one the address picked, and the address
- * for each choice. Pure, so it is tested without a database.
+ * The volatility map's legend (`app/volatility/page.tsx`): the families its
+ * dots are coloured by, which one the address brings forward, and the
+ * address for each choice. Pure, so it is tested without a database.
  *
- * Picking a family paints its materials' dots in that family's colour and
- * leaves the rest grey (maker's decision 2026-12-20). One colour at a time,
- * so no dot has to be told apart from another by hue, and the picker prints
- * the family's name beside its colour.
+ * Every dot is in the colour of its material's first family at once (maker's
+ * decision 2026-12-28), so the legend counts first families only and its
+ * numbers are the dots. No family has to be told by hue: the legend prints
+ * each name beside its colour, and the table names every material's.
  */
 
 export interface FamilyOnMap extends FamilyRef {
-  /** How many plotted materials list it. */
+  /** How many plotted materials list it first. */
   count: number
 }
 
-/** Every family a plotted material lists, by name, with how many list it. */
+/** The family a material's dot is coloured by: the first its page lists. */
+export function firstFamily(point: {
+  families: readonly FamilyRef[]
+}): FamilyRef | undefined {
+  return point.families[0]
+}
+
+/** Every first family on the map, by name, with how many dots are in it. */
 export function familiesOnMap(
   points: readonly { families: readonly FamilyRef[] }[]
 ): FamilyOnMap[] {
   const bySlug = new Map<string, FamilyOnMap>()
-  for (const { families } of points) {
-    for (const { slug, name } of families) {
-      const family = bySlug.get(slug) ?? { slug, name, count: 0 }
-      family.count += 1
-      bySlug.set(slug, family)
-    }
+  for (const point of points) {
+    const first = firstFamily(point)
+    if (first === undefined) continue
+    const { slug, name } = first
+    const family = bySlug.get(slug) ?? { slug, name, count: 0 }
+    family.count += 1
+    bySlug.set(slug, family)
   }
   return [...bySlug.values()].sort(
     (a, b) => a.name.localeCompare(b.name, 'en') || a.slug.localeCompare(b.slug)
@@ -34,7 +42,7 @@ export function familiesOnMap(
 }
 
 /**
- * The family `?family=` asks for, when some plotted material lists it.
+ * The family `?family=` asks for, when some plotted material lists it first.
  * Anything else picks nothing, so the page never names an unknown slug.
  */
 export function pickedFamily(
