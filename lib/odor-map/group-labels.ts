@@ -22,16 +22,18 @@ export interface GroupLabel {
  * first spot that is in the frame and clear of every dot and of the words
  * already placed. A tag hides what is under it, so when no spot is clear the
  * word may cover a dot, which zooming brings out, but goes further off
- * rather than cover another word. A group out of view keeps its word out of view
+ * rather than cover another word or the marked material. A group out of view keeps its word out of view
  * with it.
  */
 export function placeGroupLabels(
   groups: readonly { text: string; dots: readonly XY[] }[],
   { font, outset }: { font: number; outset: number },
   frame: Box,
-  obstacles: readonly Box[]
+  obstacles: readonly Box[],
+  /** What no word may cover: the marked material's dot and its name. */
+  kept: readonly Box[] = []
 ): GroupLabel[] {
-  const words: Box[] = []
+  const taken: Box[] = [...kept]
   const height = font + TAG_PAD.y * 2
   const isInFrame = (box: Box) => box.y0 >= frame.y0 && box.y1 <= frame.y1
   const isClearOf = (others: readonly Box[], box: Box) =>
@@ -73,21 +75,21 @@ export function placeGroupLabels(
     ].filter((box) => !inView || isInFrame(box))
     const box =
       spots.find(
-        (spot) => isClearOf(words, spot) && isClearOf(obstacles, spot)
+        (spot) => isClearOf(taken, spot) && isClearOf(obstacles, spot)
       ) ??
-      spots.find((spot) => isClearOf(words, spot)) ??
+      spots.find((spot) => isClearOf(taken, spot)) ??
       // Crowded on every side, as on a phone: the free place nearest to it.
       (inView
         ? nearestFree(
             { x: middle, y: (around.y0 + around.y1) / 2 },
             { width: half * 2, height },
             frame,
-            words
+            taken
           )
         : undefined) ??
       spots[0] ??
       spotAt(top.x, over)
-    words.push(box)
+    taken.push(box)
     return { text, box }
   })
 }

@@ -256,6 +256,7 @@ function Scatter({
           x: margin.right + BUTTON_GAP,
           y: margin.bottom + BUTTON_GAP,
         }}
+        onHoverEnd={() => setHovered(null)}
         card={
           hoveredIndex === undefined
             ? null
