@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   familiesOnMap,
+  firstFamily,
   pickedFamily,
   volatilityHref,
 } from '@/lib/volatility/families'
@@ -11,7 +12,7 @@ const amber = { slug: 'amber', name: 'Amber' }
 const musk = { slug: 'musk', name: 'Musk' }
 
 describe('familiesOnMap', () => {
-  it('lists every family once, by name, with how many materials list it', () => {
+  it('lists first families only, by name, so the counts are the dots', () => {
     expect(
       familiesOnMap([
         { families: [woody, amber] },
@@ -20,9 +21,8 @@ describe('familiesOnMap', () => {
         { families: [musk, woody] },
       ])
     ).toEqual([
-      { ...amber, count: 1 },
       { ...musk, count: 1 },
-      { ...woody, count: 3 },
+      { ...woody, count: 2 },
     ])
   })
 
@@ -32,9 +32,12 @@ describe('familiesOnMap', () => {
 })
 
 describe('pickedFamily', () => {
-  const families = familiesOnMap([{ families: [woody, amber] }])
+  const families = familiesOnMap([
+    { families: [woody, musk] },
+    { families: [amber] },
+  ])
 
-  it('honours a family some plotted material lists', () => {
+  it('honours a family some plotted material lists first', () => {
     expect(pickedFamily('woody', families)?.name).toBe('Woody')
     expect(pickedFamily('  amber ', families)?.name).toBe('Amber')
   })
@@ -45,8 +48,19 @@ describe('pickedFamily', () => {
     expect(pickedFamily(undefined, families)).toBeUndefined()
   })
 
+  it('picks nothing for a family no material has first', () => {
+    expect(pickedFamily('musk', families)).toBeUndefined()
+  })
+
   it('does not read an injected value as a slug', () => {
     expect(pickedFamily('woody&highlight=x', families)).toBeUndefined()
+  })
+})
+
+describe('firstFamily', () => {
+  it('is the one the material’s page lists first', () => {
+    expect(firstFamily({ families: [musk, amber] })).toBe(musk)
+    expect(firstFamily({ families: [] })).toBeUndefined()
   })
 })
 

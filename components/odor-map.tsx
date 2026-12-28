@@ -1,48 +1,51 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import Link from 'next/link'
-import { Minus, Plus, RotateCcw } from 'lucide-react'
+import { useMemo, useState } from 'react'
 
+import {
+  HiddenNames,
+  MapFrame,
+  type PanArea,
+} from '@/components/maps/map-frame'
+import {
+  DOT_R,
+  MapDot,
+  MapName,
+  MARKED_RING_R,
+  PLAIN_DOT_R,
+} from '@/components/maps/map-marks'
 import { termStyle } from '@/components/material/odor-styles'
-import { Button } from '@/components/ui/button'
-import type { OdorMap, OdorMapPoint } from '@/lib/odor-map/map'
+import { hitRadii, namingOrder, placeLabels, TAG_PAD } from '@/lib/maps/labels'
 import {
   bounds,
-  clampView,
-  convexHull,
-  MAX_ZOOM,
   viewOf,
   WHOLE,
-  zoomAt,
+  type Box,
   type Size,
   type View,
-} from '@/lib/odor-map/view'
+  type XY,
+} from '@/lib/maps/view'
+import { placeGroupLabels } from '@/lib/odor-map/group-labels'
+import type { OdorMap, OdorMapPoint } from '@/lib/odor-map/map'
+import { convexHull } from '@/lib/odor-map/outline'
 import { cn } from '@/lib/utils'
-import { hitRadii, placeLabels, type Box } from '@/lib/volatility/chart'
 
 /**
  * The odor map: one dot per material, an outline around each group, pan and
- * zoom. The layout arrives computed (`lib/odor-map/map.ts`); this draws it,
- * so without scripting the whole map still shows and its dots still link.
+ * zoom. The layout arrives computed (`lib/odor-map/map.ts`) and the map
+ * arrives drawn from the server; the browser adds pan, zoom and the hover
+ * card (`components/maps/map-frame.tsx`).
  *
  * Two sizes are rendered and CSS shows one, as on the volatility map, so
  * text is never scaled down to fit a phone. Zooming moves the dots apart but
  * leaves dots and text their size, which is what makes room for more names.
  *
- * Colour (maker's decision 2026-12-20): a group's area takes the colour its
- * word has on every material page, and the hovered material's words show in
- * their band colours. Never a claim: a group is told apart by its outline
- * and its printed word, and every coloured word in the card is printed.
- *
- * Accessibility: the SVG is one labelled image, and its dots stay out of the
- * tab order because the table under the map has the same links and words in
- * reading order. The frame takes focus for the arrow, plus, minus and 0
- * keys, and every zoom has a button.
- *
- * Scrolling: a plain wheel or a one-finger swipe scrolls the page, never the
- * map, until the reader has zoomed in. Ctrl or ⌘ with the wheel, which is
- * also what a trackpad pinch sends, zooms.
+ * Colour (maker's decision 2026-12-28): a group's area, its word, its dots
+ * and their names take the colour the word has on every material page, and a
+ * material in no group stays grey with a plain name. The hover card prints a
+ * material's words in their band colours. Never a claim: a group is told
+ * apart by its outline and its printed word, and every coloured word in the
+ * card is printed.
  */
 
 interface Layout extends Size {
@@ -71,26 +74,19 @@ const NARROW: Layout = {
   outset: 13,
 }
 
-const DOT_R = 4.5
 /** Reach of a dot beyond its drawn size, where no neighbour is nearer. */
 const HIT_R = 14
-const HIGHLIGHT_R = 6
-const HIGHLIGHT_RING_R = 10
-/** How far a pointer may move and still be a click on a dot. */
-const CLICK_SLOP = 4
-const ZOOM_STEP = 1.6
-const PAN_STEP = 60
 
 export function OdorMapView(props: { map: OdorMap; highlight: string | null }) {
   return (
     <>
-      <MapFrame layout={WIDE} className="hidden sm:block" {...props} />
-      <MapFrame layout={NARROW} className="sm:hidden" {...props} />
+      <Frame layout={WIDE} className="hidden sm:block" {...props} />
+      <Frame layout={NARROW} className="sm:hidden" {...props} />
     </>
   )
 }
 
-function MapFrame({
+function Frame({
   map,
   highlight,
   layout,
@@ -105,10 +101,10 @@ function MapFrame({
   const [view, setView] = useState<View>(WHOLE)
   const [focused, setFocused] = useState<number | null>(null)
   const [hovered, setHovered] = useState<string | null>(null)
-  const svgRef = useRef<SVGSVGElement>(null)
-  /** Pointers now down, by id, where each was last seen. */
-  const pointers = useRef(new Map<number, { x: number; y: number }>())
-  const travelled = useRef(0)
+  const area = useMemo<PanArea>(
+    () => ({ x: 0, y: 0, width: layout.width, height: layout.height }),
+    [layout]
+  )
 
   /** Unzoomed positions: the layout centred in the frame, to scale. */
   const placed = useMemo(() => {
@@ -125,30 +121,6 @@ function MapFrame({
     }))
   }, [map, layout])
 
-  // React attaches wheel listeners as passive, and a passive one cannot stop
-  // the browser from zooming the whole page instead.
-  useEffect(() => {
-    const svg = svgRef.current
-    if (svg === null) return
-    const onWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return
-      event.preventDefault()
-      const at = toFrame(svg, layout, event)
-      const factor = Math.exp(-Math.max(-50, Math.min(50, event.deltaY)) * 0.01)
-      setView((current) => zoomAt(current, factor, at.x, at.y, layout))
-    }
-    svg.addEventListener('wheel', onWheel, { passive: false })
-    return () => svg.removeEventListener('wheel', onWheel)
-  }, [layout])
-
-  const zoomBy = (factor: number) =>
-    setView((current) =>
-      zoomAt(current, factor, layout.width / 2, layout.height / 2, layout)
-    )
-  const panBy = (x: number, y: number) =>
-    setView((current) =>
-      clampView({ ...current, x: current.x + x, y: current.y + y }, layout)
-    )
   const reset = () => {
     setView(WHOLE)
     setFocused(null)
@@ -158,75 +130,6 @@ function MapFrame({
     setFocused(index)
     const members = map.groups[index]!.members.map((member) => placed[member]!)
     setView(viewOf(bounds(members), layout, layout.margin * 1.6))
-  }
-
-  const onPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (event.button !== 0) return
-    if (pointers.current.size === 0) travelled.current = 0
-    pointers.current.set(
-      event.pointerId,
-      toFrame(event.currentTarget, layout, event)
-    )
-  }
-  const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
-    const before = pointers.current.get(event.pointerId)
-    if (before === undefined) return
-    const now = toFrame(event.currentTarget, layout, event)
-    const other = [...pointers.current].find(
-      ([id]) => id !== event.pointerId
-    )?.[1]
-    pointers.current.set(event.pointerId, now)
-    travelled.current += Math.hypot(now.x - before.x, now.y - before.y)
-    // Captured only once it is a drag: capturing at once would take the
-    // click away from the dot under the pointer.
-    if (travelled.current > CLICK_SLOP) {
-      event.currentTarget.setPointerCapture(event.pointerId)
-    }
-    if (other === undefined) {
-      panBy(now.x - before.x, now.y - before.y)
-      return
-    }
-    const spread = (a: { x: number; y: number }) =>
-      Math.max(Math.hypot(a.x - other.x, a.y - other.y), 1)
-    const factor = spread(now) / spread(before)
-    setView((current) =>
-      zoomAt(
-        current,
-        factor,
-        (now.x + other.x) / 2,
-        (now.y + other.y) / 2,
-        layout
-      )
-    )
-  }
-  const onPointerEnd = (event: React.PointerEvent<SVGSVGElement>) => {
-    pointers.current.delete(event.pointerId)
-  }
-
-  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    // Only the frame itself: Enter and the arrows belong to a focused button.
-    if (event.target !== event.currentTarget) return
-    if (event.ctrlKey || event.metaKey || event.altKey) return
-    const actions: Record<string, () => void> = {
-      ArrowLeft: () => panBy(PAN_STEP, 0),
-      ArrowRight: () => panBy(-PAN_STEP, 0),
-      ArrowUp: () => panBy(0, PAN_STEP),
-      ArrowDown: () => panBy(0, -PAN_STEP),
-      '+': () => zoomBy(ZOOM_STEP),
-      '=': () => zoomBy(ZOOM_STEP),
-      '-': () => zoomBy(1 / ZOOM_STEP),
-      '0': reset,
-    }
-    const action = actions[event.key]
-    // The whole map in view has nowhere to pan: let the arrows scroll the page.
-    if (
-      action === undefined ||
-      (event.key.startsWith('Arrow') && view.zoom === 1)
-    ) {
-      return
-    }
-    event.preventDefault()
-    action()
   }
 
   const frame: Box = {
@@ -240,50 +143,86 @@ function MapFrame({
     y: y * view.zoom + view.y,
   }))
   const reach = hitRadii(at, HIT_R)
+  const order = namingOrder(
+    map.points,
+    highlight,
+    ({ group }) => focused !== null && group === focused
+  ).filter((index) => isInside(at[index]!, frame))
+  const placeNames = (obstacles: readonly Box[]) =>
+    placeLabels(
+      order.map((index) => {
+        const point = map.points[index]!
+        return {
+          ...at[index]!,
+          r:
+            point.slug === highlight
+              ? MARKED_RING_R
+              : (point.group === null ? PLAIN_DOT_R : DOT_R) + 2,
+          text: point.canonicalName,
+          pad: point.group === null ? undefined : TAG_PAD,
+          must: point.slug === highlight,
+        }
+      }),
+      layout.labelFont,
+      frame,
+      obstacles,
+      // A name hard by a neighbour's dot reads as the neighbour's, which on a
+      // phone put Iso E Super's name under Ambroxan's dot (review of 17 Dec
+      // 2026). Clear of other dots where there is room, and slid in from the
+      // frame's edge rather than trailing past the next dot.
+      { clearance: layout.labelFont * 0.75, shiftIntoBounds: true }
+    )
+
+  // The marked material goes first in `order`. Its name is placed as if there
+  // were no group words, and the words then keep off it and off its dot, so
+  // it lands in the same place again among the other names.
+  const marked = order[0]
+  const kept: Box[] = []
+  if (marked !== undefined && map.points[marked]!.slug === highlight) {
+    kept.push(boxAround(at[marked]!, MARKED_RING_R))
+    const [name] = placeNames([])
+    if (name!.visible) kept.push(name!.box)
+  }
   const groupLabels = placeGroupLabels(
     map.groups.map(({ label, members }) => ({
       text: label,
       dots: members.map((member) => at[member]!),
     })),
-    layout,
+    { font: layout.groupFont, outset: layout.outset },
     frame,
-    at.map(({ x, y }) => ({
-      x0: x - DOT_R,
-      y0: y - DOT_R,
-      x1: x + DOT_R,
-      y1: y + DOT_R,
-    }))
+    at.map((dot) => boxAround(dot, DOT_R)),
+    kept
   )
-  // Priority for a name: the highlighted material, then the focused group.
-  const order = map.points
-    .map((_, index) => index)
-    .filter((index) => isInside(at[index]!, frame))
-    .sort(
-      (a, b) =>
-        Number(map.points[b]!.slug === highlight) -
-          Number(map.points[a]!.slug === highlight) ||
-        Number(map.points[b]!.group === focused) -
-          Number(map.points[a]!.group === focused)
-    )
-  const names = placeLabels(
-    order.map((index) => ({
-      ...at[index]!,
-      r: map.points[index]!.slug === highlight ? HIGHLIGHT_RING_R : DOT_R + 2,
-      text: map.points[index]!.canonicalName,
-    })),
-    layout.labelFont,
-    frame,
-    groupLabels.map(({ box }) => box),
-    // A name hard by a neighbour's dot reads as the neighbour's, which on a
-    // phone put Iso E Super's name under Ambroxan's dot (review of 17 Dec
-    // 2026). Clear of other dots where there is room, and slid in from the
-    // frame's edge rather than trailing past the next dot.
-    { clearance: layout.labelFont * 0.75, shiftIntoBounds: true }
-  )
+  const names = placeNames(groupLabels.map(({ box }) => box))
   const hiddenNames = names.filter(({ visible }) => !visible).length
-  const hoveredIndex = map.points.findIndex(({ slug }) => slug === hovered)
+  const hoveredIndex = order.find(
+    (index) => map.points[index]!.slug === hovered
+  )
   const isDimmed = (group: number | null) =>
     focused !== null && group !== focused
+
+  const marks = order
+    .map((index, position) => {
+      const point = map.points[index]!
+      return {
+        at: at[index]!,
+        reach: reach[index]!,
+        label: names[position]!,
+        mark: {
+          href: `/materials/${point.slug}`,
+          title: point.canonicalName,
+          swatch:
+            point.group === null
+              ? null
+              : termStyle(map.groups[point.group]!.label),
+          marked: point.slug === highlight,
+          faded: isDimmed(point.group) && point.slug !== highlight,
+          onHover: (over: boolean) => setHovered(over ? point.slug : null),
+        },
+      }
+    })
+    // Highest priority drawn last, on top.
+    .reverse()
 
   return (
     <div className={className} style={{ maxWidth: layout.width }}>
@@ -313,218 +252,97 @@ function MapFrame({
         </ul>
       )}
 
-      <div
-        role="group"
-        aria-label="Odor map. Plus and minus zoom, the arrow keys move, 0 shows the whole map."
-        tabIndex={0}
-        onKeyDown={onKeyDown}
-        className="relative overflow-hidden rounded-xl border border-border bg-card outline-none focus-visible:ring-3 focus-visible:ring-ring"
+      <MapFrame
+        label="Odor map. Plus and minus zoom, the arrow keys move, 0 shows the whole map."
+        description={`Map of ${map.points.length} materials in ${map.groups.length} groups. The table after it lists every material with its words and its group.`}
+        size={layout}
+        area={area}
+        view={view}
+        onView={setView}
+        canReset={view.zoom !== 1 || focused !== null}
+        onReset={reset}
+        onHoverEnd={() => setHovered(null)}
+        card={
+          hoveredIndex === undefined
+            ? null
+            : {
+                at: at[hoveredIndex]!,
+                content: <Words point={map.points[hoveredIndex]!} />,
+              }
+        }
       >
-        <svg
-          ref={svgRef}
-          viewBox={`0 0 ${layout.width} ${layout.height}`}
-          role="img"
-          aria-label={`Map of ${map.points.length} materials in ${map.groups.length} groups. The table after it lists every material with its words and its group.`}
-          className={cn(
-            'block h-auto w-full select-none',
-            view.zoom > 1
-              ? 'cursor-grab touch-none active:cursor-grabbing'
-              : 'touch-pan-y'
-          )}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerEnd}
-          onPointerCancel={onPointerEnd}
-          onPointerLeave={onPointerEnd}
-          // A drag that ends over a dot is not a click on it.
-          onClickCapture={(event) => {
-            if (travelled.current > CLICK_SLOP) {
-              event.preventDefault()
-              event.stopPropagation()
-            }
-          }}
-        >
-          {map.groups.map(({ label, members }, index) => {
-            const d = outline(convexHull(members.map((member) => at[member]!)))
-            return (
-              <g
-                key={label}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                style={termStyle(label)}
-                className={cn('odor-group', isDimmed(index) && 'opacity-40')}
-              >
-                {/* An edge in the word's colour, so two outlines that overlap
+        {map.groups.map(({ label, members }, index) => {
+          const d = outline(convexHull(members.map((member) => at[member]!)))
+          return (
+            <g
+              key={label}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              style={termStyle(label)}
+              className={cn('odor-group', isDimmed(index) && 'opacity-40')}
+            >
+              {/* An edge in the word's colour, so two outlines that overlap
                     stay two. */}
-                <path
-                  d={d}
-                  strokeWidth={layout.outset * 2 + 2}
-                  className="group-edge"
-                />
-                <path
-                  d={d}
-                  strokeWidth={layout.outset * 2}
-                  className="group-area"
-                />
-              </g>
-            )
-          })}
+              <path
+                d={d}
+                strokeWidth={layout.outset * 2 + 2}
+                className="group-edge"
+              />
+              <path
+                d={d}
+                strokeWidth={layout.outset * 2}
+                className="group-area"
+              />
+            </g>
+          )
+        })}
 
-          {order
-            .map((index, position) => ({ index, name: names[position]! }))
-            // Highest priority drawn last, on top.
-            .reverse()
-            .map(({ index, name }) => {
-              const point = map.points[index]!
-              const { x, y } = at[index]!
-              const isHighlight = point.slug === highlight
-              return (
-                <Link
-                  key={point.slug}
-                  href={`/materials/${point.slug}`}
-                  prefetch={false}
-                  draggable={false}
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  onPointerEnter={() => setHovered(point.slug)}
-                  onPointerLeave={() => setHovered(null)}
-                  className={cn(
-                    'group',
-                    isDimmed(point.group) && !isHighlight && 'opacity-40'
-                  )}
-                >
-                  {/* The name on hover, also where no label had room. */}
-                  <title>{point.canonicalName}</title>
-                  {/* Hit target larger than the mark, never over another's. */}
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r={reach[index]}
-                    className="fill-transparent"
-                  />
-                  {isHighlight ? (
-                    <circle
-                      cx={x}
-                      cy={y}
-                      r={HIGHLIGHT_RING_R}
-                      strokeWidth={1.5}
-                      className="fill-none stroke-brand"
-                    />
-                  ) : null}
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r={isHighlight ? HIGHLIGHT_R : DOT_R}
-                    strokeWidth={2}
-                    className={cn(
-                      'stroke-card group-hover:stroke-foreground',
-                      isHighlight ? 'fill-brand' : 'fill-muted-foreground'
-                    )}
-                  />
-                  <text
-                    x={name.x}
-                    y={name.y}
-                    textAnchor={name.anchor}
-                    fontSize={layout.labelFont}
-                    fontWeight={isHighlight ? 600 : undefined}
-                    strokeWidth={3}
-                    strokeLinejoin="round"
-                    className={cn(
-                      'fill-foreground stroke-card [paint-order:stroke]',
-                      name.visible ? null : 'hidden'
-                    )}
-                  >
-                    {point.canonicalName}
-                  </text>
-                </Link>
-              )
-            })}
+        {marks.map(({ mark, at: dot, reach: radius }) => (
+          <MapDot key={mark.href} {...mark} at={dot} reach={radius} />
+        ))}
+        {marks.map(({ mark, label }) => (
+          <MapName
+            key={mark.href}
+            {...mark}
+            label={label}
+            text={mark.title}
+            fontSize={layout.labelFont}
+          />
+        ))}
 
-          {/* Above the dots, and never in the way of one. */}
-          <g className="pointer-events-none" fontSize={layout.groupFont}>
-            {groupLabels.map(({ text, x, y }, index) => (
+        {/* Above the dots. A word takes a press on it and does nothing: the
+            dot it may cover is one the reader cannot see. */}
+        <g fontSize={layout.groupFont}>
+          {groupLabels.map(({ text, box }, index) => (
+            <g
+              key={text}
+              style={termStyle(text)}
+              className={cn('name-tag', isDimmed(index) && 'opacity-40')}
+            >
+              <rect
+                x={box.x0}
+                y={box.y0}
+                width={box.x1 - box.x0}
+                height={box.y1 - box.y0}
+                rx={4}
+              />
               <text
-                key={text}
-                x={x}
-                y={y}
+                x={(box.x0 + box.x1) / 2}
+                // The baseline: three quarters of the type size down.
+                y={box.y0 + TAG_PAD.y + layout.groupFont * 0.75}
                 textAnchor="middle"
-                fontWeight={600}
-                strokeWidth={4}
-                strokeLinejoin="round"
-                className={cn(
-                  'fill-brand stroke-card [paint-order:stroke]',
-                  isDimmed(index) && 'opacity-40'
-                )}
+                fontWeight={700}
               >
                 {text}
               </text>
-            ))}
-          </g>
-        </svg>
+            </g>
+          ))}
+        </g>
+      </MapFrame>
 
-        {hoveredIndex === -1 ? null : (
-          <Tooltip
-            point={map.points[hoveredIndex]!}
-            at={at[hoveredIndex]!}
-            layout={layout}
-          />
-        )}
-
-        <div className="absolute right-3 bottom-3 flex gap-1">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => zoomBy(1 / ZOOM_STEP)}
-            disabled={view.zoom <= 1}
-          >
-            <Minus aria-hidden="true" />
-            <span className="sr-only">Zoom out</span>
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => zoomBy(ZOOM_STEP)}
-            disabled={view.zoom >= MAX_ZOOM}
-          >
-            <Plus aria-hidden="true" />
-            <span className="sr-only">Zoom in</span>
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={reset}
-            disabled={view.zoom === 1 && focused === null}
-          >
-            <RotateCcw aria-hidden="true" />
-            <span className="sr-only">Show the whole map</span>
-          </Button>
-        </div>
-      </div>
-
-      {hiddenNames === 0 ? null : (
-        // A phone has no hover, so a dot without a label has no name until
-        // the reader zooms. Say so rather than leave unnamed dots.
-        <p className="mt-2 text-sm text-muted-foreground">
-          {hiddenNames === 1 ? '1 name is' : `${hiddenNames} names are`} hidden
-          for room. Zoom in or pick a group to see{' '}
-          {hiddenNames === 1 ? 'it' : 'them'}.
-        </p>
-      )}
+      <HiddenNames count={hiddenNames} pick="group" />
     </div>
   )
-}
-
-/** A pointer's place in the SVG's own units. */
-function toFrame(
-  svg: SVGSVGElement,
-  { width, height }: Size,
-  { clientX, clientY }: { clientX: number; clientY: number }
-): { x: number; y: number } {
-  const box = svg.getBoundingClientRect()
-  return {
-    x: ((clientX - box.left) / box.width) * width,
-    y: ((clientY - box.top) / box.height) * height,
-  }
 }
 
 function isInside({ x, y }: { x: number; y: number }, box: Box): boolean {
@@ -535,90 +353,16 @@ function outline(points: { x: number; y: number }[]): string {
   return `M${points.map(({ x, y }) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`
 }
 
-/**
- * Each group's word over its topmost dot, else under its lowest, else centred
- * above or below: the first spot that is in the frame and clear of every dot
- * and of the words already placed. A group out of view keeps its word out of
- * view with it.
- */
-function placeGroupLabels(
-  groups: { text: string; dots: { x: number; y: number }[] }[],
-  { groupFont, outset }: Layout,
-  frame: Box,
-  obstacles: readonly Box[]
-): { text: string; x: number; y: number; box: Box }[] {
-  const taken: Box[] = [...obstacles]
-  return groups.map(({ text, dots: members }) => {
-    // The dots in view, so a group half off the frame is named where it shows.
-    const shown = members.filter((dot) => isInside(dot, frame))
-    const inView = shown.length > 0
-    const dots = inView ? shown : members
-    const around = bounds(dots)
-    const half = (text.length * groupFont * 0.6) / 2
-    const spotAt = (centre: number, y: number) => {
-      const x = inView
-        ? Math.min(frame.x1 - half, Math.max(frame.x0 + half, centre))
-        : centre
-      const box = {
-        x0: x - half,
-        y0: y - groupFont,
-        x1: x + half,
-        y1: y + groupFont * 0.3,
-      }
-      return { text, x, y, box }
-    }
-    const top = dots.find(({ y }) => y === around.y0)!
-    const bottom = dots.find(({ y }) => y === around.y1)!
-    const middle = (around.x0 + around.x1) / 2
-    const over = around.y0 - outset - 4
-    const under = around.y1 + outset + groupFont
-    const spots = [
-      spotAt(top.x, over),
-      spotAt(bottom.x, under),
-      spotAt(middle, over),
-      spotAt(middle, under),
-    ]
-    const spot =
-      spots.find(
-        ({ box: a }) =>
-          a.y0 >= frame.y0 &&
-          a.y1 <= frame.y1 &&
-          !taken.some(
-            (b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
-          )
-      ) ?? spots[0]!
-    taken.push(spot.box)
-    return spot
-  })
+/** The square around a dot of radius `r`. */
+function boxAround({ x, y }: XY, r: number): Box {
+  return { x0: x - r, y0: y - r, x1: x + r, y1: y + r }
 }
 
-/**
- * The hovered material's name and words. Pointer only, and hidden from
- * assistive tech: the table has the same words for everyone.
- */
-function Tooltip({
-  point,
-  at,
-  layout,
-}: {
-  point: OdorMapPoint
-  at: { x: number; y: number }
-  layout: Layout
-}) {
-  const toLeft = at.x > layout.width / 2
-  const above = at.y > layout.height / 2
+/** The hover card: each word in its band colour, as on the material's page. */
+function Words({ point }: { point: OdorMapPoint }) {
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute z-10 w-60 max-w-[60%] rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-lg max-sm:hidden"
-      style={{
-        left: `${(at.x / layout.width) * 100}%`,
-        top: `${(at.y / layout.height) * 100}%`,
-        transform: `translate(${toLeft ? 'calc(-100% - 14px)' : '14px'}, ${above ? 'calc(-100% - 14px)' : '14px'})`,
-      }}
-    >
+    <>
       <p className="font-medium">{point.canonicalName}</p>
-      {/* Each word in its band colour, as on the material's page. */}
       <ul className="mt-2 flex flex-wrap gap-1">
         {point.terms.map((term) => (
           <li
@@ -630,6 +374,6 @@ function Tooltip({
           </li>
         ))}
       </ul>
-    </div>
+    </>
   )
 }

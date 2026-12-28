@@ -19,25 +19,33 @@ export interface PageName {
 
 export type NameLookup = (pathname: string) => PageName | undefined
 
+const HOME: Crumb = { label: 'Home', href: '/' }
+const MATERIALS: Crumb = { label: 'Materials', href: '/materials' }
+/**
+ * The two map pages share one entry, which opens on the first of them; the
+ * switch on each page leads to the other (`components/maps/map-switch.tsx`).
+ */
+const MAPS: Crumb = { label: 'Maps', href: '/volatility' }
+const ODOR_MAP = '/odor-map'
+const ABOUT: Crumb = { label: 'About', href: '/about' }
+
 /**
  * The site's main sections, in the order the header lists them. `short` is
  * for the header's row, which shares its width with the search field.
  */
 export const SECTIONS: readonly (Crumb & { short?: string })[] = [
-  { label: 'Materials', href: '/materials' },
-  { label: 'Volatility map', short: 'Volatility', href: '/volatility' },
-  { label: 'Odor map', href: '/odor-map' },
+  MATERIALS,
+  MAPS,
   { label: 'IFRA amendments', short: 'IFRA', href: '/ifra' },
-  { label: 'About', href: '/about' },
+  ABOUT,
 ]
-
-const HOME: Crumb = { label: 'Home', href: '/' }
-const MATERIALS: Crumb = SECTIONS[0]
-const ABOUT: Crumb = SECTIONS[4]
 
 /** Every page with a fixed name. */
 const PAGE_LABELS: ReadonlyMap<string, string> = new Map([
   ...[HOME, ...SECTIONS].map(({ href, label }) => [href, label] as const),
+  // Each map by its own name, over their section's.
+  [MAPS.href, 'Volatility map'],
+  [ODOR_MAP, 'Odor map'],
   ['/about/reading', 'Reading a page'],
   ['/about/safety', 'Safety and standards'],
   ['/about/sources', 'Sources'],
@@ -64,10 +72,12 @@ export const SIGN_IN_PAGES: ReadonlySet<string> = new Set([
 
 /**
  * The section a page belongs to, so the header can mark it. A family page is
- * part of Materials: there is no families index of its own.
+ * part of Materials: there is no families index of its own. Both maps are
+ * part of Maps.
  */
 export function sectionFor(pathname: string): string | null {
   if (pathname.startsWith('/families/')) return MATERIALS.href
+  if (pathname === ODOR_MAP) return MAPS.href
   return (
     SECTIONS.find(
       ({ href }) => pathname === href || pathname.startsWith(`${href}/`)

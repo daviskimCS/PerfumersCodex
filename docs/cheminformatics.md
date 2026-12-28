@@ -59,8 +59,10 @@ NULL-SMILES material rather than erroring.
   there.
 - **Volatility map.** `/volatility` plots every published material with a
   structure by molecular weight (cited, from the identity record) against
-  computed logP: a server-rendered SVG, no chart library, no script, with a
-  table of the same points. The copy calls it a proxy for top, heart and
+  computed logP: an SVG drawn on the server, no chart library, that pans and
+  zooms in the browser (`components/maps/map-frame.tsx`, shared with the odor
+  map), each dot in the color of its material's first family, with a table of
+  the same points. The copy calls it a proxy for top, heart and
   base, not a measurement. Each plotted value is already in its own
   material's reviewed record, so the page adds no fingerprint field; for the
   same reason it is linked from a material page (`?highlight=<slug>`), never
