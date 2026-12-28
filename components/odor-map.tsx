@@ -7,19 +7,20 @@ import { Minus, Plus, RotateCcw } from 'lucide-react'
 import { termStyle } from '@/components/material/odor-styles'
 import { Button } from '@/components/ui/button'
 import type { OdorMap, OdorMapPoint } from '@/lib/odor-map/map'
+import { hitRadii, placeLabels } from '@/lib/maps/labels'
 import {
   bounds,
   clampView,
-  convexHull,
   MAX_ZOOM,
   viewOf,
   WHOLE,
   zoomAt,
+  type Box,
   type Size,
   type View,
-} from '@/lib/odor-map/view'
+} from '@/lib/maps/view'
+import { convexHull } from '@/lib/odor-map/outline'
 import { cn } from '@/lib/utils'
-import { hitRadii, placeLabels, type Box } from '@/lib/volatility/chart'
 
 /**
  * The odor map: one dot per material, an outline around each group, pan and

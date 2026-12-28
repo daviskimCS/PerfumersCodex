@@ -1,9 +1,19 @@
-import type { Box } from '@/lib/volatility/chart'
-
 /**
- * Pan and zoom arithmetic and the group outlines for the odor map
- * (`components/odor-map.tsx`). Pure, so it is tested without a browser.
+ * Pan and zoom arithmetic for the two maps (`components/maps/map-frame.tsx`).
+ * Pure, so it is tested without a browser.
  */
+
+export interface XY {
+  x: number
+  y: number
+}
+
+export interface Box {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+}
 
 export interface Size {
   width: number
@@ -60,33 +70,6 @@ export function viewOf(box: Box, size: Size, margin: number): View {
     },
     size
   )
-}
-
-interface XY {
-  x: number
-  y: number
-}
-
-/** The smallest convex outline around `points` (Andrew's monotone chain). */
-export function convexHull(points: readonly XY[]): XY[] {
-  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
-  if (sorted.length < 3) return sorted
-  const turn = (o: XY, a: XY, b: XY) =>
-    (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
-  const half = (run: XY[]) => {
-    const chain: XY[] = []
-    for (const point of run) {
-      while (
-        chain.length > 1 &&
-        turn(chain.at(-2)!, chain.at(-1)!, point) <= 0
-      ) {
-        chain.pop()
-      }
-      chain.push(point)
-    }
-    return chain.slice(0, -1)
-  }
-  return [...half(sorted), ...half(sorted.reverse())]
 }
 
 export function bounds(points: readonly XY[]): Box {

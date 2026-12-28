@@ -3,9 +3,10 @@ import Link from 'next/link'
 import { formatLogP } from '@/components/material/format'
 import { fieldStyle } from '@/components/material/odor-styles'
 import type { VolatilityPoint } from '@/lib/db/volatility'
+import { hitRadii, placeLabels } from '@/lib/maps/labels'
 import type { FamilyRef } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { hitRadii, niceTicks, placeLabels, scale } from '@/lib/volatility/chart'
+import { niceTicks, scale } from '@/lib/volatility/chart'
 
 /**
  * The volatility map's scatter plot: molecular weight across, computed logP
