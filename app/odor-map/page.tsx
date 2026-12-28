@@ -5,6 +5,7 @@ import { Waypoints } from 'lucide-react'
 
 import { EmptyState } from '@/components/empty-state'
 import { About, Fold, FoldList } from '@/components/fold'
+import { MapSwitch } from '@/components/maps/map-switch'
 import { OdorMapView } from '@/components/odor-map'
 import { listOdorMapMaterials } from '@/lib/db/odor-map'
 import {
@@ -59,7 +60,8 @@ export default async function OdorMapPage({
 
   return (
     <div className="mx-auto w-full max-w-page px-gutter py-section md:px-gutter-lg">
-      <h1 className="text-3xl">Odor map</h1>
+      <MapSwitch current="odor" highlight={highlighted?.slug ?? null} />
+      <h1 className="mt-6 text-3xl">Odor map</h1>
       {/* Nearness is the one line that says what the map means, so it stays
           in view. How the map is made and worked is folded. */}
       <p className="mt-3 max-w-measure text-muted-foreground">

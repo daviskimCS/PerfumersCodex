@@ -10,7 +10,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 export default function OdorMapLoading() {
   return (
     <div className="mx-auto w-full max-w-page px-gutter py-section md:px-gutter-lg">
-      <Skeleton className="h-9 w-56 max-w-full" />
+      {/* The switch between the two maps. */}
+      <Skeleton className="h-[50px] w-52 rounded-xl" />
+      <Skeleton className="mt-6 h-9 w-56 max-w-full" />
       <div className="mt-3 max-w-measure">
         <Skeleton className="h-5 w-full" />
         <Skeleton className="mt-1.5 h-5 w-2/3" />
