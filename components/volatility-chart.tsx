@@ -70,7 +70,7 @@ const WIDE: Layout = {
 const NARROW: Layout = {
   width: 340,
   height: 420,
-  margin: { top: 12, right: 12, bottom: 68, left: 44 },
+  margin: { top: 12, right: 12, bottom: 68, left: 50 },
   xTicks: 4,
   yTicks: 5,
   tickFont: 11,
