@@ -4,6 +4,7 @@ import {
   labelFor,
   previousIndex,
   sectionFor,
+  SECTIONS,
   trailFor,
   type PageName,
 } from './navigation'
@@ -21,13 +22,25 @@ describe('sectionFor', () => {
     ['/materials/iso-e-super', '/materials'],
     ['/families/woody', '/materials'],
     ['/volatility', '/volatility'],
-    ['/odor-map', '/odor-map'],
+    ['/odor-map', '/volatility'],
+    ['/odor-mapish', null],
     ['/about/safety', '/about'],
     ['/', null],
     ['/materialsish', null],
     ['/account', null],
   ])('%s belongs to %s', (pathname, section) => {
     expect(sectionFor(pathname)).toBe(section)
+  })
+})
+
+describe('SECTIONS', () => {
+  it('has one entry for the two maps', () => {
+    expect(SECTIONS.map(({ label }) => label)).toEqual([
+      'Materials',
+      'Maps',
+      'IFRA amendments',
+      'About',
+    ])
   })
 })
 
@@ -74,6 +87,12 @@ describe('trailFor', () => {
 })
 
 describe('labelFor', () => {
+  it('calls each map by its own name, not by their shared section', () => {
+    expect(trailFor('/odor-map').current).toBe('Odor map')
+    expect(trailFor('/volatility').current).toBe('Volatility map')
+    expect(labelFor(new URL(at('/odor-map')), nameOf)).toBe('Odor map')
+  })
+
   it.each([
     ['/', 'Home'],
     ['/materials/iso-e-super', 'Iso E Super'],

@@ -1033,13 +1033,40 @@
     --swatch-line: var(--field-line-night-tint, var(--swatch-line-dark));
   }
 
-  /* A family's colour as a mark: a dot on a chip, or a point on a chart.
+  /* A family's colour, or a source's word's, as a mark: a dot on a chip, or
+     a point on a map.
      Always with an edge in the text colour, since the light family colours
      are under 3:1 on the page. The light fill in both themes: the dark one
      is made to hold text, and as a dot on a dark page it reads as black. */
   .family-dot {
     background-color: var(--swatch-light);
     fill: var(--swatch-light);
+  }
+
+  /* A name on a map, on a tag of its dot's colour. The ink is the one
+     `lib/odor-colors.ts` pairs with that fill. */
+  .name-tag {
+    --swatch: var(--swatch-light);
+    --swatch-ink: var(--swatch-ink-light);
+  }
+
+  .dark .name-tag {
+    --swatch: var(--swatch-dark);
+    --swatch-ink: var(--swatch-ink-dark);
+  }
+
+  .name-tag rect {
+    fill: var(--swatch);
+    stroke: var(--foreground);
+    stroke-opacity: 0.35;
+  }
+
+  .name-tag:hover rect {
+    stroke-opacity: 1;
+  }
+
+  .name-tag text {
+    fill: var(--swatch-ink);
   }
 
   .odor-group {
