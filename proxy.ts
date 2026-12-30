@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 
 import { contentSecurityPolicy, createNonce } from '@/lib/csp'
+import { isCombinedListing, isCrawler } from '@/lib/crawlers'
 import { updateSession } from '@/lib/supabase/proxy'
 
 /**
@@ -23,7 +24,10 @@ export const config = {
 }
 
 /**
- * Two jobs on every page request: a fresh script nonce and the policy that
+ * A crawler asking for a combination of filters is refused first, before the
+ * page reads the database for it (lib/crawlers.ts).
+ *
+ * Then two jobs on every page request: a fresh script nonce and the policy that
  * names it (lib/csp.ts), and the Supabase session refresh, so a signed-in
  * reader is not quietly logged out when their access token expires.
  *
@@ -34,6 +38,16 @@ export const config = {
  * (`lib/db/published.ts`), which every public read goes through.
  */
 export async function proxy(request: NextRequest) {
+  if (
+    isCombinedListing(request.nextUrl) &&
+    isCrawler(request.headers.get('user-agent'))
+  ) {
+    return new NextResponse('Crawlers: see /robots.txt\n', {
+      status: 403,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    })
+  }
+
   // A route that never reads the session skips the refresh:
   // `updateSession` costs nothing for an anonymous visitor (no cookie, no
   // network), but a signed-in reader's expired token would otherwise be
