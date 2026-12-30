@@ -121,7 +121,7 @@ export function linesPrinting<Line extends { descriptors: readonly string[] }>(
   )
 }
 
-/** One quoted line's words, and the material they describe. */
+/** Words quoted about one material, in the order of its lines. */
 export interface MaterialWords {
   materialId: string
   descriptors: readonly string[]

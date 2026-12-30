@@ -46,35 +46,48 @@ export type IfraStanding =
   | { kind: 'unrecorded' }
 
 /**
- * The newest thing known: the Standard in force, or a verified absence when
- * that is newer than any Standard (a Standard IFRA withdrew). Labels with no
- * number cannot be ordered, and then the Standard wins: the safety section
- * tabulates it in that case too, and a limit is the safer of the two to show.
+ * Whether the newest check found no Standard, from the amendments alone:
+ * those a material's limits were issued by, and those it was checked against
+ * with none found. A check counts over a Standard only when it is newer than
+ * all of them (a Standard IFRA withdrew). Labels with no number cannot be
+ * ordered, and then the Standard wins: the safety section tabulates it in
+ * that case too, and a limit is the safer of the two to show.
  */
+export function noStandardInForce(
+  limitVersions: readonly string[],
+  absenceVersions: readonly string[]
+): boolean {
+  if (absenceVersions.length === 0) return false
+  const checked = Math.max(
+    ...absenceVersions.map(
+      (version) => amendmentNumber(version) ?? Number.NEGATIVE_INFINITY
+    )
+  )
+  return limitVersions.every((version) => {
+    const issued = amendmentNumber(version)
+    return issued !== null && issued < checked
+  })
+}
+
+/** The newest thing known, by the rule of `noStandardInForce`. */
 export function ifraStanding(
   usageLimits: UsageLimit[],
   ifraAbsences: IfraAbsence[]
 ): IfraStanding {
-  const { current } = limitHistory(usageLimits)
   const absence = newestAbsence(ifraAbsences)
-  if (current.length === 0) {
-    return absence === null
-      ? { kind: 'unrecorded' }
-      : { kind: 'no-standard', absence }
-  }
-  if (absence !== null) {
-    const checked = amendmentNumber(absence.ifraAmendmentVersion)
-    const issued = current.map((limit) =>
-      amendmentNumber(limit.ifraAmendmentVersion)
+  if (
+    absence !== null &&
+    noStandardInForce(
+      usageLimits.map((limit) => limit.ifraAmendmentVersion),
+      ifraAbsences.map((row) => row.ifraAmendmentVersion)
     )
-    if (
-      checked !== null &&
-      issued.every((number) => number !== null && number < checked)
-    ) {
-      return { kind: 'no-standard', absence }
-    }
+  ) {
+    return { kind: 'no-standard', absence }
   }
-  return { kind: 'standard', limits: current }
+  const { current } = limitHistory(usageLimits)
+  return current.length === 0
+    ? { kind: 'unrecorded' }
+    : { kind: 'standard', limits: current }
 }
 
 function newestAbsence(absences: IfraAbsence[]): IfraAbsence | null {

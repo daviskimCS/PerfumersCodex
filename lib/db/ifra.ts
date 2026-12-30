@@ -28,7 +28,7 @@ import {
   pageOfGroups,
   type LimitGroup,
 } from '@/lib/ifra/limit-order'
-import { FINE_FRAGRANCE_CATEGORY, ifraStanding } from '@/lib/ifra/product'
+import { FINE_FRAGRANCE_CATEGORY, noStandardInForce } from '@/lib/ifra/product'
 import type { Citation, MaterialDetail, MaterialSummary } from '@/lib/types'
 
 /**
@@ -218,42 +218,56 @@ export async function listMaterialsByLimit({
  * Standard and that has no GHS hazard code stored
  * (`/materials?recorded=no-standard-no-codes`).
  *
- * "No Standard" is `ifraStanding`'s, the one the hero and the limit order
+ * "No Standard" is `ifraStanding`'s rule, the one the hero and the limit order
  * print, so a material nobody has looked up is not in the list, and neither
  * is one whose Standard a newer index still carries. A natural is left out
  * whatever its rows say: IFRA's limits on the molecules in it still apply,
  * and its hero says so in the place of "No Standard".
  *
+ * Every view of `/materials` prints how many there are, so this reads only the
+ * amendments of the materials that could be in the list, never whole rows.
+ *
  * This is what the records hold. It is not a finding that a material is safe,
  * and whatever lists by it has to say so.
  */
 export async function listNoStandardNoCodeIds(): Promise<string[]> {
-  const [records, withoutCodes] = await Promise.all([
-    listIfraMaterials(),
-    db
-      .select({ id: materials.id })
-      .from(materials)
-      .where(
-        and(
-          materialIsPublished(),
-          ne(materials.materialType, 'natural'),
-          notInArray(
-            materials.id,
-            db
-              .select({ materialId: materialHazards.materialId })
-              .from(materialHazards)
-          )
-        )
-      ),
-  ])
-  const candidates = new Set(withoutCodes.map(({ id }) => id))
-  return records
-    .filter(
-      ({ id, usageLimits, ifraAbsences }) =>
-        candidates.has(id) &&
-        ifraStanding(usageLimits, ifraAbsences).kind === 'no-standard'
+  const candidate = and(
+    materialIsPublished(),
+    ne(materials.materialType, 'natural'),
+    notInArray(
+      materials.id,
+      db
+        .select({ materialId: materialHazards.materialId })
+        .from(materialHazards)
     )
-    .map(({ id }) => id)
+  )
+  const [absences, limits] = await Promise.all([
+    db
+      .selectDistinct({
+        materialId: materialIfraAbsences.materialId,
+        version: materialIfraAbsences.ifraAmendmentVersion,
+      })
+      .from(materialIfraAbsences)
+      .innerJoin(materials, eq(materialIfraAbsences.materialId, materials.id))
+      .where(candidate),
+    db
+      .selectDistinct({
+        materialId: materialUsageLimits.materialId,
+        version: materialUsageLimits.ifraAmendmentVersion,
+      })
+      .from(materialUsageLimits)
+      .innerJoin(materials, eq(materialUsageLimits.materialId, materials.id))
+      .where(candidate),
+  ])
+  const versionsOf = (rows: typeof limits, id: string) =>
+    rows
+      .filter(({ materialId }) => materialId === id)
+      .map(({ version }) => version)
+
+  // A material nobody has looked up has no absence, so it is never asked about.
+  return [...new Set(absences.map(({ materialId }) => materialId))].filter(
+    (id) => noStandardInForce(versionsOf(limits, id), versionsOf(absences, id))
+  )
 }
 
 export interface IfraOverview {

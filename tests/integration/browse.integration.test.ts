@@ -56,6 +56,8 @@ interface Fixture {
   coded?: boolean
   natural?: boolean
   words: string[]
+  /** A second quoted line. */
+  moreWords?: string[]
   contentHash?: string | null
   reviewedHash?: string | null
   deleted?: boolean
@@ -91,7 +93,11 @@ const PUBLISHED: Fixture[] = [
     { name: 'records-natural', natural: true },
     { name: 'records-unchecked', unchecked: true },
     // A Standard, and no code.
-    { name: 'records-limited', limits: { [CATEGORY]: 5 } },
+    {
+      name: 'records-limited',
+      limits: { [CATEGORY]: 5 },
+      moreWords: ['fixture-second', 'Fixture-Records'],
+    },
   ].map((state) => ({
     families: [OTHER_FAMILY],
     inClass: false,
@@ -190,6 +196,13 @@ beforeAll(async () => {
           (material_id, position, attribution, quote, descriptors, source_id)
         values (${id}, 0, 'Fixture house', ${fixture.words.join(', ')},
                 ${fixture.words}::text[], ${source.id})`
+      if (fixture.moreWords) {
+        await tx`
+          insert into material_cited_odors
+            (material_id, position, attribution, quote, descriptors, source_id)
+          values (${id}, 1, 'Fixture house', ${fixture.moreWords.join(', ')},
+                  ${fixture.moreWords}::text[], ${source.id})`
+      }
       for (const [category, pct] of Object.entries(fixture.limits)) {
         await tx`
           insert into material_usage_limits
@@ -316,6 +329,20 @@ describe('the materials index', () => {
     const families = await listFamilies({ materialIds, classSlug: CLASS })
     expect(families.find(({ slug }) => slug === FAMILY)?.materialCount).toBe(1)
     expect(families.some(({ slug }) => slug === OTHER_FAMILY)).toBe(false)
+  })
+
+  it('reads the words of one material in one row, in the order of its lines', async () => {
+    const [{ id }] = await sql<{ id: string }[]>`
+      select id from materials where slug = ${slugOf('records-limited')}`
+    const rows = (await listQuotedWords()).filter(
+      ({ materialId }) => materialId === id
+    )
+    expect(rows).toEqual([
+      {
+        materialId: id,
+        descriptors: ['fixture-records', 'fixture-second', 'Fixture-Records'],
+      },
+    ])
   })
 
   it('lists nothing for a word that no source prints', async () => {
