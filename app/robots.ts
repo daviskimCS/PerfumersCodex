@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 
+import { COMBINATION_PATTERNS } from '@/lib/crawlers'
 import { env } from '@/lib/env'
 
 /**
@@ -10,14 +11,9 @@ import { env } from '@/lib/env'
  * links, and /api answers JSON. Search result pages are left out too, since
  * every query string would otherwise be indexed as its own thin page.
  *
- * On /materials, the list for one odor word, the order for one IFRA category
- * and the list by what the IFRA and GHS records hold are worth finding. What
- * they combine into is not: the controls there are plain links, so a crawler
- * that followed them all would ask for thousands of near-identical lists,
- * each read from the database. `browseHref` (lib/browse.ts) writes those
- * three first, so an `&` after any of them means a combination. The
- * volatility map's family picker does the same with `highlight`
- * (`volatilityHref`, lib/volatility/families.ts).
+ * On the listings, one filter is worth finding and what filters combine into
+ * is not: `COMBINATION_PATTERNS` (lib/crawlers.ts) says why, and `proxy.ts`
+ * refuses a crawler that asks for one anyway.
  */
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -30,10 +26,7 @@ export default function robots(): MetadataRoute.Robots {
         '/search',
         '/api/',
         '/auth/',
-        '/materials?word=*&',
-        '/materials?sort=limit&category=*&',
-        '/materials?recorded=*&',
-        '/volatility?family=*&',
+        ...COMBINATION_PATTERNS,
       ],
     },
     sitemap: new URL('/sitemap.xml', env.NEXT_PUBLIC_SITE_URL).toString(),

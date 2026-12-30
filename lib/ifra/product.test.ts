@@ -6,6 +6,7 @@ import {
   concentrateCeiling,
   divisibleLimit,
   ifraStanding,
+  noStandardInForce,
   isCategoryCode,
   limitFor,
   parseLoad,
@@ -108,6 +109,22 @@ describe('ifraStanding', () => {
     expect(
       ifraStanding([limit('4', 1, '1st')], [absence('test-amendment')])
     ).toEqual({ kind: 'standard', limits: [limit('4', 1, '1st')] })
+  })
+})
+
+describe('noStandardInForce', () => {
+  it.each([
+    ['nothing recorded', [], [], false],
+    ['checked, and none found', [], ['51st'], true],
+    ['checked, under a label with no number', [], ['test-amendment'], true],
+    ['a Standard and no check', ['49th'], [], false],
+    ['a Standard newer than the check', ['49th', '51st'], ['50th'], false],
+    ['a Standard as new as the check', ['51st'], ['51st'], false],
+    ['every Standard older than the check', ['9th', '49th'], ['51st'], true],
+    ['a Standard that cannot be ordered', ['49th', 'test'], ['51st'], false],
+    ['a check that cannot be ordered', ['49th'], ['test'], false],
+  ])('%s', (_case, limits, absences, expected) => {
+    expect(noStandardInForce(limits, absences)).toBe(expected)
   })
 })
 
